@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USAMI-PC</title>
+<link rel="stylesheet" href="css/xp.css">
+</head>
+<body>
+
+<!-- 开机 -->
+<div id="boot">
+  <div id="bios">
+    <pre>
+PhoenixBIOS 4.0 Release 6.0
+Copyright 1985-2002 Phoenix Technologies Ltd.
+All Rights Reserved
+
+CPU Type : Intel(R) Pentium(R) 4 2.40GHz
+Memory Test : 524288K OK
+
+Detecting IDE Primary Master ... WDC WD400BB-00DEA0
+Detecting IDE Secondary Master ... CD-2521B
+
+Press DEL to enter SETUP, F12 for Boot Menu
+02/17/2003-i845-W83627-6A69WM0CC-00
+    </pre>
+    <div class="cursor">_</div>
+  </div>
+  <div id="winlogo">
+    <div class="logo">
+      <div class="flag"><i></i><i></i><i></i><i></i></div>
+      <div class="txt">Microsoft<span>Windows</span><em>XP</em></div>
+    </div>
+    <div class="loadbar"><div class="blk"></div><div class="blk"></div><div class="blk"></div></div>
+    <div class="copy">Copyright © 1985-2001 Microsoft Corporation</div>
+  </div>
+  <div id="login">
+    <div class="login-inner">
+      <div class="login-left">
+        <div class="brand">Windows<em>XP</em></div>
+        <div class="hint">若要开始，请单击您的用户名</div>
+      </div>
+      <div class="login-right">
+        <div class="user" id="login-user">
+          <div class="avatar"><span>宇</span></div>
+          <div class="uname">宇佐见</div>
+          <div class="ustat">1 封未读邮件</div>
+        </div>
+      </div>
+    </div>
+    <div class="login-bar">
+      <div class="left">关闭计算机</div>
+      <div class="right">登录到 &nbsp;USAMI-PC</div>
+    </div>
+  </div>
+</div>
+
+<!-- 桌面 -->
+<div id="desktop" class="hidden">
+  <div id="icons"></div>
+  <div id="windows"></div>
+
+  <div id="taskbar">
+    <div id="start-btn"><span class="flag4"><i></i><i></i><i></i><i></i></span><span>开始</span></div>
+    <div id="tasks"></div>
+    <div id="tray">
+      <div class="tray-ico" title="音量">🔊</div>
+      <div class="led" id="led" title="磁盘活动"></div>
+      <div id="clock">23:47</div>
+    </div>
+  </div>
+
+  <div id="startmenu" class="hidden">
+    <div class="sm-head">
+      <div class="sm-avatar">宇</div>
+      <div class="sm-name">宇佐见</div>
+    </div>
+    <div class="sm-body">
+      <div class="sm-left">
+        <div class="sm-item" data-act="explorer"><b>我的文档</b><i></i></div>
+        <div class="sm-item" data-act="explorer-pics"><b>我的图片</b><i></i></div>
+        <div class="sm-item" data-act="explorer-club"><b>秘封俱乐部</b><i></i></div>
+        <div class="sm-sep"></div>
+        <div class="sm-item" data-act="mail"><b>电子邮件</b><i></i></div>
+        <div class="sm-item" data-act="browser"><b>Internet Explorer</b><i></i></div>
+        <div class="sm-item" data-act="notepad"><b>记事本</b><i></i></div>
+        <div class="sm-item" data-act="cmd"><b>命令提示符</b><i></i></div>
+        <div class="sm-item" data-act="log"><b>观测日志</b><i></i></div>
+        <div class="sm-sep"></div>
+        <div class="sm-item" data-act="system"><b>控制面板</b><i></i></div>
+      </div>
+      <div class="sm-right">
+        <div class="sm-item r" data-act="explorer">我的电脑</div>
+        <div class="sm-item r" data-act="explorer-trash">回收站</div>
+        <div class="sm-sep"></div>
+        <div class="sm-item r" data-act="system">系统信息</div>
+      </div>
+    </div>
+    <div class="sm-foot" style="gap:6px">
+      <div class="sm-item" data-act="nextday" style="color:#fff;font-weight:bold">结束这一天</div>
+      <div class="sm-item" data-act="shutdown" style="color:#fff">关闭计算机</div>
+    </div>
+  </div>
+
+  <div id="fog"></div>
+</div>
+
+<!-- 全屏遮罩：过场与结局 -->
+<div id="overlay" class="hidden">
+  <div id="overlay-inner"></div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/core.js"></script>
+<script src="js/wm.js"></script>
+<script src="js/apps/explorer.js"></script>
+<script src="js/apps/notepad.js"></script>
+<script src="js/apps/viewer.js"></script>
+<script src="js/apps/media.js"></script>
+<script src="js/apps/mail.js"></script>
+<script src="js/apps/browser.js"></script>
+<script src="js/apps/log.js"></script>
+<script src="js/apps/cmd.js"></script>
+<script src="js/apps/notes.js"></script>
+<script src="js/apps/system.js"></script>
+<script src="js/apps/ritual.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

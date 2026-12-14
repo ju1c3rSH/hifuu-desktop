@@ -1,0 +1,13 @@
+{
+  "name": "hifuu-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "《秘封·平行世界：残留》— 仿 Windows XP 桌面的屏幕叙事游戏",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b3f8f"/>
+      <stop offset="0.28" stop-color="#2f7fc4"/>
+      <stop offset="0.55" stop-color="#79b6e0"/>
+      <stop offset="0.72" stop-color="#cfe6f5"/>
+      <stop offset="1" stop-color="#eef7fc"/>
+    </linearGradient>
+    <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fbf62"/>
+      <stop offset="1" stop-color="#5d8f39"/>
+    </linearGradient>
+    <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fc84e"/>
+      <stop offset="0.6" stop-color="#5aa02c"/>
+      <stop offset="1" stop-color="#3f7a20"/>
+    </linearGradient>
+    <linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a7d95c"/>
+      <stop offset="0.5" stop-color="#6cb032"/>
+      <stop offset="1" stop-color="#33601a"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="800" fill="url(#sky)"/>
+  <circle cx="900" cy="180" r="230" fill="url(#sun)"/>
+  <g fill="#ffffff" opacity="0.5">
+    <ellipse cx="250" cy="150" rx="150" ry="34"/>
+    <ellipse cx="330" cy="140" rx="90" ry="42"/>
+    <ellipse cx="180" cy="165" rx="90" ry="26"/>
+    <ellipse cx="740" cy="250" rx="130" ry="26"/>
+    <ellipse cx="820" cy="242" rx="70" ry="32"/>
+    <ellipse cx="1080" cy="110" rx="120" ry="22"/>
+  </g>
+  <path d="M0 520 C 180 470 300 470 430 500 C 560 530 640 480 760 470 C 900 458 1040 500 1280 470 L1280 800 L0 800 Z" fill="url(#hillFar)" opacity="0.9"/>
+  <path d="M0 610 C 210 540 380 520 560 560 C 760 604 900 560 1060 545 C 1160 536 1230 556 1280 570 L1280 800 L0 800 Z" fill="url(#hillMid)"/>
+  <path d="M0 690 C 150 620 320 600 520 640 C 700 676 860 640 1010 626 C 1120 616 1210 640 1280 660 L1280 800 L0 800 Z" fill="url(#hillNear)"/>
+  <g stroke="#ffffff" stroke-opacity="0.12" stroke-width="3">
+    <path d="M-20 700 C 200 630 380 610 560 648"/>
+    <path d="M520 650 C 700 686 880 646 1060 632"/>
+  </g>
+</svg>
