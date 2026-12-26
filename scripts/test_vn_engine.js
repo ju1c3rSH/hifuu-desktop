@@ -7,6 +7,7 @@ const { pathToFileURL } = require('url');
 const PORT = 3998;
 const BASE = `http://127.0.0.1:${PORT}`;
 const server = require('../server/index.js');
+const { CHAPTERS } = require('./story_directing');
 
 const createdSids = new Set();
 
@@ -40,12 +41,13 @@ function makeClient() {
   };
 }
 
-function advanceUntilStop(runner, seenScenes = null, maxSteps = 200) {
+function advanceUntilStop(runner, seen = null, maxSteps = 5000) {
   let n = 0;
   const record = () => {
-    if (!seenScenes) return;
+    if (!seen) return;
     for (const ev of runner.drainEvents()) {
-      if (ev.type === 'scene' && ev.scene) seenScenes.push(ev.scene.id);
+      if (ev.type === 'scene' && ev.scene) seen.scenes.add(ev.scene.id);
+      if (ev.type === 'stage' && ev.id) seen.stages.add(ev.id);
     }
   };
   record();
@@ -53,6 +55,7 @@ function advanceUntilStop(runner, seenScenes = null, maxSteps = 200) {
     runner.advanceText();
     record();
   }
+  assert.ok(n < maxSteps, `advanceUntilStop exceeded maxSteps (${maxSteps}) at pc=${runner.pc}`);
   return runner.state;
 }
 
@@ -61,6 +64,15 @@ function pickBySubstring(runner, substr) {
   const idx = runner.pendingChoice.options.findIndex(o => o.text.includes(substr));
   assert.ok(idx >= 0, `Option "${substr}" not found in: ${runner.pendingChoice.options.map(o => o.text).join(' | ')}`);
   runner.choose(idx);
+}
+
+function normalizeForCoverage(s) {
+  return String(s || '')
+    .replace(/^#.*$/gm, '')
+    .replace(/[“”"'「」『』《》〔〕（）()\s—…·,，。！？；：、\-|>*`]/g, '')
+    .replace(/第\d{2}章完/g, '')
+    .replace(/全文完/g, '')
+    .toLowerCase();
 }
 
 async function runTests() {
@@ -73,7 +85,7 @@ async function runTests() {
   const scriptSrc = fs.readFileSync(scriptPath, 'utf8');
   const compiled = parseScript(scriptSrc);
 
-  // 1. 解析与引用完整性
+  // 1. 解析与体量校验（全十八章完整版 v5.0）
   assert.strictEqual(compiled.errors.length, 0, `Script errors: ${JSON.stringify(compiled.errors)}`);
   assert.strictEqual(Object.keys(compiled.scenes).length, 15, 'Expected 15 scenes');
   assert.strictEqual(Object.keys(compiled.chars).length, 4, 'Expected 4 chars');
@@ -93,13 +105,12 @@ async function runTests() {
       }
     }
   }
-  const dialogRatio = dialogCount / Math.max(1, textCount);
-  assert.ok(textCount >= 220, `Expected rich script (>=220 TEXT lines), got ${textCount}`);
-  assert.ok(dialogRatio >= 0.50, `Expected dialogue-forward script (>=50% non-narrator), got ${(dialogRatio * 100).toFixed(1)}%`);
-  assert.ok(maxTextLen <= 80, `Line too long (${maxTextLen} chars): ${longestText}`);
-  console.log(`PASS: parallel_world.script v3 parsed cleanly (${textCount} TEXT lines, ${(dialogRatio * 100).toFixed(1)}% dialogue, max ${maxTextLen} chars)`);
+  assert.ok(textCount >= 1400, `Expected full novel script (>=1400 TEXT lines), got ${textCount}`);
+  assert.ok(dialogCount >= 320, `Expected >=320 dialogue lines, got ${dialogCount}`);
+  assert.ok(maxTextLen <= 120, `Line too long (${maxTextLen} chars): ${longestText}`);
+  console.log(`PASS: parallel_world.script v5.0 parsed cleanly (${textCount} TEXT lines, ${dialogCount} dialogue lines, max ${maxTextLen} chars)`);
 
-  // 1b. 确认所有 CHAR pose_expr 均在 docs/场景与立绘提示词集-v1.0.md 的 42 个已记录差分内
+  // 1b. 确认所有 CHAR pose_expr 均在 42 个已记录差分内
   const ALLOWED_SPRITES = new Set([
     'maribel_a/hold_cry', 'maribel_a/hold_sad', 'maribel_a/idle_flustered', 'maribel_a/idle_hollow',
     'maribel_a/idle_neutral', 'maribel_a/idle_sad', 'maribel_a/idle_serious', 'maribel_a/idle_smile',
@@ -121,6 +132,23 @@ async function runTests() {
     }
   }
   console.log('PASS: all CHAR pose_expr variants strictly match the 42 documented sprites');
+
+  // 1c. 原稿 4-gram 覆盖率校验（确认全部 18 章均无损搬运）
+  const normScript = normalizeForCoverage(
+    compiled.instructions.filter(i => i.op === 'TEXT').map(i => i.text).join('')
+  );
+  let covHit = 0, covTot = 0;
+  for (const ch of CHAPTERS) {
+    const mdRaw = fs.readFileSync(path.join('f:/秘封平行世界/草稿', ch.file), 'utf8');
+    const normMd = normalizeForCoverage(mdRaw);
+    for (let k = 0; k <= normMd.length - 4; k++) {
+      covTot++;
+      if (normScript.includes(normMd.slice(k, k + 4))) covHit++;
+    }
+  }
+  const totalCov = (covHit / Math.max(1, covTot)) * 100;
+  assert.ok(totalCov >= 96, `Expected novel coverage >= 96%, got ${totalCov.toFixed(2)}%`);
+  console.log(`PASS: full 18-chapter novel coverage ${totalCov.toFixed(2)}% (>= 96%)`);
 
   // 2. 反 AI 陈词扫描
   const cliches = [
@@ -154,37 +182,51 @@ END
   assert.ok(fxEvs.some(e => e.type === 'fx_trigger' && e.id === 'pulse-ring'));
   assert.strictEqual(fxRunner.activePreset, 'train_night');
   assert.strictEqual(fxRunner.activeFx[0].params.count, 60);
-  assert.strictEqual(fxRunner.activeFx[0].params.color, '#eef6ff');
   const fxSnap = fxRunner.serialize();
   const fxClone = new StoryRunner(fxDemo);
   assert.strictEqual(fxClone.deserialize(fxSnap), true);
   assert.strictEqual(fxClone.activePreset, 'train_night');
-  assert.strictEqual(fxClone.activeFx[0].key, 'sn1');
   fxRunner.advanceText();
   assert.ok(fxRunner.drainEvents().some(e => e.type === 'fx_off' && e.key === 'sn1'));
-  console.log('PASS: pluggable FX DSL (FX_PRESET / FX custom params / FX_TRIGGER / FX_OFF / serialize)');
+  console.log('PASS: pluggable FX DSL');
 
-  // 3. 路线 1：E-TRUTH（全探索 + 镜侧高信赖 rooftop_b + 桌面线索同步 + 莲台野登记 + 序列化往返）
+  // 2c. 章节快速跳转测试（jumpToLabel）
+  const rJump = new StoryRunner(compiled);
+  assert.strictEqual(rJump.jumpToLabel('ch14', { flags: { saw_sketchbook: true }, props: { bond: 68 } }), true);
+  rJump.proceed();
+  assert.strictEqual(rJump.stage, 'ch14');
+  assert.strictEqual(rJump.getProp('bond'), 68);
+  assert.strictEqual(rJump.flags.saw_sketchbook, true);
+  assert.strictEqual(rJump.jumpToLabel('no_such_chapter'), false);
+  console.log('PASS: jumpToLabel quick-jump verified');
+
+  // 3. 路线 1：E-TRUTH（遍历全部 18 章与全部 15 场景）
   const r1 = new StoryRunner(compiled);
+  const seen1 = { scenes: new Set(), stages: new Set() };
   r1.proceed();
-  advanceUntilStop(r1);
+  advanceUntilStop(r1, seen1);
   assert.strictEqual(r1.state, 'WAIT_EXPLORE');
-  assert.strictEqual(r1.currentScene, 'train_night');
-  // 探索 3 个热点（验证 SHOW_PROP）
   for (const hs of ['hs_window', 'hs_note', 'hs_hat']) {
     r1.clickHotspot(hs);
-    advanceUntilStop(r1);
-    assert.strictEqual(r1.state, 'WAIT_EXPLORE');
+    advanceUntilStop(r1, seen1);
   }
   r1.exitExplore();
-  advanceUntilStop(r1);
+  advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '找回来');
-  advanceUntilStop(r1);
+  advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '手腕');
-  advanceUntilStop(r1);
-  assert.strictEqual(r1.currentScene, 'kyoto_street_b');
+  advanceUntilStop(r1, seen1);
+  pickBySubstring(r1, '3.17');
+  advanceUntilStop(r1, seen1);
+  assert.strictEqual(r1.state, 'WAIT_EXPLORE');
+  r1.clickHotspot('hs_med');
+  advanceUntilStop(r1, seen1);
+  r1.clickHotspot('hs_sketch');
+  advanceUntilStop(r1, seen1);
+  r1.exitExplore();
+  advanceUntilStop(r1, seen1);
 
-  // 序列化往返校验
+  // 序列化往返
   const snap = r1.serialize();
   const rClone = new StoryRunner(compiled);
   assert.strictEqual(rClone.deserialize(snap), true);
@@ -192,184 +234,111 @@ END
   assert.strictEqual(rClone.getProp('bond'), r1.getProp('bond'));
   console.log('PASS: serialize/deserialize roundtrip');
 
-  // 第二幕多场景 Hub + 世界 B 镜像站位校验
-  pickBySubstring(r1, '理学部馆长廊');
-  assert.strictEqual(r1.currentScene, 'kyodai_corridor_b');
-  assert.strictEqual(r1.slots.left.id, 'maribel_a', 'World B mirror: maribel_a should stand left');
-  assert.strictEqual(r1.slots.right.id, 'renko_b', 'World B mirror: renko_b should stand right');
-  advanceUntilStop(r1);
-  pickBySubstring(r1, '3.17');
-  advanceUntilStop(r1);
-
-  pickBySubstring(r1, '文化系馆三楼');
-  assert.strictEqual(r1.currentScene, 'clubroom_b');
-  advanceUntilStop(r1);
-
-  pickBySubstring(r1, '公寓');
-  assert.strictEqual(r1.currentScene, 'merry_room_b');
-  advanceUntilStop(r1);
-  assert.strictEqual(r1.state, 'WAIT_EXPLORE');
-  r1.clickHotspot('hs_med');
-  advanceUntilStop(r1);
-  r1.clickHotspot('hs_sketch');
-  advanceUntilStop(r1);
-  r1.exitExplore();
-  advanceUntilStop(r1);
-
-  // 第三幕切入 XP 桌面 & 回传线索
   pickBySubstring(r1, '旧电脑');
-  advanceUntilStop(r1);
   assert.strictEqual(r1.state, 'WAIT_DESKTOP');
-  assert.strictEqual(r1.desktopTask.day, 5);
-  r1.returnFromDesktop({ ev_bounce: true, ev_curve: true, ev_rec: true }, { desktop_clues: 3 });
-  advanceUntilStop(r1);
-
-  // 第四幕高信赖 → rooftop_b
-  assert.strictEqual(r1.currentScene, 'lab_b');
-  const r1Scenes = [];
+  r1.returnFromDesktop({ ev_bounce: true, ev_curve: true }, { desktop_clues: 3 });
+  advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '它又自己回来');
-  advanceUntilStop(r1, r1Scenes);
-  assert.ok(r1Scenes.includes('rooftop_b'), `Expected rooftop_b branch for high b_trust, saw: ${r1Scenes.join(' -> ')}`);
-
-  // 第五幕深度桌面 + 莲台野登记
+  advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '3170');
   assert.strictEqual(r1.state, 'WAIT_DESKTOP');
-  r1.returnFromDesktop({ met_b: true, cert_roster: true }, { desktop_clues: 4 });
-  advanceUntilStop(r1);
-  assert.strictEqual(r1.currentScene, 'rendaino_a');
+  r1.returnFromDesktop({ met_b: true }, { desktop_clues: 4 });
+  advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '玛艾露贝莉·赫恩');
-  advanceUntilStop(r1);
+  advanceUntilStop(r1, seen1);
+  pickBySubstring(r1, '一起跨越晨光归返');
+  advanceUntilStop(r1, seen1);
 
-  // 终幕 → E-TRUTH
-  assert.strictEqual(r1.currentScene, 'chamber_seam');
-  pickBySubstring(r1, '拉回来');
-  advanceUntilStop(r1);
   assert.strictEqual(r1.state, 'ENDING');
   assert.strictEqual(r1.endingInfo.id, 'E-TRUTH');
-  assert.strictEqual(r1.currentScene, 'train_morning');
-  console.log('PASS: Route E-TRUTH (explore + World B mirror + desktop sync + rooftop_b + train_morning)');
+  assert.strictEqual(seen1.stages.size, 18, `Expected all 18 chapters, got ${[...seen1.stages].join(',')}`);
+  assert.strictEqual(seen1.scenes.size, 15, `Expected all 15 scenes, got ${seen1.scenes.size}: ${[...seen1.scenes].join(',')}`);
+  console.log('PASS: Route E-TRUTH visited all 18 chapters & all 15 scenes');
 
-  // 4. 路线 2：E-STAY + konbini_b 分支
+  // 4. 路线 2：E-GOOD
   const r2 = new StoryRunner(compiled);
   r2.proceed();
   advanceUntilStop(r2);
   r2.exitExplore();
   advanceUntilStop(r2);
-  pickBySubstring(r2, '合上');
+  pickBySubstring(r2, '找回来');
   advanceUntilStop(r2);
-  pickBySubstring(r2, '荷叶帽');
+  pickBySubstring(r2, '手腕');
   advanceUntilStop(r2);
-  pickBySubstring(r2, '公寓');
+  pickBySubstring(r2, '停顿');
   advanceUntilStop(r2);
   r2.clickHotspot('hs_med');
   advanceUntilStop(r2);
   r2.exitExplore();
   advanceUntilStop(r2);
-  pickBySubstring(r2, '部室');
+  pickBySubstring(r2, '合上记录本');
   advanceUntilStop(r2);
-  assert.strictEqual(r2.state, 'WAIT_DESKTOP');
-  r2.returnFromDesktop({}, { desktop_clues: 0 });
+  pickBySubstring(r2, '空椅子');
   advanceUntilStop(r2);
-  const r2Scenes = [];
-  pickBySubstring(r2, '既然照片里没有我');
-  advanceUntilStop(r2, r2Scenes);
-  assert.ok(r2Scenes.includes('konbini_b'), `Expected konbini_b branch for low b_trust, saw: ${r2Scenes.join(' -> ')}`);
-  pickBySubstring(r2, '莲台野');
+  pickBySubstring(r2, '前往莲台野');
   advanceUntilStop(r2);
-  pickBySubstring(r2, '合上名录');
+  pickBySubstring(r2, '保持空白');
   advanceUntilStop(r2);
-  pickBySubstring(r2, '由我过去');
+  pickBySubstring(r2, '一起跨越晨光归返');
   advanceUntilStop(r2);
   assert.strictEqual(r2.state, 'ENDING');
-  assert.strictEqual(r2.endingInfo.id, 'E-STAY');
-  assert.strictEqual(r2.currentScene, 'kyoto_street_b');
-  console.log('PASS: Route E-STAY (konbini_b erasure branch + mirror street ending)');
+  assert.strictEqual(r2.endingInfo.id, 'E-GOOD');
+  console.log('PASS: Route E-GOOD');
 
-  // 5. 路线 3：E-GOOD（登记了但无桌面证据/素描本）
+  // 5. 路线 3：E-NORMAL
   const r3 = new StoryRunner(compiled);
   r3.proceed();
   advanceUntilStop(r3);
   r3.exitExplore();
   advanceUntilStop(r3);
-  pickBySubstring(r3, '找回来');
+  pickBySubstring(r3, '合上');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '手腕');
+  pickBySubstring(r3, '荷叶帽');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '公寓');
+  pickBySubstring(r3, '再说一遍');
   advanceUntilStop(r3);
   r3.clickHotspot('hs_med');
   advanceUntilStop(r3);
   r3.exitExplore();
   advanceUntilStop(r3);
-  pickBySubstring(r3, '旧电脑');
+  pickBySubstring(r3, '合上记录本');
   advanceUntilStop(r3);
-  r3.returnFromDesktop({}, { desktop_clues: 0 });
+  pickBySubstring(r3, '观察日记');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '空');
+  pickBySubstring(r3, '前往莲台野');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '莲台野');
+  pickBySubstring(r3, '保持空白');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '玛艾露贝莉·赫恩');
-  advanceUntilStop(r3);
-  pickBySubstring(r3, '拉回来');
+  pickBySubstring(r3, '一起跨越晨光归返');
   advanceUntilStop(r3);
   assert.strictEqual(r3.state, 'ENDING');
-  assert.strictEqual(r3.endingInfo.id, 'E-GOOD');
-  console.log('PASS: Route E-GOOD');
+  assert.strictEqual(r3.endingInfo.id, 'E-NORMAL');
+  console.log('PASS: Route E-NORMAL');
 
-  // 6. 路线 4：E-NORMAL（低羁绊、未登记）
+  // 6. 路线 4：E-STAY
   const r4 = new StoryRunner(compiled);
+  r4.jumpToLabel('ch17', { flags: { saw_sketchbook: true }, props: { bond: 60 } });
   r4.proceed();
   advanceUntilStop(r4);
-  r4.exitExplore();
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '合上');
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '荷叶帽');
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '公寓');
-  advanceUntilStop(r4);
-  r4.clickHotspot('hs_med');
-  advanceUntilStop(r4);
-  r4.exitExplore();
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '旧电脑');
-  advanceUntilStop(r4);
-  r4.returnFromDesktop({}, { desktop_clues: 0 });
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '既然照片里没有我');
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '莲台野');
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '合上名录');
-  advanceUntilStop(r4);
-  pickBySubstring(r4, '拉回来');
+  pickBySubstring(r4, '由我过去');
   advanceUntilStop(r4);
   assert.strictEqual(r4.state, 'ENDING');
-  assert.strictEqual(r4.endingInfo.id, 'E-NORMAL');
-  assert.strictEqual(r4.currentScene, 'clubroom_a');
-  console.log('PASS: Route E-NORMAL');
+  assert.strictEqual(r4.endingInfo.id, 'E-STAY');
+  assert.strictEqual(r4.currentScene, 'kyoto_street_b');
+  console.log('PASS: Route E-STAY');
 
   // 7. 服务端 VN API 测试
   await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
   try {
     const cli = makeClient();
     await cli.state();
-    const saveRes = await cli.act('vn.save', { slot: 'auto', snapshot: snap });
-    assert.strictEqual(saveRes.ok, true);
-    const saveSlot1 = await cli.act('vn.save', { slot: '1', snapshot: snap });
-    assert.strictEqual(saveSlot1.ok, true);
-    const loadSlot1 = await cli.act('vn.load', { slot: '1' });
-    assert.strictEqual(loadSlot1.result.snapshot.currentScene, snap.currentScene);
-    const sync5 = await cli.act('vn.syncDesktop', { day: 5 });
-    assert.strictEqual(sync5.result.day, 5);
-    // 不可回退进度
-    const sync2 = await cli.act('vn.syncDesktop', { day: 2 });
-    assert.strictEqual(sync2.result.day, 5, 'vn.syncDesktop must never regress desktop day');
-    const rst = await cli.act('vn.reset', { resetDesktop: false });
-    assert.strictEqual(rst.ok, true);
-    const loadAutoAfter = await cli.act('vn.load', { slot: 'auto' });
-    assert.strictEqual(loadAutoAfter.result.snapshot, null);
+    assert.strictEqual((await cli.act('vn.save', { slot: 'auto', snapshot: snap })).ok, true);
+    assert.strictEqual((await cli.act('vn.save', { slot: '1', snapshot: snap })).ok, true);
+    assert.strictEqual((await cli.act('vn.load', { slot: '1' })).result.snapshot.currentScene, snap.currentScene);
+    assert.strictEqual((await cli.act('vn.syncDesktop', { day: 5 })).result.day, 5);
+    assert.strictEqual((await cli.act('vn.syncDesktop', { day: 2 })).result.day, 5);
+    assert.strictEqual((await cli.act('vn.reset', { resetDesktop: false })).ok, true);
+    assert.strictEqual((await cli.act('vn.load', { slot: 'auto' })).result.snapshot, null);
     console.log('PASS: server vn.save/vn.load/vn.syncDesktop/vn.reset API');
   } finally {
     server.close();

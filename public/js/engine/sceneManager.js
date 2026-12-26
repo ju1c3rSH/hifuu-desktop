@@ -97,6 +97,22 @@ export class SceneManager {
     this.autoSave();
   }
 
+  async jumpToChapter(label, preset = {}) {
+    audio.play('click');
+    if (!this.runner.jumpToLabel(label, preset)) {
+      audio.play('error');
+      return false;
+    }
+    this._enterStage();
+    this.renderer.hideProp?.();
+    this.renderer.clearChoices?.();
+    this.renderer.clearExplore?.();
+    this.runner.proceed();
+    this.syncStageFromRunner();
+    this.autoSave();
+    return true;
+  }
+
   async continueGame() {
     const snap = store.state && store.state.vn;
     if (!snap) return this.startNewGame();

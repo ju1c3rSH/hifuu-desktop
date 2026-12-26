@@ -7,6 +7,27 @@ import { StoryRunner } from './storyRunner.js';
 import { StageRenderer } from './stageRenderer.js';
 import { SceneManager } from './sceneManager.js';
 
+const CHAPTER_CATALOG = [
+  { id: 'ch01', num: '01', title: '广重号',           world: 'A',    sub: '11/29 夜 · 东京→京都列车' },
+  { id: 'ch02', num: '02', title: '高雄的脉动',       world: 'A',    sub: '11/30 晨 · 废神社石室' },
+  { id: 'ch03', num: '03', title: '不存在的莲子',     world: 'B',    sub: '11/30 晨 · 空号与长廊' },
+  { id: 'ch04', num: '04', title: '冷漠的物理学者',   world: 'B',    sub: '11/30 · 学籍、旧书店与空椅' },
+  { id: 'ch05', num: '05', title: '四百页',           world: 'B',    sub: '12/01 夜 · 素描本与药瓶' },
+  { id: 'ch06', num: '06', title: '抽屉里的荷叶帽',   world: 'A',    sub: '12/02 · 抹除三层与红笔便签' },
+  { id: 'ch07', num: '07', title: '异常常数',         world: 'B',    sub: '12/02 夜 · 3.17 与门外对峙', preset: { flags: { saw_sketchbook: true }, props: { bond: 52, resolve: 42 } } },
+  { id: 'ch08', num: '08', title: '13→3.17',         world: 'A',    sub: '12/04 · 刻痕外推与梦境日志', preset: { flags: { saw_sketchbook: true }, props: { bond: 54, resolve: 46, b_trust: 38 } } },
+  { id: 'ch09', num: '09', title: '消失',             world: 'B',    sub: '12/04 · 便利店与备用钥匙',   preset: { flags: { saw_sketchbook: true }, props: { bond: 56, resolve: 48, b_trust: 44 } } },
+  { id: 'ch10', num: '10', title: '两个世界的同一天', world: 'A',    sub: '12/09 · 蒙太奇与第一个正脸', preset: { flags: { saw_sketchbook: true }, props: { bond: 58, resolve: 50, b_trust: 48 } } },
+  { id: 'ch11', num: '11', title: '看星',             world: 'B',    sub: '12/10 夜 · 天台与褪色名牌',   preset: { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 52, b_trust: 50 } } },
+  { id: 'ch12', num: '12', title: '空白之页',         world: 'A',    sub: '12/11 · 燕石卷四与三簿同印', preset: { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 56, b_trust: 56 } } },
+  { id: 'ch13', num: '13', title: '十三天',           world: 'A',    sub: '12/13 · 莲台野与枯井「留」', preset: { flags: { saw_sketchbook: true }, props: { bond: 62, resolve: 60, b_trust: 56 } } },
+  { id: 'ch14', num: '14', title: '三点十七分',       world: 'SEAM', sub: '12/14 03:17 · 满涨裂缝',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 68, resolve: 68, b_trust: 60, desktop_clues: 3 } } },
+  { id: 'ch15', num: '15', title: '隔着境界的对话',   world: 'SEAM', sub: '12/14 03:34 · 缝隙两侧',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 70, resolve: 70, b_trust: 60, desktop_clues: 3 } } },
+  { id: 'ch16', num: '16', title: '滞留',             world: 'SEAM', sub: '12/14 05:08 · 四人同场',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 70, resolve: 70, b_trust: 60, desktop_clues: 3 } } },
+  { id: 'ch17', num: '17', title: '此前的消失者',     world: 'SEAM', sub: '12/14 06:08 · 世界折痕',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 72, resolve: 72, b_trust: 62, desktop_clues: 3 } } },
+  { id: 'ch18', num: '18', title: '归途',             world: 'A',    sub: '12/14 破晓 · 晨光列车与尾声', preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 75, resolve: 75, b_trust: 65, desktop_clues: 4 } } }
+];
+
 function escapeHtml(s) {
   return String(s || '')
     .replace(/&/g, '&amp;')
@@ -76,6 +97,29 @@ export async function initVnMode() {
         <div class="vn-log-meta">${escapeHtml(entry.spkName || '旁白')}${entry.time ? ` · ${escapeHtml(entry.time)}` : ''}${entry.scene ? ` · ${escapeHtml(entry.scene)}` : ''}</div>
         <div class="vn-log-txt">${escapeHtml(entry.text)}</div>
       </div>`).join('');
+    modalBackdrop.classList.remove('hidden');
+  };
+
+  const openChaptersModal = () => {
+    modalBackdrop.classList.remove('is-live-preview');
+    modalTitle.textContent = '章节目录 · 全十八章';
+    modalBody.innerHTML = `<div class="vn-chapters-grid">${CHAPTER_CATALOG.map(ch => `
+      <button type="button" class="vn-chapter-btn" data-chapter="${ch.id}" data-world="${ch.world}">
+        <div class="vn-chapter-head">
+          <span class="vn-chapter-num">CH.${ch.num}</span>
+          <span class="vn-chapter-world" data-world="${ch.world}">${ch.world === 'SEAM' ? 'SEAM' : `WORLD ${ch.world}`}</span>
+        </div>
+        <div class="vn-chapter-title">${escapeHtml(ch.title)}</div>
+        <div class="vn-chapter-sub">${escapeHtml(ch.sub)}</div>
+      </button>`).join('')}</div>`;
+    modalBody.querySelectorAll('[data-chapter]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const entry = CHAPTER_CATALOG.find(c => c.id === btn.dataset.chapter);
+        if (!entry) return;
+        closeModal();
+        await sceneManager.jumpToChapter(entry.id, entry.preset || {});
+      });
+    });
     modalBackdrop.classList.remove('hidden');
   };
 
@@ -323,6 +367,7 @@ export async function initVnMode() {
       const act = btn.dataset.titleAct;
       if (act === 'new') sceneManager.startNewGame();
       else if (act === 'continue') sceneManager.continueGame();
+      else if (act === 'chapters') openChaptersModal();
       else if (act === 'load') openSlotsModal('load');
       else if (act === 'desktop') sceneManager.enterStandaloneDesktop();
       else if (act === 'settings') openSettings('general');
@@ -336,6 +381,7 @@ export async function initVnMode() {
       const act = btn.dataset.hud;
       audio.play('click');
       if (act === 'log') openBacklog();
+      else if (act === 'chapters') openChaptersModal();
       else if (act === 'auto') {
         const next = !renderer.autoMode;
         renderer.setAuto(next);

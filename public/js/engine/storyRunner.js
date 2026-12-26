@@ -11,7 +11,7 @@ export const VM_STATE = {
   ERROR: 'ERROR'
 };
 
-const MAX_BACKLOG = 400;
+const MAX_BACKLOG = 600;
 const MAX_STEPS_PER_TICK = 400;
 
 export class StoryRunner {
@@ -507,6 +507,18 @@ export class StoryRunner {
     }
     this.state = VM_STATE.IDLE;
     return this.proceed();
+  }
+
+  jumpToLabel(label, { flags = {}, props = {} } = {}) {
+    if (this.compiled.labels[label] == null) return false;
+    this.reset();
+    for (const k of Object.keys(flags)) {
+      if (flags[k]) this.flags[k] = true;
+    }
+    for (const k of Object.keys(props)) {
+      this.setProp(k, props[k]);
+    }
+    return this._jump(label);
   }
 
   getVisitedCountFor(ids = []) {

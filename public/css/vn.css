@@ -639,6 +639,7 @@
   white-space: nowrap;
 }
 .vn-char-loaded-tag {
+  display: none;
   position: absolute;
   bottom: 28%;
   left: 50%;
@@ -650,6 +651,9 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: rgba(226, 220, 208, 0.75);
   opacity: 0.78;
+}
+#vn-stage-frame:has(.vn-perspective-guide:not(.hidden)) .vn-char-loaded-tag {
+  display: block;
 }
 
 /* 前景抠图白模角标（不遮挡角色与字幕） */
@@ -719,6 +723,74 @@
   font-family: var(--vn-sans);
   font-size: 11px;
   text-align: center;
+}
+
+/* ── 章节目录网格（全十八章快速跳转） ── */
+.vn-chapters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.vn-chapter-btn {
+  appearance: none;
+  text-align: left;
+  padding: 11px 14px;
+  background: rgba(18, 22, 30, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--vn-ink);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.16s ease;
+}
+.vn-chapter-btn:hover {
+  background: rgba(28, 32, 42, 0.94);
+  border-color: var(--vn-accent);
+  transform: translateY(-1px);
+}
+.vn-chapter-btn[data-world="B"]:hover {
+  border-color: var(--vn-accent-b);
+}
+.vn-chapter-btn[data-world="SEAM"]:hover {
+  border-color: var(--vn-accent-seam);
+}
+.vn-chapter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.vn-chapter-num {
+  font-family: var(--vn-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgba(232, 224, 208, 0.72);
+}
+.vn-chapter-world {
+  font-family: var(--vn-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  padding: 1px 6px;
+  border: 1px solid rgba(216, 162, 88, 0.42);
+  color: #f4d8a4;
+}
+.vn-chapter-world[data-world="B"] {
+  border-color: rgba(114, 158, 204, 0.45);
+  color: #bed8f2;
+}
+.vn-chapter-world[data-world="SEAM"] {
+  border-color: rgba(244, 238, 222, 0.55);
+  color: #fffaf0;
+}
+.vn-chapter-title {
+  font-family: var(--vn-font);
+  font-size: 15px;
+  color: #f6f1e8;
+  letter-spacing: 0.04em;
+}
+.vn-chapter-sub {
+  margin-top: 2px;
+  font-family: var(--vn-sans);
+  font-size: 11px;
+  color: var(--vn-ink-dim);
 }
 
 #vn-stage-frame.hide-debug-props .vn-wb-scene-props,
@@ -1168,6 +1240,10 @@
   color: #f4efe6;
   white-space: pre-wrap;
   min-height: 2.6em;
+  max-height: 24vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(216, 162, 88, 0.35) transparent;
 }
 .vn-textbox.is-narration .vn-text {
   color: rgba(238, 232, 220, 0.88);

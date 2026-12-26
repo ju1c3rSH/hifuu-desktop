@@ -486,9 +486,16 @@ export class StageRenderer {
     const isErasing = charState.id === 'maribel_b' || (charState.alpha != null && charState.alpha < 0.85);
     el.classList.toggle('is-erasing', isErasing);
 
+    const BASE_SPRITE_FALLBACK = {
+      renko_a: 'idle_neutral.png',
+      maribel_a: 'idle_neutral.png',
+      renko_b: 'idle_cold.png',
+      maribel_b: 'sketch_hollow.png'
+    };
     const pngUrl = `${charState.dir}/${charState.pose}_${charState.expr}.png`;
     const webpUrl = `${charState.dir}/${charState.pose}_${charState.expr}.webp`;
-    const neutralUrl = `${charState.dir}/idle_neutral.png`;
+    const fallbackName = BASE_SPRITE_FALLBACK[charState.id] || 'idle_neutral.png';
+    const neutralUrl = `${charState.dir}/${fallbackName}`;
     const found = await resolveFirstImage([pngUrl, webpUrl, neutralUrl]);
     if (token !== this.charRenderToken[slot]) return;
 
