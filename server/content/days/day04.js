@@ -64,5 +64,10 @@ module.exports = {
     }
   ],
   mails: [],
-  onEnter: null
+  onEnter: null,
+  morningNote: '今天愣了三次，居然差点没认出自己的字。万一桌面又发糊，赶紧看墙上那张便签。',
+  interlude: {
+    stamp: '02:11',
+    lines: ['抽屉还开着。灰上那一圈形状，你没有擦。']
+  }
 };

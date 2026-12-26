@@ -1,0 +1,956 @@
+; ============================================================================
+; 《秘封·平行世界：残留》 主线多场景台本 (DSL v3.0 · 文学深化版)
+; 视角：宇佐见莲子(A) / 玛艾露贝莉·赫恩(A) 双线交替
+; 规则：世界 A（莲左梅右）与世界 B（梅左宇右）站位镜像；无陈词；每行 <= 72 字
+; ============================================================================
+#! id=parallel_world
+#! title=秘封·平行世界：残留
+#! subtitle=广重号至 03:17 的十三日
+#! version=3.0
+
+@speakers "旁白" "莲子" "梅莉" "宇佐见" "梅莉（B）" "店长" "管理员" "系统" "教务老师" "同僚" "同学"
+
+@props bond "羁绊" 0 100 40
+@props resolve "决意" 0 100 30
+@props b_trust "镜侧信赖" 0 100 20
+@props desktop_clues "桌面证据" 0 5 0
+
+; ── 15 个剧情场景声明（严格对应 public/img/vn/scenes/<id>.png） ──
+@scene train_night       title="广重号 · 夜行列车"         world=A    bg="img/vn/scenes/train_night.png"       fg="img/vn/fg/fg_train_window.png" palette=night   horizon=0.46
+@scene takao_shrine      title="高雄废神社 · 地下石室"     world=A    bg="img/vn/scenes/takao_shrine.png"      fg="img/vn/fg/fg_shrine_pillar.png" palette=cave    horizon=0.45
+@scene kyoto_street_b    title="京都冬日街头 · 鸭川畔"     world=B    bg="img/vn/scenes/kyoto_street_b.png"    palette=cold    horizon=0.46
+@scene kyodai_corridor_b title="京都大学理学部馆 · 长廊"   world=B    bg="img/vn/scenes/kyodai_corridor_b.png" palette=cold    horizon=0.45
+@scene clubroom_b        title="文化系馆三楼 · 储物间"     world=B    bg="img/vn/scenes/clubroom_b.png"        palette=cold    horizon=0.45
+@scene merry_room_b      title="梅莉的独居公寓"            world=B    bg="img/vn/scenes/merry_room_b.png"      palette=cold    horizon=0.46
+@scene renko_room_a      title="莲子公寓 · 深夜书桌"       world=A    bg="img/vn/scenes/renko_room_a.png"      fg="img/vn/fg/fg_desk_pc_edge.png" palette=warm    horizon=0.46
+@scene clubroom_a        title="秘封俱乐部 · 部室"         world=A    bg="img/vn/scenes/clubroom_a.png"        fallbackImg="img/gen/room_chairs.jpg" palette=dusk    horizon=0.46
+@scene clubroom_a_single title="部室 · 只剩一把椅子"       world=A    bg="img/vn/scenes/clubroom_a_single.png" fallbackImg="img/gen/room_chairs_single.jpg" palette=cold    horizon=0.46
+@scene lab_b             title="汤川纪念馆 · 实验室"       world=B    bg="img/vn/scenes/lab_b.png"             fg="img/vn/fg/fg_lab_glass.png" palette=cold    horizon=0.45
+@scene rooftop_b         title="理学部馆 · 天台星空"       world=B    bg="img/vn/scenes/rooftop_b.png"         palette=night   horizon=0.48
+@scene konbini_b         title="京都深夜便利店"            world=B    bg="img/vn/scenes/konbini_b.png"         palette=cold    horizon=0.46
+@scene rendaino_a        title="莲台野 · 六道珍皇寺井边"   world=A    bg="img/vn/scenes/rendaino_a.png"        palette=dusk    horizon=0.46
+@scene chamber_seam      title="高雄石室 · 03:17 裂缝"     world=SEAM bg="img/vn/scenes/chamber_seam.png"      fallbackImg="img/gen/chamber.jpg" palette=seam    horizon=0.45
+@scene train_morning     title="归途 · 晨光列车"           world=A    bg="img/vn/scenes/train_morning.png"     fg="img/vn/fg/fg_train_window.png" palette=morning horizon=0.46
+
+; ── 4 组角色声明（世界 A 与世界 B 站位镜像） ──
+@char renko_a   name="莲子"     world=A defaultSlot=left  dir="img/vn/chars/renko_a"   silhouette=renko_a   accent="#d8a258"
+@char maribel_a name="梅莉"     world=A defaultSlot=right dir="img/vn/chars/maribel_a" silhouette=maribel_a accent="#b594d4"
+@char renko_b   name="宇佐见"   world=B defaultSlot=right dir="img/vn/chars/renko_b"   silhouette=renko_b   accent="#7fa8cc"
+@char maribel_b name="梅莉（B）" world=B defaultSlot=left  dir="img/vn/chars/maribel_b" silhouette=maribel_b accent="#9aa8bc"
+
+; ── 背景音乐（复用已有 CC-BY 曲目） ──
+@bgm calm    "gymnopedie1"
+@bgm night   "gymnopedie2"
+@bgm tender  "dreamer"
+@bgm ache    "heartbreaking"
+@bgm cold    "desolation"
+
+; ============================================================================
+; 序幕 · 广重号（2026/11/29 夜 · 东京→京都）
+; ============================================================================
+@start:
+BGM calm vol=0.34
+STAGE prologue "序幕 · 广重号"
+SCENE train_night trans=fade time="2026/11/29 22:08" place="广重号 · 夜行列车"
+FX_PRESET train_night level=1
+
+TEXT 0 "周日深夜的东京站像一座熄了灯的神社。"
+TEXT 0 "列车驶上高架桥，灯火一层一层矮下去，最后只剩地平线上一条暗红的缝。"
+
+CHAR maribel_a slot=right pose=turn expr=neutral motion=enter
+CHAR renko_a slot=left pose=notebook expr=neutral motion=enter
+
+TEXT 1 "又在看那个？"
+TEXT 2 "嗯。天和地之间的界线，今天画得特别清楚呢。"
+TEXT 0 "梅莉伸出一根手指，在起雾的车窗玻璃上虚虚一划。"
+TEXT 2 "平时要很用力才能看见。今天不用。"
+CHAR renko_a pose=talk expr=serious
+TEXT 1 "关东平原的地面光源，加上大气散射。日落是十六点四十五分，早过去五个多小时了。"
+TEXT 1 "物理学上不存在那条线。"
+CHAR maribel_a pose=turn expr=soft motion=nod
+TEXT 2 "我知道。所以我才喜欢。"
+CHAR renko_a pose=notebook expr=neutral
+TEXT 0 "莲子没接话，笔尖在纸页间轻轻划过，发出沙沙的声响。领带松了一半，软呢帽搁在旁边空位上。"
+TEXT 0 "帽檐还沾着白天东京那场小雨的潮气。梅莉把旧行程单折成一只小船，搁在窄窗沿上。"
+TEXT 2 "广重号。"
+TEXT 1 "又在念这个名字？"
+TEXT 2 "总觉得念一遍，就确认一次我们真的坐在去京都的路上。"
+CHAR renko_a pose=talk expr=neutral
+TEXT 1 "这个社团本来就只有我们两个。哪天要是连名字都没人念，大概就真的散了。"
+CHAR maribel_a pose=idle expr=smile
+TEXT 2 "那莲子要负责把社团记牢呀。我负责找缝，你负责记时间。"
+
+JUMP train_explore_hub
+
+@train_explore_hub:
+HOTSPOT hs_window x=74 y=34 w=14 h=18 label="起雾的车窗" -> train_hs_window once=1
+HOTSPOT hs_note   x=22 y=56 w=14 h=14 label="摊开的草稿本" -> train_hs_note once=1
+HOTSPOT hs_hat    x=58 y=60 w=14 h=14 label="白色荷叶帽" -> train_hs_hat once=1
+EXPLORE "点击画面里的光点看看，或者直接合上草稿本继续对话。" exitLabel="train_after_explore" exitText="合上草稿本 · 继续对话"
+
+@train_hs_window:
+SHOW_PROP prop_ticket_boat img="img/vn/props/prop_ticket_boat.png" title="折成小船的时刻表" caption="保永堂版《东海道五十三次》折页，终点是三条大桥。" pos=center
+TEXT 0 "折页角落贴着一张剪下来的小时刻表——官方地下新干线「广重36号」。"
+CHAR maribel_a pose=idle expr=think
+TEXT 2 "东京到京都，只要五十三分钟。比我们这趟快好多呢。"
+CHAR renko_a pose=talk expr=serious
+TEXT 1 "五十三分钟走五十三站，也配叫广重？"
+TEXT 1 "当年广重跟着幕府献马队走完全程，整整用了两个月。"
+CHAR maribel_a pose=idle expr=smile
+TEXT 2 "噗，莲子老师对火车倒是意外地较真呀。"
+CHAR renko_a pose=notebook expr=worry
+TEXT 1 "只是觉得有些距离不该被压缩得那么干脆。……至少坐这趟车，你还来得及睡一觉。"
+CHAR maribel_a pose=turn expr=soft
+TEXT 2 "还有，把折页折成小船。终点是三条大桥——地图折过来的最后一格。"
+ADD bond 4
+HIDE_PROP
+JUMP train_explore_hub
+
+@train_hs_note:
+SHOW_PROP prop_manuscript_317 img="img/vn/props/prop_manuscript_317.png" title="页边被圈掉的数字" caption="超统一场论草稿，反复消不掉的常数。" pos=center
+TEXT 0 "积分符号在纸面上晕开了一小团墨。页边用黑笔圈着一个数，划掉，又重新写上去——3.17。"
+CHAR maribel_a pose=idle expr=think
+TEXT 2 "莲子，这个数你已经划掉第三次了。"
+CHAR renko_a pose=notebook expr=worry
+TEXT 1 "你偷看我草稿？"
+CHAR maribel_a pose=idle expr=soft
+TEXT 2 "就坐在旁边嘛。你一遇到那个数，眉心就会往里皱一点点。我看不懂公式，但认得你皱眉的样子。"
+CHAR renko_a pose=talk expr=serious
+TEXT 1 "超统一场论里的一组边界项，怎么算都消不干净。"
+TEXT 1 "逻辑上是我的模型哪里漏了约束。等明天回京都，我再把第三步重新推一遍。"
+CHAR maribel_a pose=idle expr=worry
+TEXT 2 "如果怎么推都还在呢？"
+CHAR renko_a pose=notebook expr=neutral
+TEXT 1 "那我就换一种正则化方法继续推。数字总不会比人固执。"
+SET_FLAG saw_train_317
+ADD resolve 5
+HIDE_PROP
+JUMP train_explore_hub
+
+@train_hs_hat:
+SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="白色宽檐荷叶帽" caption="褪色的灰紫丝带沾着白天东京那场小雨的潮气。" pos=center
+TEXT 0 "白色宽檐荷叶帽搁在两人中间的扶手上。帽檐边凝着一粒微小的水珠。"
+CHAR maribel_a pose=idle expr=neutral
+TEXT 2 "奇怪，列车晃得这么厉害，那滴水一直没掉下来呢。"
+CHAR renko_a pose=talk expr=neutral
+TEXT 1 "表面张力。棉花纤维的毛细作用比你以为的结实。"
+CHAR maribel_a pose=talk expr=worry
+TEXT 2 "那这个结呢？"
+TEXT 0 "梅莉捏了捏帽檐上那条褪色的灰紫丝带，指尖轻轻把它绕了两圈。"
+TEXT 2 "去年冬天你帮我系的。要是松了的话，莲子还帮我重系吗？"
+CHAR renko_a pose=reach expr=soft motion=lean
+TEXT 1 "别乱拽就不会松。……真松了，给我就是了。"
+CHAR maribel_a pose=idle expr=smile
+TEXT 2 "嘿嘿，那就先记账上。"
+SET_FLAG tied_ribbon_promise
+ADD bond 5
+HIDE_PROP
+JUMP train_explore_hub
+
+@train_after_explore:
+TEXT 0 "过了一会儿，车厢里的谈笑声渐渐稀了下来。灯光压低一格，玻璃上只剩彼此的倒影。"
+CHAR maribel_a pose=idle expr=sad motion=lean
+TEXT 2 "莲子。"
+CHAR renko_a pose=notebook expr=neutral
+TEXT 1 "嗯？"
+TEXT 2 "我昨天晚上做了一个梦。"
+CHAR renko_a pose=talk expr=surprised
+TEXT 0 "笔尖停住了。梅莉还看着窗外，侧脸在暗下来的夜色里安静得不太像平时。"
+TEXT 1 "什么梦？"
+TEXT 2 "一个没有你的世界。"
+TEXT 0 "列车驶过一段岔道。铁轨接缝发出规律的、催人发困的轻响。"
+CHAR renko_a pose=talk expr=neutral
+TEXT 1 "没有灵异事件、没有怪谈、没有凌晨两点被拉着去后山的世界？听起来简直是天堂。"
+CHAR maribel_a pose=idle expr=sad
+TEXT 2 "我也以为我会高兴。"
+TEXT 2 "可梦里也是这趟车，也是这个时间。车厢里一个人也没有。"
+TEXT 2 "窗外还是京都——我认得那些山。可到处都严严实实的，连一条缝都插不进去。"
+TEXT 2 "后来我坐在三条大桥上，天亮了，才发现自己在哭。"
+CHAR renko_a pose=notebook expr=worry
+TEXT 1 "……哭了？"
+TEXT 2 "嗯。不知道为什么。最可怕的是，在梦里，我并不觉得奇怪。"
+TEXT 0 "莲子合上笔记，伸手探了探梅莉的额头。体温正常，指腹贴上去凉丝丝的。"
+CHAR renko_a pose=talk expr=serious
+TEXT 1 "你最近睡得太少了。《燕石博物志》看到第几卷了？"
+TEXT 2 "第三卷。……莲子，那不是那种「不能信」的书。它只是在写一种我们还没学会读的语言。"
+TEXT 0 "莲子叹了口气，顺着窗外看过去。东方的天际线上，天狼星刚越过群山的暗影，清寒刺目。"
+CHAR renko_a pose=talk expr=neutral
+TEXT 1 "二十二点十一分。"
+CHAR maribel_a pose=idle expr=worry
+TEXT 2 "莲子。如果那个梦是真的呢？"
+
+CHOICE_START prompt="你要怎么回答她？"
+  OPT "「那我就去把你找回来。你看见的东西，我都信。」" -> train_opt_promise tag="羁绊 +"
+  OPT "「先把书合上睡一会儿。真有误差，我也会把你拽回来。」" -> train_opt_scold tag="克制"
+  OPT "什么也不说，伸手把她凉透的指尖握住。" -> train_opt_hand tag="温度 +"
+CHOICE_END
+
+@train_opt_promise:
+ADD bond 10
+ADD resolve 8
+SET_FLAG promised_return
+CHAR renko_a pose=talk expr=resolve motion=nod
+TEXT 1 "不管是梦还是别的什么。我说过吧——你看见的东西，我都信。"
+CHAR maribel_a pose=idle expr=surprised
+TEXT 2 "连物理学上不存在的那条线也信？"
+CHAR renko_a pose=idle expr=soft
+TEXT 1 "嗯。逻辑上找不到，不代表你没看见。"
+TEXT 0 "梅莉盯着她看了很久，嘴角慢慢弯出一个极轻的弧度。"
+CHAR maribel_a pose=idle expr=soft
+TEXT 2 "……说好了。那就不准反悔哦。"
+CHAR renko_a pose=idle expr=smile
+TEXT 1 "嗯。我从不收回已经报过的数字。"
+JUMP train_bridge_takao
+
+@train_opt_scold:
+ADD resolve 7
+ADD bond 4
+SET_FLAG scolded_softly
+CHAR renko_a pose=notebook expr=worry
+TEXT 1 "先把《燕石博物志》塞回包里。睡不够的人，做出来的梦没有采样价值。"
+CHAR maribel_a pose=idle expr=smile
+TEXT 2 "噗，好啦好啦。可要是真的丢了呢？"
+CHAR renko_a pose=talk expr=resolve
+TEXT 1 "逻辑上没有这种可能。真要是出了误差，我也会顺着数据把你拽回来。"
+CHAR maribel_a pose=turn expr=soft
+TEXT 2 "嘴硬。明明就是会来找我嘛。"
+JUMP train_bridge_takao
+
+@train_opt_hand:
+ADD bond 12
+SET_FLAG held_hand_train
+CHAR renko_a pose=reach expr=soft motion=lean
+TEXT 0 "掌心贴上去时，梅莉整个人轻颤了一下。没有公式，也没有报时。"
+CHAR maribel_a pose=idle expr=flustered
+TEXT 2 "……莲子？"
+CHAR renko_a pose=reach expr=soft
+TEXT 1 "你的手太凉了。再这么靠着玻璃，明天上山要感冒的。"
+CHAR maribel_a pose=idle expr=soft
+TEXT 2 "嗯……莲子的手，比车厢暖多了呢。"
+TEXT 0 "她顺势把手指往莲子掌心里缩了一点，呼吸慢慢平稳下来。"
+JUMP train_bridge_takao
+
+; ── 序幕至第一幕平滑转场 ──
+@train_bridge_takao:
+TEXT 0 "夜色越来越深。梅莉靠着车窗睡着了，帽檐轻轻抵着玻璃。"
+TEXT 0 "列车又震了一下。那粒停在帽檐边的夜露忽然松开，没有落下，而是安静地向夜空里飘去。"
+TEXT 0 "莲子合上双眼时，天际正透出天亮之前那一层正在变薄的黑。"
+TEXT 0 "六点四十，京都站。早高峰还没来，山北边的公交车晃晃悠悠地把两人载进了高雄的晨雾。"
+
+; ============================================================================
+; 第一幕 · 高雄的脉动（2026/11/30 晨 → 傍晚）
+; ============================================================================
+@act1_takao:
+BGM cold vol=0.3
+STAGE act1 "第一幕 · 高雄的脉动"
+SCENE takao_shrine trans=iris time="2026/11/30 09:45" place="高雄山麓 · 参道浓雾"
+FX_PRESET takao_cave level=1
+
+CHAR renko_a slot=left pose=notebook expr=worry motion=enter
+CHAR maribel_a slot=right pose=idle expr=neutral motion=enter
+
+TEXT 0 "周一前两节正好没课。越往山里走，雾越厚，青苔石阶一级一级湿漉漉地伸进雾里。"
+TEXT 1 "我不喜欢《燕石博物志》卷三最后那条记载。"
+TEXT 2 "哪一句？"
+TEXT 1 "「可以看见不该看见的东西」。什么叫不该看见？这种表述我拿它没办法。"
+CHAR maribel_a pose=idle expr=smile
+TEXT 2 "可它上次说的「月见之井」，我们不是真的找到了吗？"
+TEXT 1 "那口井后来被鉴定为明治时期的水文观测井。"
+TEXT 2 "但井底确实刻着星星啊。"
+CHAR renko_a pose=talk expr=neutral
+TEXT 1 "刻星星不能证明什么。……不过话说回来，查了两年一条也没证实，还能让我们照常出门，也算它的本事。"
+CHAR maribel_a pose=turn expr=soft
+TEXT 2 "莲子说这种话的时候，从来不敢看我的眼睛呢。"
+TEXT 0 "山路上忽然静得反常。连山下公交车的引擎声都听不见了，只剩两双鞋踩在湿苔上的沙沙声。"
+CHAR maribel_a pose=idle expr=worry
+TEXT 2 "莲子……你不觉得，太安静了吗？"
+TEXT 1 "海拔三百米上下，湿度高，声音传播条件本来就差。"
+TEXT 2 "不是那种安静。是「被收起来」的安静。像有人把声音折好，放进了抽屉里。"
+
+SCENE takao_shrine trans=fade time="2026/11/30 17:39" place="高雄废神社 · 地下石室"
+CHAR renko_a slot=left pose=talk expr=serious
+CHAR maribel_a slot=right pose=idle expr=surprised
+
+TEXT 0 "主屋的地板塌掉一半，底下露出一条向下的石阶。手电光柱栽进黑暗里，数了三十几级才照到石室的底。"
+TEXT 1 "你留在上面。如果出问题——"
+CHAR maribel_a pose=reach expr=surprised
+TEXT 2 "如果出问题，你更需要我。走吧，莲子，我们是一起的。"
+TEXT 0 "莲子看了她一眼，最终没有把手抽回来。"
+TEXT 0 "地下七米的花岗岩穹顶石室，四壁刻满波纹般的浅痕，由密到疏，又由疏到密。"
+TEXT 0 "正中央立着一块干净得突兀的石碑，像经常有人擦拭："
+TEXT 0 "「入此门者，请先确认自己仍在被谁梦见。」"
+CHAR renko_a pose=notebook expr=worry
+TEXT 1 "……这是什么意思？"
+TEXT 2 "我感觉它不是在警告我们。它像是在提醒我们——有人在等我们确认什么。"
+TEXT 0 "莲子伸手碰了一下碑面。石头是凉的，却比四壁暖一点，像被许多只手反复碰过。"
+TEXT 0 "石室尽头，没有门框，没有门板，空间本身垂直裂开了一道约一人高的缝。"
+
+SFX pulse
+FX_TRIGGER pulse-ring x=0.5 y=0.46 color="#f0e2c4" duration=1200 level=0.85
+FX shake level=0.6
+CHAR renko_a pose=talk expr=serious
+TEXT 1 "别碰！探测器读数全乱了——磁场、温度、背景辐射，全都不在任何一张表上！"
+CHAR maribel_a pose=idle expr=hollow
+TEXT 2 "因为那不是在我们世界的「外面」。是在我们世界的「缝」里。"
+TEXT 2 "它在舒张，也在收缩。一下，大概要十三秒。"
+TEXT 0 "莲子压低声音喊她后退。可梅莉的紫瞳里只映着那道缓慢涌动的冷焰。"
+TEXT 2 "「脉动」这个词不对，莲子。它在叫我的名字。它说——到这边来，这边也有你。"
+CHAR maribel_a pose=reach expr=flustered motion=tremble
+TEXT 2 "莲子——！"
+
+CHOICE_START prompt="石室的缝隙骤然张开了。"
+  OPT "扑过去，用全部力气攥住她的手腕" -> takao_opt_wrist tag="羁绊 +"
+  OPT "拽住那顶被气流掀起的白色荷叶帽" -> takao_opt_hat tag="锚点"
+  OPT "扯开嗓子喊她的全名" -> takao_opt_name tag="执念 +"
+CHOICE_END
+
+@takao_opt_wrist:
+ADD bond 8
+SET_FLAG grabbed_wrist
+CHAR renko_a pose=reach expr=cry motion=step
+TEXT 0 "莲子扑上去攥住她的左手，另一只手本能地攀住石壁凸起的岩棱，把自己钉在了这一侧。"
+TEXT 0 "手指一点一点从指缝里滑脱。那一瞬间的温度，后来整整十三天都没有散掉。"
+JUMP takao_drop
+
+@takao_opt_hat:
+ADD resolve 8
+SET_FLAG grabbed_hat_first
+CHAR renko_a pose=reach expr=resolve motion=step
+TEXT 0 "褪色的丝带割过指缝，荷叶帽留在掌心，人却被气流甩进了那片无声的裂隙。"
+TEXT 0 "后来她在报告里反复删掉一句话：帽檐里落着一粒冷得反常的夜露。"
+JUMP takao_drop
+
+@takao_opt_name:
+ADD bond 6
+ADD resolve 6
+SET_FLAG called_fullname
+CHAR renko_a pose=reach expr=cry motion=step
+TEXT 1 "玛艾露贝莉——！"
+TEXT 0 "回声撞在潮湿岩壁上，瞬间散成白噪。最后一秒，只有白色荷叶帽落进了她的怀里。"
+JUMP takao_drop
+
+@takao_drop:
+TEXT 0 "裂缝深处极快地闪过另一个京都——空荡的列车、深夜亮灯的实验室，白大褂的背影绷得很直。"
+TEXT 0 "再往深处，是另一间只亮着台灯的小房间，金色短发垂在一本摊开的素描本上。"
+SFX glitch
+FX flash level=1
+CHAR_HIDE all motion=fade
+TEXT 0 "然后，所有的声音都被收走了。"
+
+; ============================================================================
+; 第二幕 · 镜之京都（世界 B · 多场景自由推进 Hub）
+; ============================================================================
+@act2_enter:
+BGM ache vol=0.3
+STAGE act2 "第二幕 · 镜之京都"
+SCENE kyoto_street_b trans=split-world time="2026/11/30 晨" place="京都街头 · 鸭川畔"
+FX_PRESET world_b_cold level=1
+
+CHAR maribel_a slot=left pose=idle expr=hollow motion=enter
+TEXT 0 "醒来的时候，梅莉首先感觉到的是光的质量不对。"
+TEXT 0 "京都清晨的光应该是软的，带着纸窗和木格的味道。可这道光是白的，直的，硬的，像被尺子量着铺下来的。"
+TEXT 0 "房间里的薄荷变成了薰衣草，深紫色的窗帘变成了浅灰。她抓起枕头下的手机，拨了置顶的号码。"
+TEXT 7 "「您拨打的号码是空号，请查明后再拨。」"
+CHAR maribel_a pose=idle expr=surprised
+TEXT 2 "……空号？"
+TEXT 0 "她又拨了一遍，还是空号。聊天记录是空的，通话记录是空的。相册里从东京塔到部室，没有一张照片里有莲子。"
+TEXT 0 "她冲出门走到鸭川边上。早班电车照常驶过，远处的山脊、瓦片屋脊与灰白的天空死死咬合在一起，没有一丝毛边。"
+CHAR maribel_a pose=idle expr=sad
+TEXT 2 "原来不是梦。是梦先一步抵达了这里。"
+TEXT 0 "冷风从河面吹过来，硬邦邦地硌着肺。她捏紧了口袋里的学生卡——至少，这张卡还在。"
+
+JUMP act2_hub
+
+@act2_hub:
+SCENE kyoto_street_b trans=fade time="2026/11/30 午后" place="镜之京都 · 三岔路口"
+CHAR_HIDE right motion=fade
+CHAR maribel_a slot=left pose=idle expr=worry
+IF_FLAG visited_merry_room act2_hub_ready
+IF_FLAG visited_corridor act2_hub_partial
+IF_FLAG visited_clubroom_b act2_hub_partial
+TEXT 2 "如果这个世界里还有一个坐标不会消失，那一定是莲子。……先去哪里确认一下呢？"
+JUMP act2_hub_menu
+
+@act2_hub_partial:
+TEXT 2 "已经去过的地方，到处都严严实实的。还有别处没看过……"
+JUMP act2_hub_menu
+
+@act2_hub_ready:
+TEXT 2 "这边的书架、档案、甚至我自己……好像都和记忆里差了一截。天快黑了。"
+JUMP act2_hub_menu
+
+@act2_hub_menu:
+CHOICE_START prompt="先去哪里确认这个世界？"
+  OPT "去北部校区理学部馆长廊找「莲子」" -> act2_corridor tag="世界 B · 长廊" if="!visited_corridor"
+  OPT "去文化系馆三楼看部室与教务处" -> act2_clubroom_b tag="世界 B · 部室" if="!visited_clubroom_b"
+  OPT "回这边的公寓看一眼" -> act2_merry_room tag="世界 B · 公寓" if="!visited_merry_room"
+  OPT "记住这个世界少了一本书——切回另一侧" -> act3_renko_pc tag="切回世界 A" if="visited_merry_room"
+CHOICE_END
+
+; ── 分支场景 B1：京大理学部馆长廊（世界 B 镜像：梅莉左 · 宇佐见右） ──
+@act2_corridor:
+SET_FLAG visited_corridor
+SCENE kyodai_corridor_b trans=fade time="2026/11/30 14:20" place="京大理学部馆 · 长廊"
+CHAR maribel_a slot=left pose=reach expr=surprised motion=enter
+CHAR renko_b slot=right pose=hold expr=cold motion=enter
+
+TEXT 0 "汤川纪念馆三楼的长廊里，抱着一摞论文的身影正和身旁的男生讨论着推导。"
+TEXT 9 "那宇佐见，这一组约束我下午就整理出来。"
+TEXT 3 "辛苦。发我邮箱就好。"
+TEXT 0 "同一张脸，白衬衫黑长裙，把「利落」穿成了本能。只是头上没有软呢帽，眼睛像两扇关得好好的窗。"
+TEXT 2 "……莲子！"
+TEXT 0 "梅莉追上去半步，手指攥住了她的袖口。"
+TEXT 2 "莲子，是我，梅莉。我们昨天晚上还在广重号上——"
+CHAR renko_b pose=idle expr=cold
+TEXT 0 "那只被抓住的袖口被轻轻抽了回去，很有教养，像从一件不合身的衣服里脱身。"
+TEXT 3 "……同学，我们认识吗？"
+TEXT 2 "别开玩笑了……是我呀，秘封俱乐部的——"
+TEXT 3 "如果有学分或者名册上的问题，请去教务处。我在赶一场报告。"
+
+CHOICE_START prompt="她准备转身离开了。"
+  OPT "低声念出那个数字：「3.17。」" -> act2_corridor_317 tag="镜侧信赖 +"
+  OPT "「……秘封俱乐部，你真的一点印象也没有？」" -> act2_corridor_club tag="试探"
+  OPT "松开手，记住她转过身时笔直的背影" -> act2_corridor_silent tag="克制"
+CHOICE_END
+
+@act2_corridor_317:
+ADD b_trust 12
+SET_FLAG hinted_b_317
+CHAR renko_b pose=turn expr=surprised motion=tremble
+TEXT 0 "她的脚步停了不到半秒。只有半秒，快得像听错了。"
+TEXT 3 "……我不知道你在说什么。那不是任何公开项目里的数据。"
+TEXT 2 "你在列车上的草稿里写过它。划掉了三次。"
+CHAR renko_b pose=hold expr=serious
+TEXT 3 "我从来不坐什么夜行列车。"
+TEXT 0 "话虽如此，她转过拐角的时候，还是多攥紧了一下腋下的打印纸。"
+JUMP act2_hub
+
+@act2_corridor_club:
+ADD b_trust 6
+CHAR renko_b pose=hold expr=cold
+TEXT 3 "没有听过这个社团。文化系馆那边如果你找错门牌，建议问一楼管理员。"
+TEXT 0 "她的语气礼貌得没有一条缝。梅莉忽然不敢再追着问第二句。"
+JUMP act2_hub
+
+@act2_corridor_silent:
+ADD b_trust 5
+TEXT 0 "走廊尽头的银杏落了一片，黄得很干净。梅莉站在原地，把那句没说完的「明天见」咽了回去。"
+JUMP act2_hub
+
+; ── 分支场景 B2：文化系馆三楼储物间（+ 教务与旧书店） ──
+@act2_clubroom_b:
+SET_FLAG visited_clubroom_b
+SCENE clubroom_b trans=fade time="2026/11/30 15:40" place="文化系馆三楼 · 储物间"
+CHAR_HIDE right motion=fade
+CHAR maribel_a slot=left pose=idle expr=sad
+
+TEXT 0 "三楼那扇门挂着灰扑扑的铁锁，门牌上贴着「储物间」。里面堆着废桌椅和褪了色的圣诞彩带。"
+TEXT 6 "找教室？今天周一，社团活动都排在晚上。"
+TEXT 2 "请问，这间屋子以前是什么部室？秘封俱乐部——两个人的社团。"
+TEXT 6 "秘封？没听过。这屋子堆了四五年了。同学，你要找的人，会不会不在这个学校？"
+TEXT 0 "管理员放低报纸，目光里没有怀疑，只带着一种让人更难受的怜悯。"
+TEXT 0 "梅莉又去了二楼教务处。值班老师翻着她的学籍档案，纸页声在安静的暖气里格外响。"
+TEXT 8 "玛艾露贝莉·赫恩，相对性精神学三年级。长期缺课——备注栏写着「精神状况不稳，家族联系中断」。"
+TEXT 8 "对出勤有异议的话，截止日期是十二月十日。"
+TEXT 0 "下午三点，她又从寺町通一路问到一乘寺旧书店。没有蓝布封面的抄本，也没有人听说过《燕石博物志》。"
+CHAR maribel_a pose=idle expr=hollow
+TEXT 2 "……连那本书也不存在。没有书给眼睛取名字，于是这个世界把它写成了病历。"
+ADD resolve 6
+JUMP act2_hub
+
+; ── 分支场景 B3：B 梅莉独居公寓（含互动热点与双梅莉无言照面） ──
+@act2_merry_room:
+SET_FLAG visited_merry_room
+SCENE merry_room_b trans=fade time="2026/12/01 22:15" place="梅莉的独居公寓"
+FX clear
+FX erasure level=0.45
+CHAR_HIDE all motion=fade
+
+TEXT 0 "周一夜里，她曾攥着钥匙在门外站了很久，最后退下楼，在对街通宵快餐店里坐到天光大亮。"
+TEXT 0 "直到周二深夜，隔着四十个小时，她才终于拧开门锁，走进这间屋子。"
+TEXT 0 "一双鞋，四个玻璃杯，一把折叠得整整齐齐的伞。冰箱里只有一人份的吐司与没有标签的果酱。"
+JUMP merry_room_explore
+
+@merry_room_explore:
+HOTSPOT hs_med    x=28 y=54 w=14 h=15 label="床头柜的药瓶" -> mr_hs_med once=1
+HOTSPOT hs_sketch x=58 y=50 w=16 h=16 label="床底的素描本" -> mr_hs_sketch once=1
+EXPLORE "查看这间屋子里的物证，至少查看一项后再回应门口的动静。" exitLabel="mr_meet_b" exitText="门口传来脚步声 · 查看玄关" minVisited=1
+
+@mr_hs_med:
+SHOW_PROP prop_medicine_bottle img="img/vn/props/prop_medicine_bottle.png" title="精神科处方药瓶" caption="标签朝着墙壁，印着：解离性界线妄想。睡前一粒。" pos=center
+TEXT 0 "瓶身转过来时，白色纸签边缘微微发翘。「妄」字左上角的那一点淡得发灰。"
+TEXT 0 "书桌第三格里还压着一纸无日期的亲族断绝通知。签名处的墨色，褪得比纸面还快。"
+SET_FLAG saw_med_bottle
+HIDE_PROP
+JUMP merry_room_explore
+
+@mr_hs_sketch:
+SHOW_PROP prop_sketchbook img="img/vn/props/prop_sketchbook.png" title="四百页素描本" caption="从第一页到第四百页，全是同一个金色短发的背影。" pos=center
+TEXT 0 "第一页只有椅子底部和垂落的裙角，线条犹豫。翻到第三百二十页，肩头被粉笔灰蹭出了一小片凌乱。"
+TEXT 0 "整整四百页，没有一页画着脸。"
+TEXT 0 "最后一页只有一行尚未干透的钢笔字：「昨晚又梦见了。这次她看见了我。她说：不要放弃。」"
+TEXT 0 "昨晚深夜，梅莉正是站在汤川纪念馆门外，踩着自己的影子轻声说出了那四个字。"
+SET_FLAG saw_sketchbook
+ADD resolve 8
+HIDE_PROP
+JUMP merry_room_explore
+
+@mr_meet_b:
+SFX tick
+CHAR maribel_b slot=left pose=sketch expr=hollow alpha=0.68 motion=enter
+CHAR maribel_a slot=right pose=idle expr=surprised motion=enter
+TEXT 0 "门外响起极轻、极慢的脚步声——不是莲子那种鞋跟先落地的节拍。"
+TEXT 0 "钥匙转动。拎着便利店袋子的屋主站在玄关，推门的动作停在半途。"
+TEXT 0 "两张一模一样的脸隔着一米灯光对上。那目光从鞋尖往上走，走到脸，停了一停，滑向床上摊开的牛皮本子。"
+TEXT 0 "她什么也没问，只把袋子里那杯还冒白气的热咖啡搁在桌边，换鞋，掀开被子背过身睡下。"
+TEXT 0 "半分钟后呼吸变匀了——和梅莉自己的呼吸，是同一个频率。"
+CHAR maribel_b pose=sketch expr=soft alpha=0.62
+TEXT 4 "……你身上的影子，比我的还实呢。"
+CHAR maribel_a pose=idle expr=sad
+TEXT 2 "你也是……一直在一个人画着吗？"
+TEXT 0 "屋里没再有回答。梅莉轻轻关掉灯，在黑暗里盯着咖啡杯口那缕很快散去的白气。"
+ADD b_trust 8
+SET_FLAG met_maribel_b
+JUMP act3_renko_pc
+
+; ============================================================================
+; 第三幕 · 抽屉里的荷叶帽与旧电脑（世界 A · 混合桌面调查）
+; ============================================================================
+@act3_renko_pc:
+BGM tender vol=0.3
+STAGE act3 "第三幕 · 残留桌面"
+SCENE renko_room_a trans=split-world time="2026/12/03 23:47" place="莲子公寓 · 深夜书桌"
+FX_PRESET clubroom_sunset level=0.75
+
+CHAR_HIDE right motion=fade
+CHAR renko_a slot=left pose=notebook expr=worry motion=enter
+
+TEXT 0 "同一时刻，世界 A。从高雄医院住了两夜回来，莲子拉开了公寓书桌的第三格抽屉。"
+TEXT 0 "白色宽檐荷叶帽就躺在里面。内衬边上沾着一点干涸的血迹——物体的记性这么好，可她怎么也找不到把它放进抽屉的那一天。"
+TEXT 1 "教务系统查无此学号，打印机吐出整张白纸。拨过去的号码……也变成了空号。"
+SFX glitch
+FX_TRIGGER glitch level=0.65 duration=280
+CHAR renko_a pose=idle expr=hollow motion=tremble
+TEXT 1 "……刚才想说什么来着？梅莉她笑起来的时候……声音是什么频率……"
+TEXT 0 "调用失败。明明那段七秒的录音还在硬盘里，被删掉的却像是她大脑里的索引。"
+TEXT 0 "莲子猛地抓起红笔，在便利贴上重重写下三个字，啪地拍上墙面——「她存在。」"
+CHAR renko_a pose=notebook expr=resolve
+TEXT 1 "如果我的大脑背叛我，那就让纸张和硬盘作证。"
+
+CHOICE_START prompt="先去哪里核查她存在过的证据？"
+  OPT "打开 2003 年的旧电脑，查邮件、通信与刻痕" -> act3_enter_desktop tag="切入 XP 桌面"
+  OPT "先去部室看看那两把椅子" -> act3_clubroom_first tag="世界 A · 部室"
+CHOICE_END
+
+@act3_clubroom_first:
+SCENE clubroom_a trans=fade time="2026/12/04 16:15" place="秘封俱乐部 · 部室"
+FX_PRESET clubroom_sunset level=1
+TEXT 0 "斜阳把旧木地板切成两半。两把扶手椅并排放在高窗边，靠右那把仍旧歪着——往窗沿偏了三厘米。"
+CHAR renko_a slot=left pose=idle expr=sad
+TEXT 1 "十月二十一号半夜，你还问我，要是你不见了我会最先发现哪里不对劲。"
+TEXT 1 "我说是椅子。目测误差一厘米。……可我刚才推门进来，第一眼还是先数了椅子。"
+ADD bond 6
+SCENE renko_room_a trans=fade time="2026/12/04 22:30" place="莲子公寓 · 深夜书桌"
+JUMP act3_enter_desktop
+
+@act3_enter_desktop:
+TEXT 0 "主机风扇嗡鸣着转起来。屏幕上亮起熟悉的蓝天草地壁纸，系统时间停在 23:47。"
+DESKTOP day=5 goal="在电脑中查看退信、秘封通信与刻痕照（至少读 1 份线索），完成后点右下角回到场景。" open="mail" returnLabel="act3_after_desktop"
+
+@act3_after_desktop:
+SCENE renko_room_a trans=crt-out time="2026/12/05 00:42" place="莲子公寓 · 深夜书桌"
+FX_PRESET clubroom_sunset level=0.7
+CHAR renko_a slot=left pose=talk expr=serious motion=enter
+
+IF_FLAG ev_bounce act3_has_bounce
+JUMP act3_check_curve
+
+@act3_has_bounce:
+ADD resolve 8
+TEXT 1 "三封退信的理由一级比一级冷——从「地址不存在」到「该域不存在」。这不是邮件服务器故障，是记账方式改了。"
+JUMP act3_check_curve
+
+@act3_check_curve:
+IF_FLAG ev_curve act3_has_curve
+IF_FLAG ev_rec act3_has_rec
+IF_FLAG im_has_sent act3_has_im
+JUMP act3_wrap
+
+@act3_has_curve:
+ADD resolve 10
+TEXT 1 "十三个刻痕间距排成了一条收紧的弧线。石室早已闭合，但墙本身替我记住了上一周期的脉动。"
+IF_FLAG ev_rec act3_has_rec
+IF_FLAG im_has_sent act3_has_im
+JUMP act3_wrap
+
+@act3_has_rec:
+ADD bond 6
+TEXT 1 "录音里那十三秒几乎平坦。可十二点四秒之后，确实有极轻的一次舒张——和石壁的起始点接上了。"
+IF_FLAG im_has_sent act3_has_im
+JUMP act3_wrap
+
+@act3_has_im:
+ADD bond 5
+CHAR renko_a pose=idle expr=soft
+TEXT 1 "……刚才明知道送不到，还是在秘封通信里留了一句话。逻辑上没有意义，但我就是想写。"
+JUMP act3_wrap
+
+@act3_wrap:
+CHAR renko_a pose=notebook expr=resolve
+TEXT 1 "假设：另一侧存在。梅莉在那一侧。那一侧正在抹除她。"
+TEXT 1 "这是我写过最不物理的论文。也是我唯一希望算错的论文。"
+
+; ============================================================================
+; 第四幕 · 3.17 的对峙与双线分流（世界 B）
+; ============================================================================
+@act4_lab:
+BGM cold vol=0.3
+STAGE act4 "第四幕 · 异常常数"
+SCENE lab_b trans=split-world time="2026/12/07 22:46" place="汤川纪念馆 · 物理实验室"
+FX clear
+
+TEXT 0 "屏幕右下角跳到二十二点四十六分。走廊里响起收拾包袋的声音。"
+TEXT 9 "宇佐见，我先走了。"
+CHAR renko_b slot=right pose=notebook expr=cold motion=enter
+TEXT 3 "辛苦。"
+TEXT 0 "玻璃隔断合上锁。机房服务器嗡鸣平稳。进度条归零时，终端右下角仍旧留下同一个数——3.17。"
+TEXT 0 "她改了积分路径，换过两种正则化方法，把耦合项拆开又装回。无量纲，不随尺度跑动。"
+TEXT 0 "她在打印纸页眉平直地写下四个字：模型缺陷。"
+TEXT 0 "卡壳的时候，她习惯性往右偏了偏头。右手边那把椅子永远空着，没堆纸也没放包。"
+CHAR renko_b pose=turn expr=hollow
+TEXT 3 "——然后？"
+TEXT 0 "舌尖抵住牙齿，后面却是一片彻底的空白。她皱眉，抬起食指指节抵住眉心用力往上推了两下。"
+TEXT 0 "抽屉最底层锁着一本灰色硬纸板手稿：《论「非闭合边界项」作为物理常数的可能性》。"
+TEXT 0 "扉页写着一行字——「献给那个我记不起名字的人」。那是两年前她给未知误差设下的占位符。"
+
+SFX tick
+CHAR maribel_a slot=left pose=idle expr=serious motion=enter
+TEXT 0 "走廊外的玻璃门被轻轻碰了一下，没有发出声音。"
+CHAR renko_b pose=hold expr=cold
+TEXT 3 "……实验室夜间不对外开放。"
+CHAR maribel_a pose=talk expr=worry
+TEXT 2 "还是那个数吗？"
+TEXT 0 "宇佐见按下了锁屏。吸顶灯底下，她自己的影子黑实清晰，门外的人脚下却淡得像晒褪色的旧纸。"
+TEXT 3 "你怎么知道我在算什么？"
+TEXT 2 "我不知道。但我看见过。……你算不掉，不是因为你算错了。"
+TEXT 3 "这个判断需要证据。你有数据？"
+TEXT 2 "没有。"
+TEXT 3 "有观测记录？"
+TEXT 2 "没有。"
+TEXT 3 "有可重复的实验？"
+TEXT 0 "梅莉把右手抬到两个人之间，掌心向上。小指上留着一道很浅的旧疤。"
+TEXT 2 "这个世界，没有你想得那么严实。"
+TEXT 0 "宇佐见举起手机对着门口拍了一张。取景框里玻璃门、消防栓、地砖纹理一清二楚——唯独梅莉站立的位置是一片空白。"
+CHAR renko_b pose=hold expr=serious
+TEXT 3 "……即使记录仪出现未知的成像盲区，这和我的理论计算也没有任何关系。"
+
+CHOICE_START prompt="隔着那道玻璃门，你怎么让她真正停下来？"
+  OPT "「可你把它去掉了，它又自己回来，对不对？」" -> act4_opt_empathy tag="→ 天台星空"
+  OPT "「你对着空椅子说『然后』的时候，是在等谁？」" -> act4_opt_chair tag="→ 天台星空"
+  OPT "「既然照片里没有我，就先记进你的观察日记里吧。」" -> act4_opt_camera tag="→ 便利店除籍"
+CHOICE_END
+
+@act4_opt_empathy:
+ADD b_trust 18
+ADD resolve 6
+SET_FLAG b_opened_heart
+TEXT 2 "我不懂那些公式。……可是你把它划掉了三次，它还是自己回来，对不对？"
+TEXT 0 "宇佐见的手指在灰色硬纸板稿本的扉页上停了很久。"
+CHAR renko_b pose=turn expr=surprised motion=tremble
+TEXT 3 "……那只是我给未知误差设的代号。锁在抽屉里，白天就能维持秩序。"
+CHAR maribel_a pose=idle expr=soft
+TEXT 2 "你卡住的时候，还是会先按太阳穴呢。"
+JUMP act4_branch_check
+
+@act4_opt_chair:
+ADD b_trust 16
+ADD bond 6
+SET_FLAG b_opened_heart
+CHAR renko_b pose=turn expr=surprised motion=tremble
+TEXT 3 "……你站在门外多久了？"
+TEXT 0 "她第一次没能立刻把话说完，转身合上了那本深蓝布脊的观察日记。"
+TEXT 2 "久到足够听见你以为旁边还有人的时候。"
+JUMP act4_branch_check
+
+@act4_opt_camera:
+ADD resolve 12
+CLEAR_FLAG b_opened_heart
+CHAR renko_b pose=notebook expr=cold
+TEXT 3 "……我会写下：肉眼可见，成像空白，暂不采纳任何超自然解释。"
+TEXT 2 "没关系呀。只要你肯记下来就好。"
+JUMP act4_branch_check
+
+@act4_branch_check:
+CJUMP b_trust GE 40 act4_rooftop
+JUMP act4_konbini
+
+; ── 分支 A：理学部馆天台星空（高信赖线） ──
+@act4_rooftop:
+BGM tender vol=0.3
+SCENE rooftop_b trans=fade time="2026/12/10 01:41" place="理学部馆 · 天台星空"
+FX_PRESET rooftop_geminids level=1
+CHAR maribel_a slot=left pose=idle expr=soft motion=enter
+CHAR renko_b slot=right pose=turn expr=soft motion=enter
+
+TEXT 0 "七楼天台的铁门吹进来干冷的北风。冬夜的星空清楚得像刚洗过。"
+TEXT 0 "天狼星在正南偏西，猎户座横在南天，双子座的辐射点正在东边升起来。"
+CHAR renko_b pose=turn expr=hollow
+TEXT 3 "一点——"
+TEXT 0 "半个字吐出来就停住了。她低头看表：一点四十一分。误差一分钟。"
+TEXT 3 "……本来要报给谁听？"
+TEXT 0 "她掏出手机对着天狼星拍了一张模糊光斑，又对着水泥围栏上一道细裂缝拍了一张。没有任何科学价值，她却存了下来。"
+CHAR maribel_a pose=idle expr=smile
+TEXT 2 "在另一边，每一次她看星星报时，旁边都是我在听呢。"
+CHAR renko_b pose=turn expr=soft
+TEXT 3 "那个人……和你一样，会连公式都不懂，却盯着红笔圈出来的数看吗？"
+TEXT 2 "嗯。她会说「逻辑上不存在那条线」，转头还是陪我去淋雾。"
+TEXT 0 "梅莉数了数她停顿的两秒——和记忆里的莲子分毫不差。越对得上，胸口越轻地发疼。"
+TEXT 0 "下楼的时候，宇佐见停在五楼门前，把口袋里多出来的超市收据叠好——两包泡面，她只吃了一包。"
+TEXT 3 "备用钥匙在玄关的碟子里。我算不出你还能待多久。……可总得有人记着。"
+SET_FLAG b_gave_key
+ADD b_trust 10
+JUMP act5_day13
+
+; ── 分支 B：深夜便利店除籍（警惕/疑虑线） ──
+@act4_konbini:
+BGM cold vol=0.3
+SCENE konbini_b trans=fade time="2026/12/10 04:12" place="京都深夜便利店"
+FX_PRESET konbini_erasure level=1
+CHAR maribel_b slot=left pose=coat expr=sad alpha=0.52 motion=enter
+CHAR_HIDE right motion=fade
+
+TEXT 0 "凌晨四点十二分，冷柜灯管换了一次频率。低频嗡鸣断掉，接上一根绷在耳边的细线。"
+TEXT 0 "常客拿走饭团，对着空气说了一句「今天真冷啊」。墙上的排班表被铅笔划掉一行，改写成了别人的名字。"
+TEXT 5 "赫恩小姐？这一直排的是佐藤呀，你记错了吧。"
+TEXT 0 "连「被划掉」这件事本身，都在被平滑地抹平。更衣室里，左手背后的金属挂钩几乎透了出来。"
+CHAR renko_b slot=right pose=hold expr=serious motion=enter
+TEXT 0 "直到玻璃门响了一声。宇佐见夹着一个牛皮纸文件袋站在门口，肩上落着夜霜。"
+TEXT 3 "我查了京都大学学籍库，所有学部，从一九九零年到现在。没有玛艾露贝莉·赫恩。"
+TEXT 3 "户籍、居民登记、出生记录——全都是空的。你从来没有出生过。"
+TEXT 4 "可我周一去教务处的时候，上面还写着我的缺勤警告……"
+TEXT 3 "我知道。可我的公式怎么也消不掉你。跟我走，至少先待在有人看得见你的地方。"
+SET_FLAG saw_erasure_konbini
+ADD b_trust 6
+JUMP act5_day13
+
+; ============================================================================
+; 第五幕 · 空白之页、最后检索与莲台野（世界 A）
+; ============================================================================
+@act5_day13:
+BGM ache vol=0.32
+STAGE act5 "第五幕 · 第十三日"
+SCENE clubroom_a_single trans=split-world time="2026/12/12 15:10" place="部室 · 只剩一把椅子"
+FX_PRESET clubroom_sunset level=0.5
+
+CHAR_HIDE all motion=fade
+CHAR renko_a slot=left pose=idle expr=sad motion=enter
+
+TEXT 0 "十二月十二日。午后的光还照在老地方，可靠窗的那把木椅连同地板上那道三厘米的压痕，一起不见了。"
+TEXT 10 "宇佐见，你们社团一共几个人呀？"
+TEXT 1 "两个。"
+TEXT 10 "哦？那另一个怎么从来不来？"
+TEXT 0 "莲子张开嘴，喉咙里却像卡着一段空地址——那个名字发不出来。"
+CHAR renko_a pose=notebook expr=worry
+TEXT 1 "世界 A 删的不是档案。是「提及的可能」。"
+TEXT 0 "同一时刻，桌上的《燕石博物志》卷四翻开了一叠空白页。紫外灯下，显出一行极淡的铅笔痕——「先生」的笔迹："
+TEXT 0 "「贱石之不贱，在有人识之。」"
+CHAR renko_a pose=idle expr=soft
+TEXT 0 "莲子对着空无一人的房间轻声读了一段。合上书的时候，她才发现自己正在哭，很平静。"
+
+CHOICE_START prompt="离双子座流星雨极大只剩最后一晚。"
+  OPT "再打开一次电脑，检索 3170 与《燕石_卷四》" -> act5_desktop_deep tag="切入 XP 桌面"
+  OPT "直接动身去莲台野与六道珍皇寺井边" -> act5_rendaino tag="跳过电脑"
+CHOICE_END
+
+@act5_desktop_deep:
+DESKTOP day=12 goal="查明 localhost:3170、燕石卷四空白之页与外推时间 03:17；也可直接回到场景前往莲台野。" open="log" returnLabel="act5_after_desktop"
+
+@act5_after_desktop:
+SCENE renko_room_a trans=crt-out time="2026/12/12 23:20" place="莲子公寓 · 深夜书桌"
+FX_PRESET clubroom_sunset level=0.6
+CHAR renko_a slot=left pose=notebook expr=resolve motion=enter
+IF_FLAG met_b act5_knew_3170
+IF_FLAG extrapolated act5_knew_time
+JUMP act5_rendaino
+
+@act5_knew_3170:
+ADD resolve 10
+TEXT 1 "localhost:3170 那头的手稿扉页，写着一模一样的停顿。她也在用不发表的草稿，替我接住那个常数。"
+IF_FLAG extrapolated act5_knew_time
+JUMP act5_rendaino
+
+@act5_knew_time:
+ADD resolve 6
+TEXT 1 "十三点衰减曲线收在 3.17 秒，外推的满涨时刻就是明晚凌晨——十二月十四日，03:17。"
+JUMP act5_rendaino
+
+@act5_rendaino:
+SCENE rendaino_a trans=fade time="2026/12/13 14:40" place="莲台野 · 六道珍皇寺井边"
+FX_PRESET world_b_cold level=0.65
+SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="井边浸染的荷叶帽" caption="六道珍皇寺的生死两口井，白天放入，傍晚取回。" pos=center
+
+TEXT 0 "古风葬地的冬风吹得很慢。莲子把白色荷叶帽留在井边石板上数小时，傍晚必须赶在末班车前取回。"
+TEXT 0 "千本阎魔堂的旧名录册记录着历代在高雄与莲台野消失的人。最后一栏是空的，墨迹很新。"
+TEXT 1 "不是抹除。是被世界记住到别处去——只要留痕，账上就不能写从未存在。"
+HIDE_PROP
+
+CHOICE_START prompt="要在名录最后的空白条目上，写下她的名字吗？"
+  OPT "一笔一画写下「玛艾露贝莉·赫恩」" -> act5_register tag="在册关键"
+  OPT "合上名录，怕写错任何一笔" -> act5_skip_register tag="留白"
+CHOICE_END
+
+@act5_register:
+SET_FLAG rendaino_registered
+ADD resolve 12
+ADD bond 8
+TEXT 0 "墨迹慢慢干在冻冷的纸面上。莲子取回帽子抱在怀里，乘末班公交去了高雄山麓。"
+TEXT 0 "山门锁着，她从侧面翻了过去。等待窗口时，她算错了一个小数——十三天来第一次。她盯着那个错误看了很久，没有改。"
+JUMP climax_seam
+
+@act5_skip_register:
+TEXT 0 "她合上册子，只把帽子紧紧抱在怀里，沿着漆黑的山路往高雄石室走去。"
+JUMP climax_seam
+
+; ============================================================================
+; 终幕 · 03:17 满涨裂缝与四人同场（双世界交错 → 4 结局）
+; ============================================================================
+@climax_seam:
+BGM night vol=0.38
+STAGE climax "终幕 · 03:17"
+SCENE chamber_seam trans=split-world time="2026/12/14 03:17" place="高雄石室 · 满涨裂缝"
+FX_PRESET seam_0317 level=1
+FX_TRIGGER pulse-ring x=0.5 y=0.45 color="#fff6e4" duration=1400 level=0.95
+
+CHAR renko_a slot=left pose=reach expr=cry motion=enter
+CHAR maribel_a slot=right pose=hold expr=sad motion=enter
+
+TEXT 0 "双子座流星雨极大。03:17，整整三十厘米宽的竖直亮缝笔直切开了东壁。"
+TEXT 0 "白色荷叶帽先一步滑过裂缝，落在梅莉脚边。褪色丝带的结里，还缠着一粒不肯落下的夜露。"
+TEXT 1 "你瘦了。"
+TEXT 2 "你也是。"
+TEXT 0 "裂缝对侧的阴影里，宇佐见握着灰色稿本与车钥匙，梅莉（B）抱着那本素描本，轮廓淡得几乎要融进石头里。"
+TEXT 1 "那个世界的我——她快乐吗？"
+TEXT 2 "她成功、理性、受人尊敬。可她的论文里，写着一个记不起名字的人。"
+CHAR renko_a pose=reach expr=resolve
+TEXT 1 "……那不是我。那只是一个没有做出选择的『我』。体面到连一个名字都留不住。"
+CHAR maribel_a pose=hold expr=cry motion=tremble
+TEXT 2 "我不是怕没有我你会更好。我怕的是……没有我，你依然完整。"
+CHAR renko_a pose=reach expr=resolve motion=lean
+TEXT 1 "我这十三天什么都数过了。刻痕，秒数，台阶，心跳。"
+TEXT 1 "数到最后才发现，少一个人，怎么凑都凑不齐。"
+
+; ── 两个莲子第一次隔界对话 ──
+CHAR renko_b slot=right pose=hold expr=serious motion=enter
+TEXT 3 "谢谢你的世界。把她养成了这样。"
+TEXT 1 "也谢谢你的世界——替我看见了「没有我」的样子。"
+TEXT 0 "宇佐见看了她两秒，极轻地点了点头，退回了北壁的暗处。"
+
+; ── 两个梅莉交接素描本，第四百零一页 ──
+SHOW_PROP prop_sketchbook img="img/vn/props/prop_sketchbook.png" title="第四百零一页" caption="素描本翻开新的一页，第一次画下了正脸。" pos=center
+CHAR maribel_b slot=left pose=sketch expr=soft alpha=0.45 motion=enter
+CHAR maribel_a slot=right pose=hold expr=sad motion=enter
+TEXT 0 "梅莉接过那本厚实的牛皮本子，一直翻到最后一页——晚灯下画出来的第一张正脸。"
+TEXT 0 "随后她递回去。B 侧的梅莉翻开空白的新页，握着铅笔，认真地画下了梅莉的脸——紫裙、荷叶帽，还有眼底那点浅紫。"
+HIDE_PROP
+TEXT 4 "你回去。我留下来。……这一次，有人画过我的脸了。"
+TEXT 0 "梅莉翻过宇佐见灰色稿本的扉页，在背面写下一行字：「他日若能相见，请先自报姓名。——秘封俱乐部。」"
+TEXT 0 "素描本、名录、扉页。三线在场——她不必被抹除，只要被登记。"
+
+CHOICE_START prompt="东方天际已经泛白，窗口只剩最后十分钟。"
+  OPT "伸手把梅莉拉回来，把「三线凭证」留在另一侧" -> ending_eval tag="归返"
+  OPT "「她留不住的话——由我过去。」" -> ending_stay tag="镜面交换"
+  OPT "先打开 03:17 仪式桌面亲手长按石碑" -> climax_ritual_desktop tag="进入仪式桌面"
+CHOICE_END
+
+@climax_ritual_desktop:
+DESKTOP day=13 goal="在高雄石室仪式窗口亲手放回帽子、写下全名并长按石碑 3.17 秒，完成后点返回结算。" open="ritual" returnLabel="ending_eval"
+
+@ending_eval:
+IF_FLAG rendaino_registered eval_truth_check_2
+IF_FLAG cert_roster eval_truth_check_2
+JUMP eval_good_check
+
+@eval_truth_check_2:
+CJUMP desktop_clues GE 3 eval_truth_check_3
+IF_FLAG saw_sketchbook eval_truth_check_3
+JUMP eval_good_check
+
+@eval_truth_check_3:
+CJUMP bond GE 55 ending_truth
+JUMP eval_good_check
+
+@eval_good_check:
+CJUMP bond GE 50 ending_good
+JUMP ending_normal
+
+; ── 结局 1：真结局 E-TRUTH「在册」 ──
+@ending_truth:
+BGM tender vol=0.4
+SCENE train_morning trans=iris time="2026/12/14 07:12" place="归途 · 晨光列车"
+FX_PRESET morning_light level=1
+CHAR renko_a slot=left pose=idle expr=soft motion=enter
+CHAR maribel_a slot=right pose=idle expr=smile motion=enter
+
+TEXT 0 "天光从洞口斜下来。裂缝彻底合拢，东壁平整如初。梅莉在莲子沾着干泥的袖口边醒过来。"
+TEXT 0 "回到电车上，大楼和天空严严实实地贴在一起——她暂时看不见接缝了。可腕骨上那只手是热的。"
+TEXT 2 "那家便利店门口挂了个铜风铃。"
+TEXT 1 "风推着铜舌撞罩子，频率正好落在人耳最敏感的那一段。"
+TEXT 2 "今天不用解释了。今天我只想听一听。"
+TEXT 0 "莲子下意识抬头找天狼星，没找到，于是低头看表——八点四十二分。"
+CHAR renko_a pose=idle expr=smile
+TEXT 1 "二十点——啊，原来已经早上了。"
+CHAR maribel_a pose=idle expr=soft
+TEXT 2 "噗，又报错了哦。……以后报时，看着我报。"
+TEXT 1 "……好。"
+TEXT 2 "莲子，燕石是我们吗？"
+TEXT 1 "不。是我们枕着它做的梦。"
+TEXT 0 "同一时刻，在另一个京都的深夜里，宇佐见完稿了《论非闭合边界项作为物理常数的可能性——献给 K》。"
+CHAR renko_b slot=right pose=turn expr=soft motion=enter
+TEXT 3 "——然后？不，没有然后。到此为止了。"
+TEXT 0 "抽屉最深处，一顶白色荷叶帽安静地躺着。门没有关死。"
+ENDING E-TRUTH title="在册" subtitle="同一顶帽子，两个抽屉——她没有被抹除，只是被重新记上了账。"
+END
+
+; ── 结局 2：好结局 E-GOOD「看着我的眼睛报时」 ──
+@ending_good:
+BGM calm vol=0.36
+SCENE train_morning trans=fade time="2026/12/14 07:18" place="归途 · 晨光列车"
+FX_PRESET morning_light level=0.85
+CHAR renko_a slot=left pose=idle expr=smile motion=enter
+CHAR maribel_a slot=right pose=idle expr=soft motion=enter
+
+TEXT 0 "照片、学籍与通话记录一一复位。那些写了十三天的红笔便利贴，莲子一张也没扔，整齐收进了信封。"
+TEXT 2 "莲子，燕石是我们吗？"
+TEXT 1 "不。是我们枕着它做的梦。"
+TEXT 0 "列车驶出隧道时，梅莉轻轻靠上了她的肩。另一侧的名字还没完全记清，但晨风里留着一点余温。"
+ENDING E-GOOD title="看着我的眼睛报时" subtitle="她回来了，部室里的两把椅子也都在。"
+END
+
+; ── 结局 3：普通结局 E-NORMAL「被光照过的忧伤」 ──
+@ending_normal:
+BGM ache vol=0.34
+SCENE clubroom_a trans=fade time="2026/12/14 15:30" place="秘封俱乐部 · 部室"
+FX_PRESET clubroom_sunset level=0.8
+CHAR renko_a slot=left pose=idle expr=worry motion=enter
+CHAR maribel_a slot=right pose=idle expr=neutral motion=enter
+
+TEXT 0 "她们回到了同一间部室。两把木椅并排摆着，窗外的冬日阳光照得很直白。"
+TEXT 2 "……刚才，好像听见很远的地方，有人合上了一本很厚的本子呢。"
+TEXT 1 "大概是风吧。"
+TEXT 0 "莲子没有抬头看那把右边的椅子，只是默默把温热的茶往梅莉那边推了推。"
+ENDING E-NORMAL title="被光照过的忧伤" subtitle="门合上了，只有少数几行数字还记得那十三天。"
+END
+
+; ── 结局 4：镜面结局 E-STAY「交换」 ──
+@ending_stay:
+BGM cold vol=0.34
+SCENE kyoto_street_b trans=split-world time="2026/12/14 06:40" place="镜之京都 · 晨"
+FX_PRESET world_b_cold level=1
+CHAR renko_a slot=left pose=idle expr=hollow motion=enter
+CHAR_HIDE right motion=fade
+
+TEXT 0 "没有谁被扔下。只是太阳升起来的时候，站在没有接缝的街道上的，换成了莲子。"
+TEXT 0 "天空冷清得像一张刚打印出来的白纸。她低头看了一眼自己的表——六点四十分，一分不差。"
+TEXT 1 "……这一次，换我来等下一次十三天。"
+ENDING E-STAY title="交换" subtitle="桌面染成了镜之侧的灰白，另一边的人正在替你寻找出口。"
+END

@@ -12,7 +12,7 @@ module.exports = {
       icon: 'photo',
       day: 9,
       size: 24_118,
-      mtime: '2026/12/09 03:17',
+      mtime: '2026/12/09 03:00',
       inTrash: true,
       trashFrom: 'C:/我的文档/秘封俱乐部/图标',
       content: {
@@ -29,7 +29,7 @@ module.exports = {
       icon: 'photo',
       day: 9,
       size: 1_940_552,
-      mtime: '2026/12/09 03:17',
+      mtime: '2026/12/09 03:00',
       inTrash: true,
       trashFrom: 'C:/我的文档/秘封俱乐部',
       content: {
@@ -48,7 +48,7 @@ module.exports = {
       icon: 'text',
       day: 9,
       size: 1_206,
-      mtime: '2026/12/09 03:17',
+      mtime: '2026/12/09 03:00',
       inTrash: true,
       trashFrom: 'C:/我的文档/秘封俱乐部',
       content: {
@@ -104,7 +104,13 @@ module.exports = {
   ],
   onEnter: {
     title: '系统',
-    text: '回收站中有 3 个项目已被清空',
-    sound: 'error'
+    text: '回收站中有 3 个来源不明的项目',
+    sound: null
+  },
+  ambience: 'rain',
+  morningNote: '回收站里莫名其妙多了三个文件，我绝对没删过。还有通信录……你自己点开看吧。',
+  interlude: {
+    stamp: '02:52',
+    lines: ['通信录少了一行。', '你往下滚了三次，确认不是滚动条的问题。']
   }
 };

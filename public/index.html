@@ -4,9 +4,93 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USAMI-PC</title>
+<link rel="stylesheet" href="fonts/lxgw/lxgwwenkaiscreen.css">
 <link rel="stylesheet" href="css/xp.css">
+<link rel="stylesheet" href="css/vn.css">
 </head>
 <body>
+
+<!-- 多场景视觉小说舞台层（默认入口） -->
+<div id="vn-root" class="hidden">
+  <section id="vn-title" aria-label="标题画面">
+    <div class="vn-title-fx-host" aria-hidden="true"></div>
+    <div class="vn-title-left">
+      <div class="vn-title-eyebrow">HIFUU · PARALLEL WORLD // 03:17</div>
+      <h1 class="vn-title-main">秘封·平行世界<br>残留</h1>
+      <p class="vn-title-sub">广重号至 03:17 的十三日</p>
+      <p class="vn-title-note">「入此门者，请先确认自己仍在被谁梦见。」<br>全鼠标操作 · 多场景推进 · 嵌入 2003 年旧电脑调查</p>
+    </div>
+    <nav class="vn-title-menu" aria-label="主菜单">
+      <button type="button" class="vn-title-btn is-primary" data-title-act="new">开始新旅程</button>
+      <button type="button" class="vn-title-btn hidden" data-title-act="continue">继续上次进度</button>
+      <button type="button" class="vn-title-btn" data-title-act="load">读取存档</button>
+      <button type="button" class="vn-title-btn" data-title-act="desktop">经典 XP 桌面模式</button>
+      <button type="button" class="vn-title-btn" data-title-act="settings">设置与透视校验</button>
+    </nav>
+  </section>
+
+  <section id="vn-stage-wrap" class="hidden" aria-label="剧情舞台">
+    <div id="vn-stage-frame" data-world="A" data-palette="night">
+      <div class="vn-bg-layer">
+        <div class="vn-bg-backdrop pal-night"></div>
+        <img class="vn-bg-img vn-bg-img-a" alt="">
+        <img class="vn-bg-img vn-bg-img-b" alt="">
+        <div class="vn-scene-whitebox hidden" aria-hidden="true"></div>
+      </div>
+      <canvas class="vn-fx-canvas vn-fx-back" data-fx-layer="back" aria-hidden="true"></canvas>
+      <div class="vn-chars-layer">
+        <div class="vn-char-slot vn-slot-left" data-slot="left"></div>
+        <div class="vn-char-slot vn-slot-right" data-slot="right"></div>
+      </div>
+      <div class="vn-fg-layer hidden">
+        <img class="vn-fg-img hidden" alt="">
+        <div class="vn-fg-whitebox hidden" aria-hidden="true"></div>
+      </div>
+      <canvas class="vn-fx-canvas vn-fx-front" data-fx-layer="front" aria-hidden="true"></canvas>
+      <div class="vn-prop-stage hidden"></div>
+      <div class="vn-hotspots-layer hidden"></div>
+      <div class="vn-explore-bar hidden"></div>
+      <div class="vn-choices hidden"></div>
+
+      <header class="vn-hud-top"></header>
+      <div class="vn-textbox">
+        <div class="vn-speaker hidden"></div>
+        <div class="vn-text"></div>
+        <div class="vn-next-mark"></div>
+      </div>
+      <nav class="vn-hud-bar" aria-label="舞台控制">
+        <button type="button" class="vn-hud-btn" data-hud="log">记录</button>
+        <button type="button" class="vn-hud-btn" data-hud="auto">自动</button>
+        <button type="button" class="vn-hud-btn" data-hud="skip">快进</button>
+        <button type="button" class="vn-hud-btn" data-hud="save">存档</button>
+        <button type="button" class="vn-hud-btn" data-hud="load">读档</button>
+        <button type="button" class="vn-hud-btn" data-hud="hide">隐藏</button>
+        <button type="button" class="vn-hud-btn" data-hud="settings">设置</button>
+        <button type="button" class="vn-hud-btn" data-hud="title">标题</button>
+      </nav>
+
+      <canvas class="vn-fx-canvas vn-fx-screen" data-fx-layer="screen" aria-hidden="true"></canvas>
+      <div class="vn-perspective-guide hidden" aria-hidden="true"></div>
+      <div class="vn-flash"></div>
+      <div class="vn-transition"></div>
+    </div>
+  </section>
+
+  <section id="vn-ending" class="hidden" aria-label="结局"></section>
+
+  <div id="vn-modals" class="vn-modal-backdrop hidden">
+    <div class="vn-modal-card" role="dialog" aria-modal="true">
+      <div class="vn-modal-head">
+        <h3>记录</h3>
+        <button type="button" class="vn-modal-close">关闭</button>
+      </div>
+      <div class="vn-modal-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 切入 XP 桌面时的顶部返回条 -->
+<div id="vn-desktop-bar" class="hidden"></div>
 
 <!-- 开机 -->
 <div id="boot">
@@ -58,12 +142,15 @@ Press DEL to enter SETUP, F12 for Boot Menu
 
 <!-- 桌面 -->
 <div id="desktop" class="hidden">
+  <div id="wallpaper"></div>
   <div id="icons"></div>
   <div id="windows"></div>
 
   <div id="taskbar">
     <div id="start-btn"><span class="flag4"><i></i><i></i><i></i><i></i></span><span>开始</span></div>
+    <div id="quicklaunch"></div>
     <div id="tasks"></div>
+    <button id="day-btn" title="结束这一天">结束这一天</button>
     <div id="tray">
       <div class="tray-ico" title="音量">🔊</div>
       <div class="led" id="led" title="磁盘活动"></div>
@@ -83,6 +170,7 @@ Press DEL to enter SETUP, F12 for Boot Menu
         <div class="sm-item" data-act="explorer-club"><b>秘封俱乐部</b><i></i></div>
         <div class="sm-sep"></div>
         <div class="sm-item" data-act="mail"><b>电子邮件</b><i></i></div>
+        <div class="sm-item" data-act="im"><b>秘封通信</b><i></i></div>
         <div class="sm-item" data-act="browser"><b>Internet Explorer</b><i></i></div>
         <div class="sm-item" data-act="notepad"><b>记事本</b><i></i></div>
         <div class="sm-item" data-act="cmd"><b>命令提示符</b><i></i></div>
@@ -103,6 +191,20 @@ Press DEL to enter SETUP, F12 for Boot Menu
     </div>
   </div>
 
+  <div id="vol-panel" class="hidden">
+    <div class="vp-head">音量</div>
+    <label class="vp-row"><span class="vp-lb">主音量</span><input type="range" min="0" max="1" step="0.02" data-ch="master"></label>
+    <label class="vp-row"><span class="vp-lb">音乐</span><input type="range" min="0" max="1" step="0.02" data-ch="music"></label>
+    <label class="vp-row"><span class="vp-lb">环境</span><input type="range" min="0" max="1" step="0.02" data-ch="amb"></label>
+    <label class="vp-mute"><input type="checkbox" id="vp-muted"> 静音</label>
+  </div>
+
+  <div id="clock-pop" class="hidden">
+    <div class="cp-date"></div>
+    <div class="cp-time"></div>
+    <button class="xpbtn cp-btn" data-a="advance">结束这一天</button>
+  </div>
+
   <div id="fog"></div>
 </div>
 
@@ -113,21 +215,6 @@ Press DEL to enter SETUP, F12 for Boot Menu
 
 <div id="toasts"></div>
 
-<script src="js/icons.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/core.js"></script>
-<script src="js/wm.js"></script>
-<script src="js/apps/explorer.js"></script>
-<script src="js/apps/notepad.js"></script>
-<script src="js/apps/viewer.js"></script>
-<script src="js/apps/media.js"></script>
-<script src="js/apps/mail.js"></script>
-<script src="js/apps/browser.js"></script>
-<script src="js/apps/log.js"></script>
-<script src="js/apps/cmd.js"></script>
-<script src="js/apps/notes.js"></script>
-<script src="js/apps/system.js"></script>
-<script src="js/apps/ritual.js"></script>
-<script src="js/main.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

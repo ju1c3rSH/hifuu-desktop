@@ -3,12 +3,12 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { newState, load, save, act, buildWorld } = require('./state');
-const { findSite } = require('./content');
+const { createState, load, save } = require('./infra/saveStore');
+const { buildWorld, recomputeFlags } = require('./domain/worldBuilder');
+const { dispatch } = require('./actions');
 
 const PORT = Number(process.env.PORT || 3170);
 const PUBLIC = path.join(__dirname, '..', 'public');
-const SID_RE = /^[a-f0-9-]{36}$/;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -16,8 +16,18 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.json': 'application/json; charset=utf-8',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain; charset=utf-8',
+  '.script': 'text/plain; charset=utf-8'
 };
 
 function parseCookies(req) {
@@ -29,18 +39,20 @@ function parseCookies(req) {
   return out;
 }
 
-function session(req, res) {
+function getSession(req, res) {
   const c = parseCookies(req);
   let sid = c.hifuu_sid;
   let state = sid ? load(sid) : null;
   let setCookie = false;
   if (!state) {
     sid = crypto.randomUUID();
-    state = newState(sid);
+    state = createState(sid);
     save(state);
     setCookie = true;
   }
-  if (setCookie) res.setHeader('Set-Cookie', `hifuu_sid=${sid}; Path=/; Max-Age=31536000; SameSite=Lax`);
+  if (setCookie) {
+    res.setHeader('Set-Cookie', `hifuu_sid=${sid}; Path=/; Max-Age=31536000; SameSite=Lax`);
+  }
   return state;
 }
 
@@ -70,12 +82,40 @@ function serveStatic(req, res, urlPath) {
   if (rel === '/') rel = '/index.html';
   const p = path.normalize(path.join(PUBLIC, rel));
   if (!p.startsWith(PUBLIC)) { res.writeHead(403); return res.end('forbidden'); }
-  if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+  if (!fs.existsSync(p)) { res.writeHead(404); return res.end('not found'); }
+  const stat = fs.statSync(p);
+  if (stat.isDirectory()) { res.writeHead(404); return res.end('not found'); }
   const ext = path.extname(p).toLowerCase();
-  res.writeHead(200, {
+  const isCacheable = /^\/(audio|fonts|img)\//.test(rel) && !/^\/stories\//.test(rel);
+  const headers = {
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': 'no-store'
-  });
+    'Cache-Control': isCacheable ? 'public, max-age=86400' : 'no-store',
+    'Accept-Ranges': 'bytes'
+  };
+  const range = req.headers.range;
+  if (range) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    if (m) {
+      let start = m[1] === '' ? 0 : parseInt(m[1], 10);
+      let end = m[2] === '' ? stat.size - 1 : parseInt(m[2], 10);
+      if (m[1] === '' && m[2] !== '') {
+        const suffix = parseInt(m[2], 10);
+        start = Math.max(0, stat.size - suffix);
+        end = stat.size - 1;
+      }
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= stat.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+        return res.end();
+      }
+      end = Math.min(end, stat.size - 1);
+      headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
+      headers['Content-Length'] = end - start + 1;
+      res.writeHead(206, headers);
+      return fs.createReadStream(p, { start, end }).pipe(res);
+    }
+  }
+  headers['Content-Length'] = stat.size;
+  res.writeHead(200, headers);
   fs.createReadStream(p).pipe(res);
 }
 
@@ -98,37 +138,34 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (pathname === '/api/state' && req.method === 'GET') {
-      const state = session(req, res);
-      return json(res, 200, { ok: true, state, world: buildWorld(state) });
+      const state = getSession(req, res);
+      const world = buildWorld(state);
+      recomputeFlags(state, world);
+      return json(res, 200, { ok: true, state, world });
     }
 
     if (pathname === '/api/act' && req.method === 'POST') {
-      const state = session(req, res);
+      const state = getSession(req, res);
       const body = await readBody(req);
-      const out = act(state, body.type, body.payload);
-      return json(res, 200, out);
+      return json(res, 200, dispatch(state, body.type, body.payload));
     }
 
     if (pathname === '/api/reset' && req.method === 'POST') {
-      const state = session(req, res);
-      const out = act(state, 'reset', {});
-      return json(res, 200, out);
+      const state = getSession(req, res);
+      return json(res, 200, dispatch(state, 'reset', {}));
     }
 
     if (pathname === '/api/page' && req.method === 'GET') {
-      const state = session(req, res);
+      const state = getSession(req, res);
       const target = new URL(url, 'http://x').searchParams.get('url') || '';
-      const site = findSite(target, state);
-      state.seen[target] = true;
-      if (site && site.flag) state.flags[site.flag] = true;
-      if (target.indexOf('localhost:3170') >= 0) state.flags.met_b = true;
-      save(state);
+      const out = dispatch(state, 'visit', { url: target });
+      const site = out.result && out.result.site;
       return json(res, 200, {
         ok: true,
         html: site ? site.html : NOT_FOUND_PAGE,
         found: !!site,
-        state,
-        world: buildWorld(state)
+        state: out.state,
+        world: out.world
       });
     }
 
@@ -143,11 +180,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log('');
-  console.log('  秘封·平行世界：残留');
-  console.log('  http://localhost:' + PORT + '/');
-  console.log('');
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log('');
+    console.log('  秘封·平行世界：残留');
+    console.log('  http://localhost:' + PORT + '/');
+    console.log('');
+  });
+}
 
 module.exports = server;

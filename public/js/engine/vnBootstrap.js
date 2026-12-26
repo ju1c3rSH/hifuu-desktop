@@ -1,0 +1,393 @@
+/* vnBootstrap.js - 装配多场景 VN 引擎、可插拔 FX 工坊与模态框（与经典桌面无缝互通） */
+import { store } from '../core/store.js';
+import { audio } from '../ui/audio.js';
+import { FxOverlay, fxRegistry, createParticleEffect } from '../fx/index.js';
+import { parseScript } from './scriptParser.js';
+import { StoryRunner } from './storyRunner.js';
+import { StageRenderer } from './stageRenderer.js';
+import { SceneManager } from './sceneManager.js';
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildDslSnippet(overlay) {
+  const active = overlay.getActiveInstances().filter(i => !i.oneShot && !i.removing);
+  if (!active.length) return 'FX clear';
+  return active.map(inst => {
+    const parts = [`FX ${inst.id}`, `layer=${inst.layer}`];
+    if (inst.key && inst.key !== inst.id) parts.push(`key=${inst.key}`);
+    for (const [k, v] of Object.entries(inst.params || {})) {
+      if (v === '' || v == null || k === 'parallax' || k === 'opacity') continue;
+      if (typeof v === 'string') parts.push(`${k}="${v}"`);
+      else parts.push(`${k}=${Number(v).toFixed(k === 'count' || k === 'width' || k === 'fps' ? 0 : 2).replace(/\.00$/, '')}`);
+    }
+    return parts.join(' ');
+  }).join('\n');
+}
+
+export async function initVnMode() {
+  const vnRoot = document.getElementById('vn-root');
+  if (!vnRoot) return null;
+
+  const res = await fetch('stories/parallel_world.script', { cache: 'no-store' });
+  if (!res.ok) throw new Error('无法加载剧情脚本 parallel_world.script');
+  const scriptSrc = await res.text();
+  const compiled = parseScript(scriptSrc);
+  if (compiled.errors.length) {
+    console.error('VN script parse errors:', compiled.errors);
+  }
+
+  const runner = new StoryRunner(compiled);
+
+  const modalBackdrop = document.getElementById('vn-modals');
+  const modalTitle = modalBackdrop.querySelector('.vn-modal-head h3');
+  const modalBody = modalBackdrop.querySelector('.vn-modal-body');
+  const isModalOpen = () => !modalBackdrop.classList.contains('hidden');
+
+  const closeModal = () => {
+    modalBackdrop.classList.add('hidden');
+    modalBackdrop.classList.remove('is-live-preview');
+  };
+  modalBackdrop.querySelector('.vn-modal-close')?.addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', e => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+
+  let sceneManager = null;
+
+  const getActiveFxTarget = () => {
+    if (sceneManager && sceneManager.activeScene === 'title' && sceneManager.titleFx) {
+      return sceneManager.titleFx;
+    }
+    return renderer.fxOverlay;
+  };
+
+  const openBacklog = () => {
+    if (!runner.backlog.length) return;
+    modalBackdrop.classList.remove('is-live-preview');
+    modalTitle.textContent = '对话记录';
+    modalBody.innerHTML = runner.backlog.slice().reverse().map(entry => `
+      <div class="vn-log-entry${entry.isChoice ? ' is-choice' : ''}">
+        <div class="vn-log-meta">${escapeHtml(entry.spkName || '旁白')}${entry.time ? ` · ${escapeHtml(entry.time)}` : ''}${entry.scene ? ` · ${escapeHtml(entry.scene)}` : ''}</div>
+        <div class="vn-log-txt">${escapeHtml(entry.text)}</div>
+      </div>`).join('');
+    modalBackdrop.classList.remove('hidden');
+  };
+
+  const openSlotsModal = async (mode) => {
+    modalBackdrop.classList.remove('is-live-preview');
+    modalTitle.textContent = mode === 'save' ? '保存进度' : '读取进度';
+    const slots = (store.state && store.state.vnSlots) || {};
+    modalBody.innerHTML = `<div class="vn-slots-grid">${[1, 2, 3, 4, 5, 6].map(n => {
+      const s = slots[String(n)];
+      const info = s
+        ? `${escapeHtml(s.placeLabel || '未知场景')} · ${escapeHtml(s.timeStamp || '')}<br>${escapeHtml((s.currentText && s.currentText.text || '').slice(0, 26))}`
+        : '空槽位';
+      return `<button type="button" class="vn-slot-btn" data-slot="${n}">
+        <div class="vn-slot-title">SLOT 0${n}</div>
+        <div class="vn-slot-sub">${info}</div>
+      </button>`;
+    }).join('')}</div>`;
+    modalBody.querySelectorAll('.vn-slot-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const slot = btn.dataset.slot;
+        audio.play('click');
+        if (mode === 'save') {
+          await sceneManager.saveToSlot(slot);
+          openSlotsModal('save');
+        } else {
+          const ok = await sceneManager.loadFromSlot(slot);
+          if (ok) closeModal();
+        }
+      });
+    });
+    modalBackdrop.classList.remove('hidden');
+  };
+
+  const openSettings = (tab = 'general') => {
+    const targetOverlay = getActiveFxTarget();
+    const isFxTab = tab === 'fx';
+    modalBackdrop.classList.toggle('is-live-preview', isFxTab);
+    modalTitle.textContent = isFxTab ? '特效工坊 · FX Studio' : '设置与透视校验';
+
+    const tabsHtml = `
+      <div class="vn-tabs">
+        <button type="button" class="vn-tab-btn${!isFxTab ? ' is-active' : ''}" data-tab="general">基础设置</button>
+        <button type="button" class="vn-tab-btn${isFxTab ? ' is-active' : ''}" data-tab="fx">特效工坊 FX</button>
+      </div>`;
+
+    if (!isFxTab) {
+      const c = audio.getConfig();
+      const guideOn = !vnRoot.querySelector('.vn-perspective-guide')?.classList.contains('hidden');
+      modalBody.innerHTML = tabsHtml + `
+        <label class="vn-set-row"><span>主音量</span><input type="range" min="0" max="1" step="0.02" data-s="master" value="${c.master}"></label>
+        <label class="vn-set-row"><span>音乐音量</span><input type="range" min="0" max="1" step="0.02" data-s="music" value="${c.music}"></label>
+        <label class="vn-set-row"><span>文字显示间隔 (ms)</span><input type="range" min="10" max="70" step="2" data-s="textSpeed" value="${renderer.textSpeedMs}"></label>
+        <label class="vn-set-row"><span>特效总强度</span><input type="range" min="0" max="1.5" step="0.05" data-s="fxIntensity" value="${renderer.fxOverlay.globalIntensity}"></label>
+        <label class="vn-set-row"><span>启用粒子 / 屏幕叠加画布</span><input type="checkbox" data-s="fxEnabled" ${renderer.fxOverlay.enabled ? 'checked' : ''}></label>
+        <label class="vn-set-row"><span>鼠标视差位移</span><input type="checkbox" data-s="parallax" ${renderer.parallaxEnabled ? 'checked' : ''}></label>
+        <label class="vn-set-row"><span>透视参考辅助线（地平线 + 站位净空区）</span><input type="checkbox" data-s="guide" ${guideOn ? 'checked' : ''}></label>
+        <label class="vn-set-row"><span>显示白模调试属性（缺失素材默认自动开启）</span><input type="checkbox" data-s="debugProps" ${renderer.showDebugProps ? 'checked' : ''}></label>
+        <div class="vn-set-row" style="color:rgba(220,214,200,0.62);font-size:12px;">
+          <span>操作说明：左键推进 · 右键隐藏界面 · 滚轮上滑看记录 · 选项卡支持悬停微倾</span>
+        </div>`;
+
+      modalBody.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const k = inp.dataset.s;
+          if (k === 'master' || k === 'music') audio.setVolume(k, parseFloat(inp.value));
+          else if (k === 'textSpeed') renderer.setTextSpeed(parseInt(inp.value, 10));
+          else if (k === 'fxIntensity') {
+            const v = parseFloat(inp.value);
+            renderer.fxOverlay.setGlobalIntensity(v);
+            sceneManager?.titleFx?.setGlobalIntensity(v);
+          } else if (k === 'fxEnabled') {
+            renderer.fxOverlay.setEnabled(inp.checked);
+            sceneManager?.titleFx?.setEnabled(inp.checked);
+          } else if (k === 'parallax') renderer.setParallax(inp.checked);
+          else if (k === 'guide') renderer.setPerspectiveGuide(inp.checked);
+          else if (k === 'debugProps') renderer.setShowDebugProps(inp.checked);
+        });
+      });
+    } else {
+      const presets = fxRegistry.listPresets();
+      const plugins = fxRegistry.list({ includeOneShot: false });
+      const oneShots = fxRegistry.list({ includeOneShot: true }).filter(p => p.oneShot);
+      const activeMap = new Map();
+      for (const inst of targetOverlay.getActiveInstances()) {
+        if (!inst.removing && !inst.oneShot) activeMap.set(inst.id, inst);
+      }
+
+      const presetHtml = presets.map(p =>
+        `<button type="button" class="vn-fx-chip" data-preset="${escapeHtml(p.id)}" title="${escapeHtml(p.description)}">${escapeHtml(p.label)}</button>`
+      ).join('') + `<button type="button" class="vn-fx-chip is-danger" data-fx-clear="1">清空全部</button>`;
+
+      const oneShotHtml = oneShots.map(p =>
+        `<button type="button" class="vn-fx-chip" data-trigger="${escapeHtml(p.id)}">${escapeHtml(p.label)} (${escapeHtml(p.id)})</button>`
+      ).join('');
+
+      const listHtml = plugins.map(p => {
+        const inst = activeMap.get(p.id);
+        const on = !!inst;
+        const curLayer = inst ? inst.layer : p.defaultLayer;
+        const curParams = inst ? inst.params : p.defaults;
+        const paramsHtml = on && p.schema.length ? `
+          <div class="vn-fx-params">
+            ${p.schema.map(sc => {
+              const val = curParams[sc.key] != null ? curParams[sc.key] : (p.defaults[sc.key] ?? '');
+              if (sc.type === 'color') {
+                return `<label class="vn-fx-param-row"><span>${escapeHtml(sc.label)}</span><input type="color" data-fx-id="${escapeHtml(p.id)}" data-fx-param="${escapeHtml(sc.key)}" value="${/^#/.test(String(val)) ? escapeHtml(val) : '#ffffff'}"><b>${escapeHtml(val || '默认')}</b></label>`;
+              }
+              return `<label class="vn-fx-param-row"><span>${escapeHtml(sc.label)}</span><input type="range" min="${sc.min}" max="${sc.max}" step="${sc.step}" data-fx-id="${escapeHtml(p.id)}" data-fx-param="${escapeHtml(sc.key)}" value="${escapeHtml(val)}"><b>${escapeHtml(val)}</b></label>`;
+            }).join('')}
+          </div>` : '';
+        return `
+          <div class="vn-fx-item${on ? ' is-on' : ''}">
+            <div class="vn-fx-item-head">
+              <input type="checkbox" data-fx-toggle="${escapeHtml(p.id)}" ${on ? 'checked' : ''}>
+              <span>${escapeHtml(p.label)}</span>
+              <span class="vn-fx-item-id">${escapeHtml(p.id)}</span>
+              <select class="vn-fx-layer-sel" data-fx-layer="${escapeHtml(p.id)}">
+                ${['back', 'front', 'screen'].map(l => `<option value="${l}"${l === curLayer ? ' selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </div>
+            ${paramsHtml}
+          </div>`;
+      }).join('');
+
+      modalBody.innerHTML = tabsHtml + `
+        <div class="vn-fx-section-title">预设组合 PRESETS</div>
+        <div class="vn-fx-chips">${presetHtml}</div>
+        <div class="vn-fx-section-title" style="margin-top:8px">一次性触发 TRIGGERS</div>
+        <div class="vn-fx-chips">${oneShotHtml}</div>
+        <div class="vn-fx-section-title" style="margin-top:8px">已注册插件 PLUGINS（${plugins.length}）</div>
+        <div class="vn-fx-list">${listHtml}</div>
+        <div class="vn-fx-section-title" style="margin-top:8px">当前 .SCRIPT 指令快照</div>
+        <pre class="vn-fx-snippet" id="vn-fx-snippet">${escapeHtml(buildDslSnippet(targetOverlay))}</pre>
+        <div class="vn-fx-chips"><button type="button" class="vn-fx-chip" data-fx-copy="1">复制 .script 代码</button></div>`;
+
+      const refreshSnippet = () => {
+        const el = modalBody.querySelector('#vn-fx-snippet');
+        if (el) el.textContent = buildDslSnippet(targetOverlay);
+        renderer._renderSceneWhitebox();
+      };
+
+      modalBody.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          audio.play('click');
+          targetOverlay.applyPreset(btn.dataset.preset, { clearExisting: true, fadeInMs: 240 });
+          renderer._renderSceneWhitebox();
+          setTimeout(() => openSettings('fx'), 60);
+        });
+      });
+
+      modalBody.querySelector('[data-fx-clear]')?.addEventListener('click', () => {
+        audio.play('click');
+        targetOverlay.clear({ fadeOutMs: 0 });
+        renderer._renderSceneWhitebox();
+        openSettings('fx');
+      });
+
+      modalBody.querySelectorAll('[data-trigger]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          audio.play('tick');
+          targetOverlay.trigger(btn.dataset.trigger, {});
+        });
+      });
+
+      modalBody.querySelectorAll('[data-fx-toggle]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const id = chk.dataset.fxToggle;
+          const layerSel = modalBody.querySelector(`[data-fx-layer="${id}"]`);
+          const layer = layerSel ? layerSel.value : undefined;
+          if (chk.checked) {
+            targetOverlay.mount(id, {}, { key: id, layer, fadeInMs: 180 });
+          } else {
+            targetOverlay.unmount(id, { fadeOutMs: 0 });
+          }
+          renderer._renderSceneWhitebox();
+          openSettings('fx');
+        });
+      });
+
+      modalBody.querySelectorAll('[data-fx-layer]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const id = sel.dataset.fxLayer;
+          targetOverlay.moveLayer(id, sel.value);
+          refreshSnippet();
+        });
+      });
+
+      modalBody.querySelectorAll('[data-fx-param]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const id = inp.dataset.fxId;
+          const key = inp.dataset.fxParam;
+          const val = inp.type === 'range' ? parseFloat(inp.value) : inp.value;
+          const b = inp.parentElement.querySelector('b');
+          if (b) b.textContent = String(val);
+          targetOverlay.setParams(id, { [key]: val });
+          refreshSnippet();
+        });
+      });
+
+      modalBody.querySelector('[data-fx-copy]')?.addEventListener('click', async e => {
+        const text = buildDslSnippet(targetOverlay);
+        try {
+          await navigator.clipboard.writeText(text);
+          e.currentTarget.textContent = '已复制';
+          setTimeout(() => { e.currentTarget.textContent = '复制 .script 代码'; }, 1200);
+        } catch (err) {}
+      });
+    }
+
+    modalBody.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        audio.play('click');
+        openSettings(btn.dataset.tab);
+      });
+    });
+
+    modalBackdrop.classList.remove('hidden');
+  };
+
+  const renderer = new StageRenderer(vnRoot, runner, {
+    onStageClick: () => sceneManager && sceneManager.handleStageClick(),
+    onOpenBacklog: openBacklog,
+    isModalOpen,
+    onSkipStopped: () => {
+      vnRoot.querySelector('[data-hud="skip"]')?.classList.remove('is-on');
+    }
+  });
+
+  sceneManager = new SceneManager({
+    runner,
+    renderer,
+    vnRoot,
+    titleEl: document.getElementById('vn-title'),
+    desktopEl: document.getElementById('desktop'),
+    bootEl: document.getElementById('boot'),
+    desktopBarEl: document.getElementById('vn-desktop-bar'),
+    endingEl: document.getElementById('vn-ending'),
+    onShowModal: openSettings,
+    isModalOpen
+  });
+
+  // 标题按钮绑定
+  vnRoot.querySelectorAll('[data-title-act]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.titleAct;
+      if (act === 'new') sceneManager.startNewGame();
+      else if (act === 'continue') sceneManager.continueGame();
+      else if (act === 'load') openSlotsModal('load');
+      else if (act === 'desktop') sceneManager.enterStandaloneDesktop();
+      else if (act === 'settings') openSettings('general');
+    });
+  });
+
+  // 舞台底部鼠标工具栏
+  vnRoot.querySelectorAll('[data-hud]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const act = btn.dataset.hud;
+      audio.play('click');
+      if (act === 'log') openBacklog();
+      else if (act === 'auto') {
+        const next = !renderer.autoMode;
+        renderer.setAuto(next);
+        btn.classList.toggle('is-on', next);
+      } else if (act === 'skip') {
+        const next = !renderer.skipMode;
+        renderer.setSkip(next);
+        btn.classList.toggle('is-on', next);
+      } else if (act === 'save') openSlotsModal('save');
+      else if (act === 'load') openSlotsModal('load');
+      else if (act === 'hide') renderer.setUiHidden(true);
+      else if (act === 'settings') openSettings('general');
+      else if (act === 'title') {
+        sceneManager.autoSave();
+        sceneManager.switchToTitle();
+      }
+    });
+  });
+
+  // 暴露便于自动化校验、调试与第三方粒子插件热插拔的接口
+  window.__HIFUU_FX__ = {
+    registry: fxRegistry,
+    stageOverlay: renderer.fxOverlay,
+    titleOverlay: sceneManager.titleFx,
+    createParticleEffect,
+    FxOverlay
+  };
+
+  window.__HIFUU_VN__ = {
+    getState() {
+      return {
+        activeScene: sceneManager.activeScene,
+        linkedDesktop: sceneManager.linkedDesktop,
+        vmState: runner.state,
+        stage: runner.stage,
+        scene: runner.currentScene,
+        world: runner.worldMode,
+        place: runner.placeLabel,
+        time: runner.timeStamp,
+        props: Object.assign({}, runner.props),
+        flags: Object.assign({}, runner.flags),
+        activeFx: renderer.fxOverlay.getActiveInstances(),
+        errors: compiled.errors
+      };
+    },
+    scenes: Object.keys(compiled.scenes),
+    chars: Object.keys(compiled.chars),
+    sceneManager,
+    runner,
+    renderer
+  };
+
+  sceneManager.switchToTitle();
+  return sceneManager;
+}

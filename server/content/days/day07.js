@@ -19,35 +19,21 @@ module.exports = {
 
 在命令行里打。打出来的东西不会骗人。
 
-C:\\>ipconfig /all
+C:\\>ipconfig
 
 Windows IP Configuration
 
-        Host Name . . . . . . . . . . . . : USAMI
-        Physical Address. . . . . . . . . : 00-0C-29-3B-17-A2
-        IP Address. . . . . . . . . . . . : 192.168.0.4
-        Default Gateway . . . . . . . . . : 192.168.0.1
-        DNS Servers . . . . . . . . . . . : 192.168.0.1
+        Connection-specific DNS Suffix  . : kyoto-u.example
+        IP Address. . . . . . . . . . . . : 10.0.3.17
+        Default Gateway . . . . . . . . . : 10.0.3.1
 
 C:\\>ping 127.0.0.1
 
 Reply from 127.0.0.1: bytes=32 time=3.17ms TTL=128
 
-本机回环是 0.03ms。这不合理。
+本机回环本来应该是 <1ms。这不合理。
 
-C:\\>dir C:\\WINDOWS\\Temp
-
- Volume in drive C has no label.
- Directory of C:\\WINDOWS\\Temp
-
-2026/12/07  02:41    <DIR>          .
-2026/12/07  02:41    <DIR>          ..
-2026/12/06  23:44               284 ~DF4A2C.tmp
-               1 File(s)            284 bytes
-
-C:\\>
-
-（又打了三次。三次都是这个数。我把窗口关掉，再打开，再打。还是一样。）`
+刚才顺手跑了一次 netstat，本机多出一个在 3170 端口监听的匿名页面——我自己的电脑上并没有开过任何本地服务。待会去命令提示符里再确认一遍端口，或者直接在浏览器打开那个本地地址看看。`
       }
     }
   ],
@@ -93,5 +79,10 @@ Date: Mon, 07 Dec 2026 02:39:12 +0900
     title: '新邮件',
     text: '1 封未送达报告',
     sound: 'notify'
+  },
+  morningNote: 'ping 127.0.0.1 的延迟不对劲。详见桌面「命令行.txt」，先去命令提示符里再测一遍。',
+  interlude: {
+    stamp: '03:09',
+    lines: ['本机上有一个页面，句子的语气和你一模一样。', '关机前，你又 ping 了一次。']
   }
 };

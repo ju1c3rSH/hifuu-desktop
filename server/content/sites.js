@@ -296,6 +296,7 @@ address{font-style:italic;}
       url: 'http://localhost:3170/',
       title: '論「非閉合境界項」の物理定数としての可能性',
       day: 7,
+      discoverOnly: true,
       flag: 'ev_page3170',
       html: `<html><head><meta charset="utf-8"><title>論「非閉合境界項」の物理定数としての可能性</title>
 <style>
@@ -334,6 +335,7 @@ hr{border:0;border-top:1px solid #cccccc;margin:16px 0;}
       url: 'http://localhost:3170/p2.html',
       title: '§0 この草稿について',
       day: 8,
+      discoverOnly: true,
       flag: 'cert_title',
       html: `<html><head><meta charset="utf-8"><title>§0 この草稿について</title>
 <style>

@@ -18,16 +18,28 @@ hifuu-desktop/
       days/day00.js     # 序章（11/30）
       days/day01.js … day13.js
       sites.js          # 所有虚构网页的 HTML
-      im.js             # 秘封通信系统的历史聊天记录
+      im.js             # 秘封通信系统的历史聊天记录（按天倒序恢复）
+    actions/
+      imActions.js      # im.send / im.seen / im.rename
   public/
     index.html
+    audio/
+      ui/*.wav          # Kenney Interface Sounds (CC0)
+      amb/rain.mp3      # 雨声环境循环 (CC-BY 4.0)
+      bgm/*.mp3         # 5 首配乐 (CC-BY 4.0)
+    fonts/lxgw/         # 霞鹜文楷屏幕版 (OFL 1.1)
+    img/gen/            # 场景与物件照片（含 v1.2 除籍异变照与重绘素描）
     css/xp.css
-    js/icons.js         # 全部图标（内联 SVG data-uri）
-    js/wm.js            # 窗口管理器
-    js/core.js          # 状态、API、事件总线、时钟
-    js/audio.js         # WebAudio 音效（可静音）
-    js/apps/*.js        # 每个应用一个文件
-  data/                 # 运行时生成：saves/<sid>.json、profile.json
+    js/data/credits.js  # 片尾字幕与致谢数据
+    js/ui/icons.js      # 全部图标（内联 SVG data-uri）
+    js/ui/wm.js         # 窗口管理器
+    js/ui/audio.js      # 三通道音频系统
+    js/ui/desktop.js    # 桌面图标 Pointer 拖动、网格、键盘导航、晨间便条
+    js/ui/overlays.js   # XP 托盘气泡、对话框、过场、逐段结局与片尾字幕
+    js/apps/im.js       # 秘封通信
+    js/apps/*.js        # 其余桌面应用
+  scripts/smoke.js      # API 与静态资源冒烟脚本
+  data/                 # 运行时生成：saves/<sid>.json
 ```
 
 ---
@@ -49,6 +61,12 @@ module.exports = {
     title: '新邮件',
     text: '1 封未送达报告',
     sound: 'notify'
+  },
+  ambience: 'rain',        // 可选：'rain'（第 3/9/11/12 天启用雨声循环）
+  morningNote: '……',       // 可选：第 1–13 天桌面晨间便条（手写横格纸，可折叠）
+  interlude: {             // 可选：结束当天时播放的专属过场（第 0–12 天）
+    stamp: '23:10',
+    lines: ['…', '…']
   }
 };
 ```
@@ -156,6 +174,10 @@ content: {
   logs: [ { t:'2026/12/03 02:10', text:'…', conf:'unknown'|'known' } ],
   notes: [ '她存在。' ],       // 桌面便签
   trash: [ { id, name, from } ],
+  restored: [],               // 已从静态回收站还原的文件 id
+  sentMails: [],              // 玩家发送的邮件（退信记录）
+  imSent: [],                 // 秘封通信单向留言 { date, t, day, text }
+  imAlias: null,              // 当天联系人重命名 { day, text }
   flags: {},                  // 见 §3.1
   ritual: { hat:false, name:'', holdMax:0, done:false, choice:null },
   fog: { active:false, count:0 },
@@ -206,22 +228,27 @@ content: {
 | `ritual.name` | `{name}` | 写入名字 |
 | `ritual.hold` | `{ms}` | 记录最长按住时长 |
 | `ritual.finish` | — | 判定结局 |
-| `ritual.choice` | `{choice:'return'|'stay'}` | E-D 分支 |
+| `ritual.choice` | `{choice:'return'|'stay'|'leave'}` | 仪式分歧 |
+| `im.send` | `{text, t}` | 秘封通信单向留言；day<9 返回 `pending`，day≥9 返回 `rejected` |
+| `im.seen` | `{day}` | 标记某日恢复的聊天记录已读 |
+| `im.rename` | `{alias}` | 第 12 天起名牌空白时临时重命名联系人（仅当日有效） |
 | `reset` | `{slot}` | 新游戏 |
 
 ---
 
-## 4. 结局判定（服务端）
+## 4. 结局判定（服务端，4 结局）
 
-```
-if (choice === 'stay')                       → E-D
-else if (!ritual.done && timeout)            → E-E
-else if (!hat || !name || holdMax < 3170)    → E-C
-else if (ev 全 5 && cert_roster && cert_title && name 含「玛艾露贝莉·赫恩」完整全名) → E-B
-else                                          → E-A
+```js
+if (choice === 'stay' || choice === 'leave')              → E-BAD
+else if (!hat || !name.trim() || holdMax < 3170)          → E-BAD
+else if (evCount >= 5 && cert_roster && cert_title
+         && read_blank && fullName && noteKept)           → E-TRUTH
+else if (ev_page3170 && cert_title && evCount >= 4
+         && noteKept)                                     → E-GOOD
+else                                                      → E-NORMAL
 ```
 
-`E-F` 不单独成结局：若 `read_blank`，在结局文本末尾追加「先生」的一行铅笔字。
+附加段落（非独立结局）：`read_blank` 追加铅笔字；`restored`（E-GOOD / E-TRUTH）追加回收站归位；`all_logs_unknown` 追加观测诚实注记；`imSent.length > 0`（非 E-BAD）追加秘封通信状态回响（E-TRUTH 为「已读」，其余「已送达」）。
 
 ---
 
@@ -231,10 +258,10 @@ else                                          → E-A
 |---|---|---|---|
 | `dont_forget` | `桌面/别忘.txt` | 0 | 序章开场信 |
 | `hat` | `桌面/hat.svg` | 0 | 白色荷叶帽，仪式锚点 |
-| `chat_log` | `C:/我的文档/秘封俱乐部/聊天记录.txt` | 1 | 11/29 之前全部对话 |
+| `chat_log` | `C:/我的文档/秘封俱乐部/聊天记录.txt` | 1 | 仅保留 11/29 导出段，其余 1,204 条由「秘封通信」逐日恢复 |
 | `room01`/`room02` | `C:/我的文档/秘封俱乐部/部室_0N.jpg` | 1 | 空椅子、窗 |
 | `p01`…`p13` | `C:/我的文档/刻痕/IMG_000N.jpg` | 2/5/8 | 见下表 |
-| `rec1130` | `C:/我的音乐/1119_2331.wav` | 2 | 13 秒 |
+| `rec1130` | `C:/我的音乐/1130_1739.wav` | 2 | 13 秒 |
 | `dream1203` `dream1212` | `桌面/梦_1203.txt` `桌面/梦_1212.txt` | 3/12 | 自动写下 |
 | `book1` `book4` | `C:/我的文档/秘封俱乐部/燕石_卷一.pdf` `燕石_卷四.pdf` | 5/11 | |
 | `temp317` | `C:/WINDOWS/Temp/3.17` | 11 | 3170 字节 |

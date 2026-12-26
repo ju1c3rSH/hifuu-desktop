@@ -99,7 +99,7 @@ module.exports = {
       id: 'm03',
       day: 5,
       kind: 'in',
-      from: '妈妈 <h.hearn@example.net>',
+      from: '妈妈 <usami.m@nifty.example>',
       to: 'usami@kyoto-u.example',
       subject: '寒假',
       date: '2026/12/05 09:14',
@@ -121,5 +121,10 @@ module.exports = {
     title: '新邮件',
     text: '妈妈',
     sound: 'notify'
+  },
+  morningNote: '古书店根本查不到《燕石博物志》，卷一扫描件却自己躺在「秘封俱乐部」里。刻痕又多了三张。妈妈也来信了，晚点回。',
+  interlude: {
+    stamp: '23:58',
+    lines: ['回信写了三行，删了三行。', '「被子晒了两天。」你把这一句看了很久。']
   }
 };

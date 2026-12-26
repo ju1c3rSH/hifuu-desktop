@@ -37,12 +37,35 @@ module.exports = {
 
 这里有登记簿。古来在这里消失的人，都留了名字。`
       }
+    },
+    {
+      id: 'd10_photo',
+      path: 'C:/我的文档/秘封俱乐部/哲学之道_20251109.jpg',
+      name: '哲学之道_20251109.jpg',
+      kind: 'image',
+      icon: 'photo',
+      day: 10,
+      size: 1_624_080,
+      mtime: '2025/11/09 16:40',
+      content: {
+        kind: 'object',
+        photo: 'gen/bike_hand_d10.jpg',
+        object: 'fading_hand',
+        seed: 1109,
+        caption: '2025/11/09 16:40  哲学之道',
+        note: '银杏还没黄透。扶着自行车把手的那只手，今天从照片里不见了。'
+      }
     }
   ],
   mails: [],
   onEnter: {
     title: '提醒',
-    text: '明日 12/11 03:17 系统将执行磁盘检查',
+    text: '明日 12/11 03:00 系统将执行磁盘检查',
     sound: 'notify'
+  },
+  morningNote: '查了一宿地名。蓮台野。京大服务器上有份名录，已经加进浏览器收藏夹了。气象厅说 12/13 夜里晴。',
+  interlude: {
+    stamp: '04:17',
+    lines: ['名录的最后一页是空的。', '空着的那一栏，比写满的更像是在给谁留着。']
   }
 };

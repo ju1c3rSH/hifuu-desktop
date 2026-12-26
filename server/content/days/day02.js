@@ -60,8 +60,8 @@ module.exports = {
     },
     {
       id: 'rec1130',
-      path: 'C:/我的音乐/1119_2331.wav',
-      name: '1119_2331.wav',
+      path: 'C:/我的音乐/1130_1739.wav',
+      name: '1130_1739.wav',
       kind: 'audio',
       icon: 'audio',
       day: 2,
@@ -74,12 +74,35 @@ module.exports = {
         caption: '2026/11/30 17:39  高雄·地下七米',
         note: '手机在背包外袋。录的时候不知道在录什么。'
       }
+    },
+    {
+      id: 'rec_laugh',
+      path: 'C:/我的音乐/1118_1610_笑声.wav',
+      name: '1118_1610_笑声.wav',
+      kind: 'audio',
+      icon: 'audio',
+      day: 2,
+      size: 614_880,
+      mtime: '2026/11/18 16:10',
+      content: {
+        kind: 'audio',
+        variant: 'laugh',
+        duration: 7,
+        seed: 1118,
+        caption: '2026/11/18 16:10  神社秋祭·返程路上（莲子 / 梅莉）',
+        note: '七秒。风声后面是她在笑。'
+      }
     }
   ],
   mails: [],
   onEnter: {
     title: '新文件',
-    text: '4 个文件已复制到本机',
+    text: '5 个文件已复制到本机',
     sound: 'notify'
+  },
+  morningNote: '手机里的照片导进「刻痕」了，先有三张。查看器点「测量」，把两条线夹住刻痕就行。还有两段录音在「我的音乐」——听完，别手贱拖进度条。',
+  interlude: {
+    stamp: '01:32',
+    lines: ['录音又听了一遍。十三秒。', '数到十三的时候，你自己的呼吸停了一下。']
   }
 };

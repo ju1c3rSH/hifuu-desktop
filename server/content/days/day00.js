@@ -56,5 +56,9 @@ module.exports = {
     }
   ],
   mails: [],
-  onEnter: null
+  onEnter: null,
+  interlude: {
+    stamp: '23:47',
+    lines: ['窗外看不见星。你还是抬头看了一眼。', '（猎户座应该在东南。）']
+  }
 };
