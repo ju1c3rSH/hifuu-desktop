@@ -22,6 +22,29 @@ function hexToRgb(input) {
   return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
 }
 
+const glowStampCache = new Map();
+function getGlowStamp(rgb) {
+  if (typeof document === 'undefined') return null;
+  if (glowStampCache.has(rgb)) return glowStampCache.get(rgb);
+  const sz = 32;
+  const cv = document.createElement('canvas');
+  cv.width = sz;
+  cv.height = sz;
+  const c = cv.getContext('2d');
+  if (!c) return null;
+  const grad = c.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2);
+  grad.addColorStop(0, `rgba(${rgb},1)`);
+  grad.addColorStop(0.42, `rgba(${rgb},0.42)`);
+  grad.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = grad;
+  c.fillRect(0, 0, sz, sz);
+  if (glowStampCache.size >= 32) {
+    glowStampCache.delete(glowStampCache.keys().next().value);
+  }
+  glowStampCache.set(rgb, cv);
+  return cv;
+}
+
 export function createParticleEffect(config = {}) {
   const {
     id,
@@ -273,14 +296,22 @@ export function createParticleEffect(config = {}) {
               ctx2d.fill();
             } else if (shape === 'soft-glow') {
               const gr = r * 2.8;
-              const grad = ctx2d.createRadialGradient(sx, sy, 0, sx, sy, gr);
-              grad.addColorStop(0, `rgba(${p.rgb},${alpha.toFixed(3)})`);
-              grad.addColorStop(0.42, `rgba(${p.rgb},${(alpha * 0.42).toFixed(3)})`);
-              grad.addColorStop(1, `rgba(${p.rgb},0)`);
-              ctx2d.fillStyle = grad;
-              ctx2d.beginPath();
-              ctx2d.arc(sx, sy, gr, 0, Math.PI * 2);
-              ctx2d.fill();
+              const stamp = getGlowStamp(p.rgb);
+              if (stamp) {
+                const prevAlpha = ctx2d.globalAlpha;
+                ctx2d.globalAlpha = prevAlpha * alpha;
+                ctx2d.drawImage(stamp, sx - gr, sy - gr, gr * 2, gr * 2);
+                ctx2d.globalAlpha = prevAlpha;
+              } else {
+                const grad = ctx2d.createRadialGradient(sx, sy, 0, sx, sy, gr);
+                grad.addColorStop(0, `rgba(${p.rgb},${alpha.toFixed(3)})`);
+                grad.addColorStop(0.42, `rgba(${p.rgb},${(alpha * 0.42).toFixed(3)})`);
+                grad.addColorStop(1, `rgba(${p.rgb},0)`);
+                ctx2d.fillStyle = grad;
+                ctx2d.beginPath();
+                ctx2d.arc(sx, sy, gr, 0, Math.PI * 2);
+                ctx2d.fill();
+              }
             } else if (shape === 'streak') {
               const len = p.len * w * (0.6 + 0.6 * p.z);
               const grad = ctx2d.createLinearGradient(sx, sy, sx + len, sy);

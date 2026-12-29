@@ -246,4 +246,135 @@ export function registerParticlePlugins(registry) {
       };
     }
   });
+
+  // 时空涡流伪风（Doctor Who 风格漩涡隧穿 + “呼呼”疾驰气流弧线，零每帧渐变分配）
+  registry.register({
+    id: 'vortex-wind',
+    label: '时空涡流伪风',
+    kind: 'particle',
+    defaultLayer: 'front',
+    defaults: { level: 1.0, count: 52, speed: 1.35, swirl: 0.85 },
+    schema: [
+      { key: 'level', label: '强度', type: 'range', min: 0, max: 1.5, step: 0.05 },
+      { key: 'count', label: '风痕数', type: 'range', min: 16, max: 96, step: 4 },
+      { key: 'speed', label: '疾速', type: 'range', min: 0.4, max: 2.5, step: 0.05 },
+      { key: 'swirl', label: '旋扭', type: 'range', min: 0, max: 1.8, step: 0.05 }
+    ],
+    create(initialParams = {}) {
+      let params = Object.assign({ level: 1.0, count: 52, speed: 1.35, swirl: 0.85 }, initialParams);
+      const colors = ['238,244,255', '200,180,240', '255,228,190', '158,196,244'];
+      const streaks = [];
+      const ribbons = [];
+
+      const makeStreak = (init = false) => ({
+        angle: Math.random() * Math.PI * 2,
+        r: init ? (0.06 + Math.random() * 0.88) : (0.05 + Math.random() * 0.08),
+        vr: 0.36 + Math.random() * 0.62,
+        len: 0.08 + Math.random() * 0.14,
+        w: 1.0 + Math.random() * 2.1,
+        a: 0.24 + Math.random() * 0.48,
+        rgb: colors[Math.floor(Math.random() * colors.length)]
+      });
+      const makeRibbon = (init = false) => ({
+        x: 0.10 + Math.random() * 0.80,
+        y: init ? Math.random() : (1.06 + Math.random() * 0.25),
+        vy: 0.85 + Math.random() * 0.65,
+        amp: 0.025 + Math.random() * 0.04,
+        len: 0.18 + Math.random() * 0.20,
+        w: 1.4 + Math.random() * 2.2,
+        a: 0.18 + Math.random() * 0.28,
+        rgb: colors[Math.floor(Math.random() * colors.length)],
+        phase: Math.random() * Math.PI * 2
+      });
+
+      const syncCounts = (init = false) => {
+        const target = Math.max(8, Math.min(120, Math.round(Number(params.count) || 52)));
+        const rTarget = Math.max(6, Math.round(target * 0.27));
+        const sTarget = Math.max(8, target - rTarget);
+        while (streaks.length < sTarget) streaks.push(makeStreak(init));
+        if (streaks.length > sTarget) streaks.length = sTarget;
+        while (ribbons.length < rTarget) ribbons.push(makeRibbon(init));
+        if (ribbons.length > rTarget) ribbons.length = rTarget;
+      };
+      syncCounts(true);
+
+      let t = 0;
+      return {
+        setParams(patch = {}, merged = null) {
+          params = merged ? Object.assign({}, params, merged) : Object.assign({}, params, patch);
+          if (patch.count !== undefined) syncCounts(true);
+        },
+        getParticleCount() { return streaks.length + ribbons.length; },
+        update(dt) {
+          t += dt;
+          const sp = Math.max(0.15, Number(params.speed) || 1.35);
+          const sw = Number(params.swirl) || 0.85;
+          for (let i = 0; i < streaks.length; i++) {
+            const s = streaks[i];
+            const accel = 0.6 + s.r * 1.9;
+            s.r += s.vr * accel * sp * dt;
+            s.angle += sw * (0.45 + s.r * 0.7) * sp * dt;
+            if (s.r > 0.98) streaks[i] = makeStreak(false);
+          }
+          for (let i = 0; i < ribbons.length; i++) {
+            const b = ribbons[i];
+            b.y -= b.vy * sp * dt;
+            if (b.y + b.len < -0.1) ribbons[i] = makeRibbon(false);
+          }
+        },
+        render(ctx2d, w, h, envAlpha = 1) {
+          const level = Math.max(0, Number(params.level) || 0) * envAlpha;
+          if (level <= 0.002) return;
+          const cx = w * 0.5;
+          const cy = h * 0.46;
+          const maxDim = Math.hypot(w, h) * 0.62;
+          const sw = Number(params.swirl) || 0.85;
+
+          ctx2d.save();
+          ctx2d.lineCap = 'round';
+
+          for (const s of streaks) {
+            const r0 = s.r * maxDim;
+            const r1 = (s.r + s.len * (0.55 + s.r)) * maxDim;
+            const a0 = s.angle;
+            const a1 = s.angle + sw * 0.16;
+            const x0 = cx + Math.cos(a0) * r0;
+            const y0 = cy + Math.sin(a0) * r0 * 0.76;
+            const x1 = cx + Math.cos(a1) * r1;
+            const y1 = cy + Math.sin(a1) * r1 * 0.76;
+            const edgeFade = s.r < 0.16 ? s.r / 0.16 : (s.r > 0.82 ? (0.98 - s.r) / 0.16 : 1);
+            const alpha = Math.max(0, Math.min(1, s.a * edgeFade * level));
+            if (alpha <= 0.01) continue;
+            ctx2d.strokeStyle = `rgba(${s.rgb},${alpha.toFixed(3)})`;
+            ctx2d.lineWidth = s.w * (0.65 + s.r * 0.85);
+            ctx2d.beginPath();
+            ctx2d.moveTo(x0, y0);
+            ctx2d.lineTo(x1, y1);
+            ctx2d.stroke();
+          }
+
+          // 向上疾扫的“呼呼”伪风弧线
+          for (const b of ribbons) {
+            const x = b.x * w;
+            const y0 = b.y * h;
+            const y1 = (b.y + b.len) * h;
+            const sway = Math.sin(t * 7.2 + b.phase) * b.amp * w;
+            const alpha = Math.max(0, Math.min(1, b.a * level));
+            ctx2d.strokeStyle = `rgba(${b.rgb},${alpha.toFixed(3)})`;
+            ctx2d.lineWidth = b.w;
+            ctx2d.beginPath();
+            ctx2d.moveTo(x, y0);
+            ctx2d.quadraticCurveTo(x + sway, (y0 + y1) * 0.5, x - sway * 0.45, y1);
+            ctx2d.stroke();
+          }
+
+          ctx2d.restore();
+        },
+        destroy() {
+          streaks.length = 0;
+          ribbons.length = 0;
+        }
+      };
+    }
+  });
 }

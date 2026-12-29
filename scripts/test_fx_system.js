@@ -21,6 +21,7 @@ function makeMockCanvas() {
     ellipse(...a) { ops.push(['ellipse', a]); },
     moveTo() {},
     lineTo() {},
+    quadraticCurveTo() {},
     fill() { ops.push(['fill']); },
     stroke() { ops.push(['stroke']); },
     save() {},
@@ -44,10 +45,10 @@ async function run() {
 
   // 1. 内置插件与预设检查
   const builtins = fxRegistry.list({ includeOneShot: true }).map(p => p.id);
-  for (const id of ['snow', 'rain', 'stars', 'train-lights', 'dust', 'petals', 'embers', 'seam', 'erasure', 'vignette', 'film-grain', 'rain-glass', 'flash', 'glitch', 'pulse-ring']) {
+  for (const id of ['snow', 'rain', 'stars', 'train-lights', 'dust', 'petals', 'embers', 'vortex-wind', 'seam', 'erasure', 'vignette', 'film-grain', 'rain-glass', 'flash', 'glitch', 'pulse-ring']) {
     assert.ok(builtins.includes(id), `Missing builtin plugin: ${id}`);
   }
-  assert.ok(fxRegistry.listPresets().length >= 8, 'Expected at least 8 builtin presets');
+  assert.ok(fxRegistry.listPresets().length >= 9, 'Expected at least 9 builtin presets');
   console.log(`PASS: builtin registry loaded (${builtins.length} plugins, ${fxRegistry.listPresets().length} presets)`);
 
   // 2. 独立 Registry + 三层无头 Canvas 合成测试
@@ -59,7 +60,11 @@ async function run() {
     registry: fxRegistry
   });
 
-  // 预设应用
+  // 预设应用（含 vortex_fall 与脏层跳过验证）
+  assert.strictEqual(overlay.applyPreset('vortex_fall', { clearExisting: true, fadeInMs: 0 }), true);
+  overlay.step(0.016);
+  assert.ok(front._ops.some(o => o[0] === 'stroke'), 'vortex-wind should draw streaking wind lines');
+
   assert.strictEqual(overlay.applyPreset('seam_0317', { clearExisting: true, fadeInMs: 0 }), true);
   let active = overlay.getActiveInstances();
   assert.ok(active.some(i => i.id === 'stars' && i.layer === 'back'));
@@ -69,7 +74,20 @@ async function run() {
   assert.ok(back._ops.some(o => o[0] === 'arc'), 'back layer should draw stars');
   assert.ok(front._ops.some(o => o[0] === 'arc'), 'front layer should draw embers');
   assert.ok(screen._ops.some(o => o[0] === 'fillRect'), 'screen layer should draw seam');
-  console.log('PASS: 3-layer preset mount & render verified (back/front/screen)');
+  console.log('PASS: 3-layer preset mount & render verified (vortex_fall + seam_0317)');
+
+  // 脏层跳过：清空并完成收敛后，连续 step() 不应再触发 clearRect
+  overlay.clear({ fadeOutMs: 0 });
+  overlay.step(0.016); // 清一次残帧
+  const clearsBefore = back._ops.filter(o => o[0] === 'clear').length;
+  overlay.step(0.016);
+  overlay.step(0.016);
+  const clearsAfter = back._ops.filter(o => o[0] === 'clear').length;
+  assert.strictEqual(clearsAfter, clearsBefore, 'Empty idle layers must skip redundant clearRect');
+  console.log('PASS: dirty-layer clearRect skip verified');
+
+  // 重新挂载预设供后续测试
+  overlay.applyPreset('seam_0317', { clearExisting: true, fadeInMs: 0 });
 
   // 3. 热插拔自定义粒子插件（同类型多 key 叠放 + 动态 count + moveLayer）
   fxRegistry.defineParticle('test_firefly', {

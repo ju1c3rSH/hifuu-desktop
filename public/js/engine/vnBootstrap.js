@@ -2,30 +2,30 @@
 import { store } from '../core/store.js';
 import { audio } from '../ui/audio.js';
 import { FxOverlay, fxRegistry, createParticleEffect } from '../fx/index.js';
+import { ShellDirector } from '../shell/shellDirector.js';
+import { openMusicRoomModal, openManualModal } from '../shell/submenus.js';
 import { parseScript } from './scriptParser.js';
 import { StoryRunner } from './storyRunner.js';
 import { StageRenderer } from './stageRenderer.js';
 import { SceneManager } from './sceneManager.js';
 
 const CHAPTER_CATALOG = [
-  { id: 'ch01', num: '01', title: '广重号',           world: 'A',    sub: '11/29 夜 · 东京→京都列车' },
-  { id: 'ch02', num: '02', title: '高雄的脉动',       world: 'A',    sub: '11/30 晨 · 废神社石室' },
-  { id: 'ch03', num: '03', title: '不存在的莲子',     world: 'B',    sub: '11/30 晨 · 空号与长廊' },
-  { id: 'ch04', num: '04', title: '冷漠的物理学者',   world: 'B',    sub: '11/30 · 学籍、旧书店与空椅' },
-  { id: 'ch05', num: '05', title: '四百页',           world: 'B',    sub: '12/01 夜 · 素描本与药瓶' },
-  { id: 'ch06', num: '06', title: '抽屉里的荷叶帽',   world: 'A',    sub: '12/02 · 抹除三层与红笔便签' },
-  { id: 'ch07', num: '07', title: '异常常数',         world: 'B',    sub: '12/02 夜 · 3.17 与门外对峙', preset: { flags: { saw_sketchbook: true }, props: { bond: 52, resolve: 42 } } },
-  { id: 'ch08', num: '08', title: '13→3.17',         world: 'A',    sub: '12/04 · 刻痕外推与梦境日志', preset: { flags: { saw_sketchbook: true }, props: { bond: 54, resolve: 46, b_trust: 38 } } },
-  { id: 'ch09', num: '09', title: '消失',             world: 'B',    sub: '12/04 · 便利店与备用钥匙',   preset: { flags: { saw_sketchbook: true }, props: { bond: 56, resolve: 48, b_trust: 44 } } },
-  { id: 'ch10', num: '10', title: '两个世界的同一天', world: 'A',    sub: '12/09 · 蒙太奇与第一个正脸', preset: { flags: { saw_sketchbook: true }, props: { bond: 58, resolve: 50, b_trust: 48 } } },
-  { id: 'ch11', num: '11', title: '看星',             world: 'B',    sub: '12/10 夜 · 天台与褪色名牌',   preset: { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 52, b_trust: 50 } } },
-  { id: 'ch12', num: '12', title: '空白之页',         world: 'A',    sub: '12/11 · 燕石卷四与三簿同印', preset: { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 56, b_trust: 56 } } },
-  { id: 'ch13', num: '13', title: '十三天',           world: 'A',    sub: '12/13 · 莲台野与枯井「留」', preset: { flags: { saw_sketchbook: true }, props: { bond: 62, resolve: 60, b_trust: 56 } } },
-  { id: 'ch14', num: '14', title: '三点十七分',       world: 'SEAM', sub: '12/14 03:17 · 满涨裂缝',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 68, resolve: 68, b_trust: 60, desktop_clues: 3 } } },
-  { id: 'ch15', num: '15', title: '隔着境界的对话',   world: 'SEAM', sub: '12/14 03:34 · 缝隙两侧',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 70, resolve: 70, b_trust: 60, desktop_clues: 3 } } },
-  { id: 'ch16', num: '16', title: '滞留',             world: 'SEAM', sub: '12/14 05:08 · 四人同场',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 70, resolve: 70, b_trust: 60, desktop_clues: 3 } } },
-  { id: 'ch17', num: '17', title: '此前的消失者',     world: 'SEAM', sub: '12/14 06:08 · 世界折痕',     preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 72, resolve: 72, b_trust: 62, desktop_clues: 3 } } },
-  { id: 'ch18', num: '18', title: '归途',             world: 'A',    sub: '12/14 破晓 · 晨光列车与尾声', preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 75, resolve: 75, b_trust: 65, desktop_clues: 4 } } }
+  { id: 'ch01', num: '01', title: '广重号',           world: 'A',    sub: '11/29 夜 · 东京→京都夜车' },
+  { id: 'ch02', num: '02', title: '高雄的脉动',       world: 'A',    sub: '11/30 晨 · 废神社与地下石室' },
+  { id: 'ch03', num: '03', title: '不存在的莲子',     world: 'B',    sub: '11/30 晨 · 复诊单与长廊' },
+  { id: 'ch04', num: '04', title: '冷漠的物理学者',   world: 'B',    sub: '11/30 · 教务处、八云展与空椅' },
+  { id: 'ch05', num: '05', title: '四百页',           world: 'B',    sub: '12/01 夜 · 素描本与留钥退场' },
+  { id: 'ch06', num: '06', title: '抽屉里的荷叶帽',   world: 'A',    sub: '12/02 · USAMI-PC 与红笔便签' },
+  { id: 'ch07', num: '07', title: '异常常数',         world: 'B',    sub: '12/02 夜 · 3.17 与空白取景', preset: { flags: { saw_sketchbook: true }, props: { bond: 52, resolve: 42 } } },
+  { id: 'ch08', num: '08', title: '13→3.17',         world: 'A',    sub: '12/04 · 波形拟合与首梦日志', preset: { flags: { saw_sketchbook: true }, props: { bond: 54, resolve: 46, b_trust: 38 } } },
+  { id: 'ch09', num: '09', title: '消失',             world: 'B',    sub: '12/04 · 便利店与五楼同屋',   preset: { flags: { saw_sketchbook: true }, props: { bond: 56, resolve: 48, b_trust: 44 } } },
+  { id: 'ch10', num: '10', title: '两个世界的同一天', world: 'A',    sub: '12/09 · 扣相框与微笑正脸',   preset: { flags: { saw_sketchbook: true }, props: { bond: 58, resolve: 50, b_trust: 48 } } },
+  { id: 'ch11', num: '11', title: '看星',             world: 'B',    sub: '12/10 夜 · 归零与楼梯间初遇', preset: { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 52, b_trust: 50 } } },
+  { id: 'ch12', num: '12', title: '空白之页',         world: 'A',    sub: '12/11 · 低侧光压痕与失声',   preset: { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 56, b_trust: 56 } } },
+  { id: 'ch13', num: '13', title: '十三天',           world: 'A',    sub: '12/13 · 莲台野与井底「留」', preset: { flags: { saw_sketchbook: true }, props: { bond: 62, resolve: 60, b_trust: 56 } } },
+  { id: 'ch14', num: '14', title: '三点十七分',       world: 'SEAM', sub: '12/14 03:17 · 虚化死局与重逢', preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 68, resolve: 68, b_trust: 60, desktop_clues: 3 } } },
+  { id: 'ch15', num: '15', title: '此前的消失者',     world: 'SEAM', sub: '12/14 04:20 · 亲笔立据与折痕', preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 72, resolve: 72, b_trust: 62, desktop_clues: 3 } } },
+  { id: 'ch16', num: '16', title: '归途',             world: 'A',    sub: '12/14 破晓 · 报时之约与初遇', preset: { flags: { saw_sketchbook: true, rendaino_registered: true }, props: { bond: 75, resolve: 75, b_trust: 65, desktop_clues: 4 } } }
 ];
 
 function escapeHtml(s) {
@@ -53,17 +53,8 @@ function buildDslSnippet(overlay) {
 
 export async function initVnMode() {
   const vnRoot = document.getElementById('vn-root');
+  const shellRoot = document.getElementById('th-shell');
   if (!vnRoot) return null;
-
-  const res = await fetch('stories/parallel_world.script', { cache: 'no-store' });
-  if (!res.ok) throw new Error('无法加载剧情脚本 parallel_world.script');
-  const scriptSrc = await res.text();
-  const compiled = parseScript(scriptSrc);
-  if (compiled.errors.length) {
-    console.error('VN script parse errors:', compiled.errors);
-  }
-
-  const runner = new StoryRunner(compiled);
 
   const modalBackdrop = document.getElementById('vn-modals');
   const modalTitle = modalBackdrop.querySelector('.vn-modal-head h3');
@@ -79,7 +70,49 @@ export async function initVnMode() {
     if (e.target === modalBackdrop) closeModal();
   });
 
+  // Esc / X 关闭已打开的模态面板
+  window.addEventListener('keydown', e => {
+    if (!isModalOpen()) return;
+    const tag = e.target && e.target.tagName;
+    if (e.code === 'Escape' || (e.code === 'KeyX' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT')) {
+      e.preventDefault();
+      e.stopPropagation();
+      audio.play('close');
+      closeModal();
+    }
+  });
+
   let sceneManager = null;
+  let handleMenuAction = () => {};
+
+  const shellDirector = shellRoot
+    ? new ShellDirector({
+        shellRoot,
+        onMenuAction: act => handleMenuAction(act),
+        isModalOpen
+      })
+    : null;
+
+  const skipIntro = new URLSearchParams(location.search).has('skipIntro');
+  let preloadResult = null;
+  if (shellDirector) {
+    preloadResult = skipIntro
+      ? await shellDirector.preloadHeadless()
+      : await shellDirector.runIntroAndPreload();
+  }
+
+  let scriptSrc = preloadResult && preloadResult.scriptSrc;
+  if (!scriptSrc) {
+    const res = await fetch('stories/parallel_world.script', { cache: 'no-store' });
+    if (!res.ok) throw new Error('无法加载剧情脚本 parallel_world.script');
+    scriptSrc = await res.text();
+  }
+  const compiled = parseScript(scriptSrc);
+  if (compiled.errors.length) {
+    console.error('VN script parse errors:', compiled.errors);
+  }
+
+  const runner = new StoryRunner(compiled);
 
   const getActiveFxTarget = () => {
     if (sceneManager && sceneManager.activeScene === 'title' && sceneManager.titleFx) {
@@ -92,17 +125,38 @@ export async function initVnMode() {
     if (!runner.backlog.length) return;
     modalBackdrop.classList.remove('is-live-preview');
     modalTitle.textContent = '对话记录';
-    modalBody.innerHTML = runner.backlog.slice().reverse().map(entry => `
-      <div class="vn-log-entry${entry.isChoice ? ' is-choice' : ''}">
-        <div class="vn-log-meta">${escapeHtml(entry.spkName || '旁白')}${entry.time ? ` · ${escapeHtml(entry.time)}` : ''}${entry.scene ? ` · ${escapeHtml(entry.scene)}` : ''}</div>
+    const latest = runner.backlog[runner.backlog.length - 1];
+    const latestLine = latest ? `${latest.spkName ? `${latest.spkName}：` : ''}${latest.text}` : '';
+    const toolbarHtml = `<div class="vn-log-toolbar">
+      <span class="vn-log-count">共 ${runner.backlog.length} 条记录</span>
+      <button type="button" class="vn-log-copy-btn">复制最近一句</button>
+    </div>`;
+    const rowsHtml = runner.backlog.slice().reverse().map((entry, idx) => `
+      <div class="vn-log-entry ${idx % 2 === 0 ? 'is-even' : 'is-odd'}${entry.isChoice ? ' is-choice' : ''}">
+        <div class="vn-log-meta">
+          <span class="vn-log-spk">${escapeHtml(entry.spkName || '旁白')}</span>
+          <span class="vn-log-ctx">${escapeHtml([entry.time, entry.scene].filter(Boolean).join(' · '))}</span>
+        </div>
         <div class="vn-log-txt">${escapeHtml(entry.text)}</div>
       </div>`).join('');
+    modalBody.innerHTML = toolbarHtml + rowsHtml;
+    const copyBtn = modalBody.querySelector('.vn-log-copy-btn');
+    copyBtn?.addEventListener('click', async () => {
+      if (!latestLine) return;
+      try {
+        await navigator.clipboard?.writeText(latestLine);
+        copyBtn.textContent = '已复制';
+        setTimeout(() => { copyBtn.textContent = '复制最近一句'; }, 1400);
+      } catch (_) {
+        copyBtn.textContent = '复制失败';
+      }
+    });
     modalBackdrop.classList.remove('hidden');
   };
 
   const openChaptersModal = () => {
     modalBackdrop.classList.remove('is-live-preview');
-    modalTitle.textContent = '章节目录 · 全十八章';
+    modalTitle.textContent = '章节目录 · 全十六章';
     modalBody.innerHTML = `<div class="vn-chapters-grid">${CHAPTER_CATALOG.map(ch => `
       <button type="button" class="vn-chapter-btn" data-chapter="${ch.id}" data-world="${ch.world}">
         <div class="vn-chapter-head">
@@ -171,9 +225,12 @@ export async function initVnMode() {
       modalBody.innerHTML = tabsHtml + `
         <label class="vn-set-row"><span>主音量</span><input type="range" min="0" max="1" step="0.02" data-s="master" value="${c.master}"></label>
         <label class="vn-set-row"><span>音乐音量</span><input type="range" min="0" max="1" step="0.02" data-s="music" value="${c.music}"></label>
+        <label class="vn-set-row"><span>环境音量</span><input type="range" min="0" max="1" step="0.02" data-s="amb" value="${c.amb}"></label>
+        <label class="vn-set-row"><span>音效音量</span><input type="range" min="0" max="1" step="0.02" data-s="sfx" value="${c.sfx}"></label>
         <label class="vn-set-row"><span>文字显示间隔 (ms)</span><input type="range" min="10" max="70" step="2" data-s="textSpeed" value="${renderer.textSpeedMs}"></label>
         <label class="vn-set-row"><span>特效总强度</span><input type="range" min="0" max="1.5" step="0.05" data-s="fxIntensity" value="${renderer.fxOverlay.globalIntensity}"></label>
         <label class="vn-set-row"><span>启用粒子 / 屏幕叠加画布</span><input type="checkbox" data-s="fxEnabled" ${renderer.fxOverlay.enabled ? 'checked' : ''}></label>
+        <label class="vn-set-row"><span>启用 8-bit 角色情绪对话音（FC 合成器）</span><input type="checkbox" data-s="fcVoice" ${audio.voice.enabled ? 'checked' : ''}></label>
         <label class="vn-set-row"><span>鼠标视差位移</span><input type="checkbox" data-s="parallax" ${renderer.parallaxEnabled ? 'checked' : ''}></label>
         <label class="vn-set-row"><span>透视参考辅助线（地平线 + 站位净空区）</span><input type="checkbox" data-s="guide" ${guideOn ? 'checked' : ''}></label>
         <label class="vn-set-row"><span>显示白模调试属性（缺失素材默认自动开启）</span><input type="checkbox" data-s="debugProps" ${renderer.showDebugProps ? 'checked' : ''}></label>
@@ -184,7 +241,7 @@ export async function initVnMode() {
       modalBody.querySelectorAll('input').forEach(inp => {
         inp.addEventListener('input', () => {
           const k = inp.dataset.s;
-          if (k === 'master' || k === 'music') audio.setVolume(k, parseFloat(inp.value));
+          if (k === 'master' || k === 'music' || k === 'amb' || k === 'sfx') audio.setVolume(k, parseFloat(inp.value));
           else if (k === 'textSpeed') renderer.setTextSpeed(parseInt(inp.value, 10));
           else if (k === 'fxIntensity') {
             const v = parseFloat(inp.value);
@@ -193,7 +250,8 @@ export async function initVnMode() {
           } else if (k === 'fxEnabled') {
             renderer.fxOverlay.setEnabled(inp.checked);
             sceneManager?.titleFx?.setEnabled(inp.checked);
-          } else if (k === 'parallax') renderer.setParallax(inp.checked);
+          } else if (k === 'fcVoice') audio.voice.setEnabled(inp.checked);
+          else if (k === 'parallax') renderer.setParallax(inp.checked);
           else if (k === 'guide') renderer.setPerspectiveGuide(inp.checked);
           else if (k === 'debugProps') renderer.setShowDebugProps(inp.checked);
         });
@@ -352,7 +410,7 @@ export async function initVnMode() {
     runner,
     renderer,
     vnRoot,
-    titleEl: document.getElementById('vn-title'),
+    shellDirector,
     desktopEl: document.getElementById('desktop'),
     bootEl: document.getElementById('boot'),
     desktopBarEl: document.getElementById('vn-desktop-bar'),
@@ -361,18 +419,18 @@ export async function initVnMode() {
     isModalOpen
   });
 
-  // 标题按钮绑定
-  vnRoot.querySelectorAll('[data-title-act]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const act = btn.dataset.titleAct;
-      if (act === 'new') sceneManager.startNewGame();
-      else if (act === 'continue') sceneManager.continueGame();
-      else if (act === 'chapters') openChaptersModal();
-      else if (act === 'load') openSlotsModal('load');
-      else if (act === 'desktop') sceneManager.enterStandaloneDesktop();
-      else if (act === 'settings') openSettings('general');
-    });
-  });
+  // 独立 Shell 主菜单事件路由
+  handleMenuAction = act => {
+    if (act === 'new') sceneManager.startNewGame();
+    else if (act === 'continue') sceneManager.continueGame();
+    else if (act === 'chapters') openChaptersModal();
+    else if (act === 'load') openSlotsModal('load');
+    else if (act === 'desktop') sceneManager.enterStandaloneDesktop();
+    else if (act === 'music') openMusicRoomModal({ modalBackdrop, modalTitle, modalBody });
+    else if (act === 'settings') openSettings('general');
+    else if (act === 'manual') openManualModal({ modalBackdrop, modalTitle, modalBody });
+    else if (act === 'intro') shellDirector?.replayIntro();
+  };
 
   // 舞台底部鼠标工具栏
   vnRoot.querySelectorAll('[data-hud]').forEach(btn => {
@@ -402,10 +460,12 @@ export async function initVnMode() {
   });
 
   // 暴露便于自动化校验、调试与第三方粒子插件热插拔的接口
+  window.__HIFUU_SHELL__ = shellDirector;
+
   window.__HIFUU_FX__ = {
     registry: fxRegistry,
     stageOverlay: renderer.fxOverlay,
-    titleOverlay: sceneManager.titleFx,
+    get titleOverlay() { return sceneManager.titleFx; },
     createParticleEffect,
     FxOverlay
   };
@@ -418,6 +478,7 @@ export async function initVnMode() {
         vmState: runner.state,
         stage: runner.stage,
         scene: runner.currentScene,
+        amb: runner.currentAmb,
         world: runner.worldMode,
         place: runner.placeLabel,
         time: runner.timeStamp,
@@ -431,9 +492,10 @@ export async function initVnMode() {
     chars: Object.keys(compiled.chars),
     sceneManager,
     runner,
-    renderer
+    renderer,
+    voice: audio.voice
   };
 
-  sceneManager.switchToTitle();
+  await sceneManager.switchToTitle();
   return sceneManager;
 }

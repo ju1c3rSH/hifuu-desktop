@@ -1,0 +1,213 @@
+/* ==========================================================================
+   touhou-theme.css — 东方 Project（虹龙洞 TH18 参考）统一设计令牌与基础原语
+   作用域：#th-shell / #vn-root / #vn-modals / #vn-desktop-bar
+   绝不污染 Windows XP 桌面模式（#desktop / #boot / xp.css）
+   ========================================================================== */
+
+:root {
+  /* ── 字体栈（离线优先内置霞鹜文楷 + 系统衬线/无衬线，联网时渐进增强 Google Fonts） ── */
+  --th-font-display: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "LXGW WenKai Screen", Georgia, serif;
+  --th-font-latin-sc: "Cinzel", "Cormorant SC", "Georgia", "Times New Roman", serif;
+  --th-font-menu: "Rubik", "Fraunces", "Trebuchet MS", "Arial Black", "Microsoft YaHei", sans-serif;
+  --th-font-body: "LXGW WenKai Screen", "KaiTi", "STKaiti", "Songti SC", serif;
+  --th-font-ui: "Microsoft YaHei", "PingFang SC", Tahoma, sans-serif;
+  --th-font-mono: Consolas, "Courier New", monospace;
+
+  /* ── 核心色板与表面材质 ── */
+  --th-bg-deep: #070911;
+  --th-band-bg: rgba(10, 12, 18, 0.80);
+  --th-surface: linear-gradient(180deg, rgba(22, 26, 40, 0.93) 0%, rgba(11, 14, 23, 0.97) 100%);
+  --th-surface-hover: linear-gradient(180deg, rgba(30, 46, 74, 0.95) 0%, rgba(14, 24, 44, 0.98) 100%);
+  --th-border: rgba(228, 218, 192, 0.36);
+  --th-border-hi: rgba(255, 250, 238, 0.24);
+  --th-border-active: rgba(98, 198, 255, 0.84);
+  --th-slab: #06080e;
+  --th-ink: #f5f1e8;
+  --th-ink-dim: rgba(228, 222, 210, 0.72);
+  --th-cyan: #5ec2ff;
+  --th-cyan-hi: #dff7ff;
+  --th-cyan-deep: #1b6ec2;
+  --th-gold: #dfc078;
+  --th-olive: #b3a469;
+  --th-disclaimer: #90eb90;
+  --th-vermilion: #c43630;
+
+  /* ── 极淡青海波（Seigaiha）矢量水印，供漆面面板叠加使用 ── */
+  --th-seigaiha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='2'%3E%3Ccircle cx='48' cy='48' r='44'/%3E%3Ccircle cx='48' cy='48' r='34'/%3E%3Ccircle cx='48' cy='48' r='24'/%3E%3Ccircle cx='48' cy='48' r='14'/%3E%3Ccircle cx='0' cy='48' r='44'/%3E%3Ccircle cx='0' cy='48' r='34'/%3E%3Ccircle cx='0' cy='48' r='24'/%3E%3Ccircle cx='0' cy='48' r='14'/%3E%3Ccircle cx='96' cy='48' r='44'/%3E%3Ccircle cx='96' cy='48' r='34'/%3E%3Ccircle cx='96' cy='48' r='24'/%3E%3Ccircle cx='96' cy='48' r='14'/%3E%3Ccircle cx='48' cy='0' r='44'/%3E%3Ccircle cx='48' cy='0' r='34'/%3E%3Ccircle cx='48' cy='0' r='24'/%3E%3Ccircle cx='48' cy='0' r='14'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ── 双层描边渐变文字原语（TH18 菜单 / 少女祈祷中 / 默认 Logo 通用） ── */
+.th-outlined {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  justify-items: inherit;
+  line-height: 1.08;
+  user-select: none;
+}
+.th-outlined-stroke,
+.th-outlined-fill {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.th-outlined-stroke {
+  color: var(--th-stroke-color, #1c1710);
+  -webkit-text-stroke: var(--th-stroke-width, 0.16em) var(--th-stroke-color, #1c1710);
+  paint-order: stroke fill;
+  text-shadow:
+    0 2px 0 rgba(0, 0, 0, 0.72),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+}
+.th-outlined-fill {
+  position: relative;
+  z-index: 1;
+  background-image: var(--th-fill-grad, linear-gradient(180deg, #fff9e8 0%, #e6dcb2 52%, #b3a468 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.th-outlined--normal {
+  --th-stroke-color: #1c1710;
+  --th-stroke-width: 0.18em;
+  --th-fill-grad: linear-gradient(180deg, #fffdf4 0%, #ebe1bb 52%, #b3a468 100%);
+}
+.th-outlined--active {
+  --th-stroke-color: #061c38;
+  --th-stroke-width: 0.2em;
+  --th-fill-grad: linear-gradient(180deg, #e6fbff 0%, #67c8ff 46%, #1a6ec4 100%);
+  filter: drop-shadow(0 0 10px rgba(94, 194, 255, 0.65));
+}
+.th-outlined--disabled {
+  --th-stroke-color: #1d2026;
+  --th-stroke-width: 0.18em;
+  --th-fill-grad: linear-gradient(180deg, #b8bec8 0%, #8c939e 55%, #757c86 100%);
+  opacity: 0.78;
+}
+.th-outlined--prayer {
+  --th-stroke-color: #171624;
+  --th-stroke-width: 0.17em;
+  --th-fill-grad: linear-gradient(180deg, #f6feff 0%, #9be4ff 52%, #7cb8f0 100%);
+  filter: drop-shadow(0 0 12px rgba(130, 212, 255, 0.55));
+}
+.th-outlined--logo {
+  --th-stroke-color: #141218;
+  --th-stroke-width: 0.14em;
+  --th-fill-grad: linear-gradient(180deg, #ffffff 0%, #efe8d8 58%, #c4b89c 100%);
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.52));
+}
+.th-outlined--accent {
+  --th-stroke-color: #1a1014;
+  --th-stroke-width: 0.14em;
+  --th-fill-grad: linear-gradient(180deg, #fff5d8 0%, #f0c27b 52%, #c98643 100%);
+  filter: drop-shadow(0 4px 16px rgba(240, 194, 123, 0.35));
+}
+
+/* ── 统一漆面青海波面板原语 ── */
+.th-lacquer-panel {
+  background-image: var(--th-seigaiha), var(--th-surface);
+  background-size: 96px 48px, 100% 100%;
+  border: 1.5px solid var(--th-border);
+  box-shadow:
+    inset 0 1px 0 var(--th-border-hi),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.38),
+    0 4px 0 var(--th-slab),
+    0 18px 46px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(12px);
+}
+
+/* ── 统一东方 Option 行 / 按钮 / 键帽 / 滑块原语 ── */
+.th-option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 12px;
+  font-family: var(--th-font-ui);
+  font-size: 13px;
+  color: var(--th-ink);
+  border-left: 2.5px solid transparent;
+  border-bottom: 1px solid rgba(255, 250, 238, 0.08);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.th-option-row:hover {
+  background: linear-gradient(90deg, rgba(94, 194, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 65%, transparent 100%);
+  border-left-color: var(--th-cyan);
+  color: var(--th-cyan-hi);
+}
+
+.th-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-family: var(--th-font-ui);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--th-ink);
+  background-image: var(--th-surface);
+  border: 1px solid var(--th-border);
+  box-shadow: inset 0 1px 0 var(--th-border-hi), 0 2px 0 var(--th-slab);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.th-btn:hover {
+  color: var(--th-cyan-hi);
+  border-color: var(--th-border-active);
+  background-image: var(--th-surface-hover);
+  box-shadow: inset 0 1px 0 rgba(223, 247, 255, 0.3), 0 0 12px rgba(94, 194, 255, 0.25), 0 2px 0 var(--th-slab);
+}
+.th-btn.is-active {
+  color: var(--th-cyan-hi);
+  border-color: var(--th-cyan);
+  background-image: linear-gradient(180deg, rgba(36, 90, 152, 0.72), rgba(16, 42, 82, 0.88));
+}
+
+.th-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  background: linear-gradient(90deg, rgba(94, 194, 255, 0.45), rgba(223, 192, 120, 0.45));
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+.th-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e6fbff 0%, #5ec2ff 60%, #1b6ec2 100%);
+  border: 1.5px solid #08182e;
+  box-shadow: 0 0 8px rgba(94, 194, 255, 0.55);
+  cursor: pointer;
+}
+.th-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #e6fbff 0%, #5ec2ff 60%, #1b6ec2 100%);
+  border: 1.5px solid #08182e;
+  box-shadow: 0 0 8px rgba(94, 194, 255, 0.55);
+  cursor: pointer;
+}
+
+.th-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 7px;
+  font-family: var(--th-font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--th-cyan-hi);
+  background: linear-gradient(180deg, rgba(38, 48, 72, 0.96), rgba(18, 24, 38, 0.98));
+  border: 1px solid rgba(154, 206, 248, 0.48);
+  border-bottom-width: 2px;
+  box-shadow: 0 2px 0 rgba(4, 7, 14, 0.85);
+}

@@ -12,6 +12,8 @@
  */
 import { audio } from '../ui/audio.js';
 import { FxOverlay, fxRegistry } from '../fx/index.js';
+import { EMOTION_LABELS, getEmotionProfile } from './emotion.js';
+import { assetLoader } from './assetLoader.js';
 import { renderFlipChoices, clearFlipChoices, revealFlipButton } from './choiceFlip.js';
 
 const EXPR_LABELS = {
@@ -28,7 +30,22 @@ const EXPR_LABELS = {
   cry: '含泪',
   resolve: '坚定',
   hollow: '恍惚',
-  faint: '淡去'
+  faint: '淡去',
+  focus: '专注',
+  grip: '按紧',
+  chill: '畏寒',
+  sign: '落笔',
+  offer: '递本',
+  fading: '虚化',
+  aim: '取景',
+  mud: '山泥',
+  check: '看表',
+  rooftop: '天台',
+  lean: '倚窗',
+  colleague: '同僚',
+  teacher: '教务',
+  caretaker: '管理员',
+  monk: '僧人'
 };
 
 const POSE_LABELS = {
@@ -41,7 +58,30 @@ const POSE_LABELS = {
   turn: '侧身',
   notebook: '持本',
   coat: '外套',
-  sketch: '抱本'
+  sketch: '抱本',
+  pc: '主机',
+  frame: '按框',
+  breakdown: '决堤',
+  cardigan: '拢衣',
+  nohat: '摘帽',
+  pen: '执笔',
+  sketchbook: '递本',
+  kneel: '跪扶',
+  street: '街灯',
+  window: '倚窗',
+  takao: '山泥',
+  watch: '看表',
+  camera: '取景',
+  pencil: '执铅',
+  coffee: '捧杯',
+  npc: '群像'
+};
+
+const PROP_SEALS = {
+  bond: '绊',
+  resolve: '决',
+  b_trust: '镜',
+  desktop_clues: '证'
 };
 
 function escapeHtml(s) {
@@ -50,31 +90,6 @@ function escapeHtml(s) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-function probeImage(url) {
-  return new Promise(resolve => {
-    if (!url) return resolve(null);
-    const img = new Image();
-    img.onload = () => resolve(url);
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
-
-const imageCache = new Map();
-async function resolveFirstImage(candidates) {
-  for (const url of candidates) {
-    if (!url) continue;
-    if (imageCache.has(url)) {
-      if (imageCache.get(url)) return url;
-      continue;
-    }
-    const ok = await probeImage(url);
-    imageCache.set(url, !!ok);
-    if (ok) return url;
-  }
-  return null;
 }
 
 function buildPropRows(rows) {
@@ -100,11 +115,15 @@ export class StageRenderer {
     this.fgLayer = rootEl.querySelector('.vn-fg-layer');
     this.fgImg = rootEl.querySelector('.vn-fg-img');
     this.fgWb = rootEl.querySelector('.vn-fg-whitebox');
+    this.cgLayer = rootEl.querySelector('.vn-cg-layer');
+    this.cgImg = rootEl.querySelector('.vn-cg-img');
+    this.cgWb = rootEl.querySelector('.vn-cg-whitebox');
     this.propStage = rootEl.querySelector('.vn-prop-stage');
     this.hotspotsLayer = rootEl.querySelector('.vn-hotspots-layer');
     this.exploreBar = rootEl.querySelector('.vn-explore-bar');
     this.choicesEl = rootEl.querySelector('.vn-choices');
     this.hudEl = rootEl.querySelector('.vn-hud-top');
+    this.kizunaToastEl = rootEl.querySelector('.vn-kizuna-toast');
     this.textboxEl = rootEl.querySelector('.vn-textbox');
     this.speakerEl = rootEl.querySelector('.vn-speaker');
     this.textEl = rootEl.querySelector('.vn-text');
@@ -140,8 +159,11 @@ export class StageRenderer {
 
     this.lastSceneMeta = null; // { scene, trans, bgUrl, fgUrl }
     this.activeFocusCharId = null;
+    this.cgRenderToken = 0;
+    this._kizunaTimer = null;
+    this._lastSpeakerKey = '';
 
-    // 视差平滑状态
+    // 视差平滑状态（按需唤醒、静止休眠，避免空转 rAF）
     this.pTarget = { x: 0, y: 0 };
     this.pCurr = { x: 0, y: 0 };
     this.pRaf = null;
@@ -149,17 +171,53 @@ export class StageRenderer {
     this.charRenderToken = { left: 0, right: 0 };
     this.bgRenderToken = 0;
 
+    // 缓存舞台尺寸，避免 pointermove / rAF 内高频触发布局测量
+    this.frameW = 1280;
+    this.frameH = 720;
+    this.frameRect = null;
+    this._measureFrame = () => {
+      if (!this.frame) return;
+      const r = this.frame.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        this.frameRect = r;
+        this.frameW = r.width;
+        this.frameH = r.height;
+      }
+    };
+    this._onWinResize = () => this._measureFrame();
+    this._onVisibility = () => {
+      if (document.hidden && this.pRaf) {
+        cancelAnimationFrame(this.pRaf);
+        this.pRaf = null;
+      } else if (!document.hidden && this.activeStage) {
+        this._wakeParallax();
+      }
+    };
+    if (typeof ResizeObserver !== 'undefined' && this.frame) {
+      this._ro = new ResizeObserver(() => this._measureFrame());
+      this._ro.observe(this.frame);
+    }
+    window.addEventListener('resize', this._onWinResize);
+    document.addEventListener('visibilitychange', this._onVisibility);
+
     this._bindInteractions();
+  }
+
+  _wakeParallax() {
+    if (!this.activeStage || document.hidden || this.pRaf) return;
+    this.pRaf = requestAnimationFrame(() => this._tickParallax());
   }
 
   _bindInteractions() {
     this.root.addEventListener('pointermove', e => {
       if (!this.activeStage || !this.parallaxEnabled) return;
-      const r = this.frame.getBoundingClientRect();
+      const r = this.frameRect || this.frame.getBoundingClientRect();
       if (!r.width || !r.height) return;
+      this.frameRect = r;
       this.pTarget.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
       this.pTarget.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
-    });
+      this._wakeParallax();
+    }, { passive: true });
 
     this.frame.addEventListener('click', e => {
       if (!this.activeStage) return;
@@ -192,14 +250,17 @@ export class StageRenderer {
 
   start() {
     this.activeStage = true;
+    this._measureFrame();
     this.fxOverlay.start();
-    if (!this.pRaf) this.pRaf = requestAnimationFrame(() => this._tickParallax());
+    this._applyParallaxTransforms();
+    this._wakeParallax();
   }
 
   stop() {
     this.activeStage = false;
     this.stopAuto();
     this.stopSkip();
+    audio.voice.ensureStopped();
     this.fxOverlay.stop();
     if (this.pRaf) {
       cancelAnimationFrame(this.pRaf);
@@ -207,31 +268,50 @@ export class StageRenderer {
     }
   }
 
+  _applyParallaxTransforms() {
+    const w = this.frameW || 1280;
+    const h = this.frameH || 720;
+    const x = this.parallaxEnabled ? this.pCurr.x : 0;
+    const y = this.parallaxEnabled ? this.pCurr.y : 0;
+    // 严格按画幅比例钳制偏移，数学保证所有出血层/立绘绝不穿帮露边
+    const bx = (-x * w * 0.011).toFixed(2);
+    const by = (-y * h * 0.008).toFixed(2);
+    const cx = (-x * w * 0.009).toFixed(2);
+    const cy = Math.max(-h * 0.003, -y * h * 0.007).toFixed(2);
+    const fx = (-x * w * 0.019).toFixed(2);
+    const fy = (-y * h * 0.013).toFixed(2);
+    const gx = (-x * w * 0.006).toFixed(2);
+    const gy = (-y * h * 0.004).toFixed(2);
+    if (this.bgLayer) this.bgLayer.style.transform = `translate3d(${bx}px,${by}px,0)`;
+    if (this.charsLayer) this.charsLayer.style.transform = `translate3d(${cx}px,${cy}px,0)`;
+    if (this.fgLayer) this.fgLayer.style.transform = `translate3d(${fx}px,${fy}px,0)`;
+    if (this.cgLayer) this.cgLayer.style.transform = `translate3d(${gx}px,${gy}px,0)`;
+    this.fxOverlay.setPointer(x, y);
+  }
+
   _tickParallax() {
     this.pRaf = null;
-    if (!this.activeStage) return;
-    if (this.parallaxEnabled) {
-      this.pCurr.x += (this.pTarget.x - this.pCurr.x) * 0.08;
-      this.pCurr.y += (this.pTarget.y - this.pCurr.y) * 0.08;
-    } else {
-      this.pCurr.x = 0;
-      this.pCurr.y = 0;
+    if (!this.activeStage || document.hidden) return;
+    const tx = this.parallaxEnabled ? this.pTarget.x : 0;
+    const ty = this.parallaxEnabled ? this.pTarget.y : 0;
+    const dx = tx - this.pCurr.x;
+    const dy = ty - this.pCurr.y;
+    if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) {
+      this.pCurr.x = tx;
+      this.pCurr.y = ty;
+      this._applyParallaxTransforms();
+      return; // 收敛后休眠 rAF，直到下一次指针移动
     }
-    const bx = (-this.pCurr.x * 10).toFixed(2);
-    const by = (-this.pCurr.y * 6).toFixed(2);
-    const cx = (-this.pCurr.x * 20).toFixed(2);
-    const cy = (-this.pCurr.y * 8).toFixed(2);
-    const fx = (-this.pCurr.x * 32).toFixed(2);
-    const fy = (-this.pCurr.y * 12).toFixed(2);
-    if (this.bgLayer) this.bgLayer.style.transform = `translate3d(${bx}px,${by}px,0) scale(1.045)`;
-    if (this.charsLayer) this.charsLayer.style.transform = `translate3d(${cx}px,${cy}px,0)`;
-    if (this.fgLayer) this.fgLayer.style.transform = `translate3d(${fx}px,${fy}px,0) scale(1.05)`;
-    this.fxOverlay.setPointer(this.pCurr.x, this.pCurr.y);
+    this.pCurr.x += dx * 0.12;
+    this.pCurr.y += dy * 0.12;
+    this._applyParallaxTransforms();
     this.pRaf = requestAnimationFrame(() => this._tickParallax());
   }
 
   setParallax(on) {
     this.parallaxEnabled = !!on;
+    this._applyParallaxTransforms();
+    if (this.parallaxEnabled) this._wakeParallax();
   }
 
   setPerspectiveGuide(on) {
@@ -241,7 +321,13 @@ export class StageRenderer {
   setShowDebugProps(on) {
     this.showDebugProps = !!on;
     this.frame.classList.toggle('hide-debug-props', !this.showDebugProps);
-    if (this.lastSceneMeta) this._renderSceneWhitebox();
+    if (this.lastSceneMeta) {
+      if (!this.lastSceneMeta.hasExactBg && this.lastSceneMeta.scene.fallbackImg) {
+        this.applyScene(this.lastSceneMeta.scene, { trans: 'none' });
+      } else {
+        this._renderSceneWhitebox();
+      }
+    }
   }
 
   setTextSpeed(ms) {
@@ -365,6 +451,7 @@ export class StageRenderer {
       ['STAGE', stageStr],
       ['FX', fxNames],
       ['BGM', this.runner.currentBgm || 'none'],
+      ['AMB', this.runner.currentAmb || 'none'],
       ['FG_CUTOUT', fgStatus, scene.fg && !fgUrl ? 'is-miss' : '']
     ];
 
@@ -418,15 +505,25 @@ export class StageRenderer {
     if (trans && trans !== 'none') this.playTransition(trans);
     this.updateHud(scene.world, time || this.runner.timeStamp, place || scene.title);
 
+    const ambTrack = (scene.amb && scene.amb !== 'none') ? scene.amb : null;
+    const ambVol = scene.ambVol != null ? scene.ambVol : 0.35;
+    audio.ambience(ambTrack, { volume: ambVol, fade: 1100 });
+
     if (this.bgBackdrop) {
       this.bgBackdrop.className = `vn-bg-backdrop pal-${scene.palette || 'warm'} sc-${scene.id}`;
     }
 
-    // 仅探测真实目标 VN 背景图（不拿旧图悄悄遮盖白模）
+    // 仅探测真实目标 VN 背景图（通过 assetLoader 异步解码 + LRU 缓存）
     const baseBg = scene.bg || `img/vn/scenes/${scene.id}.png`;
     const altBg = baseBg.endsWith('.png') ? baseBg.replace(/\.png$/, '.webp') : '';
-    const resolved = await resolveFirstImage([baseBg, altBg]);
+    const exactBg = await assetLoader.resolveFirst([baseBg, altBg]);
     if (token !== this.bgRenderToken) return;
+
+    let resolved = exactBg;
+    if (!resolved && !this.showDebugProps && scene.fallbackImg) {
+      resolved = await assetLoader.resolveFirst([scene.fallbackImg]);
+      if (token !== this.bgRenderToken) return;
+    }
 
     const nextBuf = this.activeBgBuf === 0 ? 1 : 0;
     const showEl = nextBuf === 0 ? this.bgA : this.bgB;
@@ -446,24 +543,79 @@ export class StageRenderer {
     // 探测前景抠图
     let fgUrl = null;
     if (scene.fg) {
-      fgUrl = await resolveFirstImage([scene.fg, scene.fg.replace(/\.png$/, '.webp')]);
+      fgUrl = await assetLoader.resolveFirst([scene.fg, scene.fg.replace(/\.png$/, '.webp')]);
       if (token !== this.bgRenderToken) return;
     }
 
-    this.lastSceneMeta = { scene, trans, bgUrl: resolved, fgUrl };
+    this.lastSceneMeta = { scene, trans, bgUrl: resolved, hasExactBg: !!exactBg, fgUrl };
     this._renderSceneWhitebox();
     this._renderFgWhitebox(scene, fgUrl);
   }
 
   updateHud(world, time, place) {
     if (!this.hudEl) return;
-    const worldTag = world === 'B' ? 'WORLD B · 镜之侧' : (world === 'SEAM' ? '03:17 · 界线裂缝' : 'WORLD A · 原初');
-    const stageLbl = this.runner.stageLabel ? `<span class="vn-hud-stage">${escapeHtml(this.runner.stageLabel)}</span>` : '';
+    const w = world || 'A';
+    const shortTime = time ? String(time).replace(/^\d{4}\//, '') : '';
+    const placeParts = String(place || '').split(/\s*[·・]\s*/).filter(Boolean);
+    const mainPlace = placeParts[0] || '';
+    const subPlace = placeParts.slice(1).join(' ');
+    const cleanStage = String(this.runner.stageLabel || '').replace(/\s*[·・]\s*/g, ' ').trim();
+    this.hudEl.dataset.world = w;
     this.hudEl.innerHTML = `
-      <span class="vn-world-pill" data-world="${escapeHtml(world || 'A')}">${worldTag}</span>
-      ${time ? `<span class="vn-hud-time">${escapeHtml(time)}</span>` : ''}
-      ${place ? `<span class="vn-hud-place">${escapeHtml(place)}</span>` : ''}
-      ${stageLbl}`;
+      <div class="vn-plaque-body">
+        <div class="vn-plaque-place">
+          <span class="vn-plaque-main">${escapeHtml(mainPlace)}</span>
+          ${subPlace ? `<span class="vn-plaque-sub">${escapeHtml(subPlace)}</span>` : ''}
+        </div>
+        ${(cleanStage || shortTime) ? `
+          <div class="vn-plaque-meta">
+            ${cleanStage ? `<span class="vn-plaque-stage">${escapeHtml(cleanStage)}</span>` : ''}
+            ${shortTime ? `<span class="vn-plaque-time">${escapeHtml(shortTime)}</span>` : ''}
+          </div>` : ''}
+      </div>`;
+  }
+
+  async showCg(cg) {
+    if (!this.cgLayer || !this.cgImg || !this.cgWb || !cg) return;
+    const token = ++this.cgRenderToken;
+    if (cg.trans && cg.trans !== 'none') this.playTransition(cg.trans);
+    const found = await assetLoader.resolveFirst([cg.img, cg.img.replace(/\.png$/, '.webp')]);
+    if (token !== this.cgRenderToken) return;
+
+    this.cgLayer.classList.remove('hidden');
+    if (found) {
+      this.cgImg.src = found;
+      this.cgImg.classList.remove('hidden');
+      this.cgWb.classList.add('hidden');
+    } else {
+      this.cgImg.classList.add('hidden');
+      this.cgWb.classList.remove('hidden');
+      this.cgWb.innerHTML = `
+        <div class="vn-cg-wb-card">
+          <div class="vn-wb-head">EVENT CG · 1920×1080</div>
+          <div class="vn-cg-wb-title">${escapeHtml(cg.title || cg.id)}</div>
+          <div class="vn-cg-wb-sub">${escapeHtml(cg.caption || cg.img)}</div>
+        </div>`;
+    }
+    this.frame.classList.add('has-cg');
+    requestAnimationFrame(() => this.cgLayer.classList.add('is-shown'));
+  }
+
+  hideCg(trans = 'none') {
+    if (!this.cgLayer) return;
+    ++this.cgRenderToken;
+    if (trans && trans !== 'none' && this.cgLayer.classList.contains('is-shown')) {
+      this.playTransition(trans);
+    }
+    this.cgLayer.classList.remove('is-shown');
+    this.frame.classList.remove('has-cg');
+    setTimeout(() => {
+      if (!this.cgLayer.classList.contains('is-shown')) {
+        this.cgLayer.classList.add('hidden');
+        this.cgImg?.classList.add('hidden');
+        this.cgWb?.classList.add('hidden');
+      }
+    }, 320);
   }
 
   async renderChar(slot, charState) {
@@ -472,44 +624,83 @@ export class StageRenderer {
     const token = ++this.charRenderToken[slot];
 
     if (!charState) {
-      el.classList.remove('is-present', 'is-speaking', 'is-dimmed');
+      el.classList.remove('is-present', 'is-speaking', 'is-dimmed', 'is-flipped', 'is-npc');
       el.dataset.char = '';
+      el.dataset.flip = '0';
       setTimeout(() => {
         if (this.charRenderToken[slot] === token) el.innerHTML = '';
       }, 280);
       return;
     }
 
+    const isFlipped = Boolean(charState.flip);
+    const isNpc = charState.id.startsWith('npc_');
     el.dataset.char = charState.id;
     el.dataset.world = charState.world || 'A';
+    el.dataset.flip = isFlipped ? '1' : '0';
+    el.classList.toggle('is-flipped', isFlipped);
+    el.classList.toggle('is-npc', isNpc);
     el.style.setProperty('--char-alpha', String(charState.alpha != null ? charState.alpha : 1));
-    const isErasing = charState.id === 'maribel_b' || (charState.alpha != null && charState.alpha < 0.85);
+    const isErasing = charState.id === 'maribel_b' || (!isNpc && charState.alpha != null && charState.alpha < 0.85);
     el.classList.toggle('is-erasing', isErasing);
 
     const BASE_SPRITE_FALLBACK = {
       renko_a: 'idle_neutral.png',
       maribel_a: 'idle_neutral.png',
       renko_b: 'idle_cold.png',
-      maribel_b: 'sketch_hollow.png'
+      maribel_b: 'sketch_hollow.png',
+      npc_colleague: 'npc_colleague.png',
+      npc_teacher: 'npc_teacher.png',
+      npc_caretaker: 'npc_caretaker.png',
+      npc_monk: 'npc_monk.png'
+    };
+    const VARIANT_SPRITE_FALLBACK = {
+      'renko_a/pc_focus': 'notebook_resolve.png',
+      'renko_a/frame_grip': 'talk_serious.png',
+      'renko_a/breakdown_cry': 'reach_cry.png',
+      'maribel_a/cardigan_chill': 'talk_worry.png',
+      'maribel_a/nohat_worry': 'nohat_soft.png',
+      'maribel_a/nohat_smile': 'nohat_soft.png',
+      'renko_b/pen_sign': 'notebook_cold.png',
+      'renko_b/sketchbook_offer': 'turn_soft.png',
+      'maribel_b/kneel_fading': 'coat_sad.png',
+      'maribel_b/street_smile': 'sketch_soft.png'
     };
     const pngUrl = `${charState.dir}/${charState.pose}_${charState.expr}.png`;
     const webpUrl = `${charState.dir}/${charState.pose}_${charState.expr}.webp`;
+    const variantKey = `${charState.id}/${charState.pose}_${charState.expr}`;
+    const variantFallbackUrl = VARIANT_SPRITE_FALLBACK[variantKey]
+      ? `${charState.dir}/${VARIANT_SPRITE_FALLBACK[variantKey]}`
+      : '';
     const fallbackName = BASE_SPRITE_FALLBACK[charState.id] || 'idle_neutral.png';
     const neutralUrl = `${charState.dir}/${fallbackName}`;
-    const found = await resolveFirstImage([pngUrl, webpUrl, neutralUrl]);
+    const found = await assetLoader.resolveFirst([pngUrl, webpUrl, variantFallbackUrl, neutralUrl]);
     if (token !== this.charRenderToken[slot]) return;
 
     const exprTxt = EXPR_LABELS[charState.expr] || charState.expr;
     const poseTxt = POSE_LABELS[charState.pose] || charState.pose;
-    const facingTxt = slot === 'left' ? 'LEFT SLOT · FACING → +20°' : 'RIGHT SLOT · ← -20° FACING';
+    const facingTxt = slot === 'left'
+      ? (isFlipped ? 'LEFT SLOT · ← FLIPPED' : 'LEFT SLOT · FACING → +20°')
+      : (isFlipped ? 'RIGHT SLOT · FLIPPED →' : 'RIGHT SLOT · ← -20° FACING');
     const focusTxt = !this.activeFocusCharId
       ? 'IDLE'
       : (this.activeFocusCharId === charState.id ? 'SPEAKING' : 'DIMMED');
 
     if (found) {
-      el.innerHTML = `
-        <img class="vn-char-img" src="${found}" alt="${escapeHtml(charState.name)}">
-        <div class="vn-char-loaded-tag">${escapeHtml(charState.id)} · ${escapeHtml(charState.pose)}_${escapeHtml(charState.expr)}</div>`;
+      const tagText = `${charState.id} · ${charState.pose}_${charState.expr}${isFlipped ? ' · FLIP' : ''}`;
+      const existingImg = el.querySelector('.vn-char-flip-wrap .vn-char-img');
+      if (existingImg) {
+        if (existingImg.getAttribute('src') !== found) existingImg.src = found;
+        existingImg.alt = charState.name || '';
+        const tag = el.querySelector('.vn-char-loaded-tag');
+        if (tag) tag.textContent = tagText;
+      } else {
+        el.innerHTML = `
+          <div class="vn-char-flip-wrap">
+            <img class="vn-char-img" src="${found}" alt="${escapeHtml(charState.name)}">
+          </div>
+          <div class="vn-char-loaded-tag">${escapeHtml(tagText)}</div>`;
+      }
     } else {
       const rows = [
         ['TYPE', 'CHAR_SPRITE · WHITEBOX', 'is-tag'],
@@ -520,6 +711,8 @@ export class StageRenderer {
         ['POSE', `${charState.pose} (${poseTxt})`],
         ['EXPR', `${charState.expr} (${exprTxt})`],
         ['MOTION', charState.motion || 'none'],
+        ['FLIP', isFlipped ? '1 (MIRRORED)' : '0 (NATIVE)'],
+        ['MOOD', `${charState.mood || 'calm'} (${EMOTION_LABELS[charState.mood] || '平静'}) · ${charState.voiceBlip ? 'FC_VOICE ON' : 'SILENT'}`],
         ['ALPHA', Number(charState.alpha != null ? charState.alpha : 1).toFixed(2)],
         ['FOCUS', focusTxt, focusTxt === 'SPEAKING' ? 'is-focus' : '']
       ];
@@ -593,14 +786,20 @@ export class StageRenderer {
 
   async showProp(prop) {
     if (!this.propStage || !prop) return;
-    const found = await resolveFirstImage([prop.img, prop.img.replace(/\.png$/, '.webp')]);
+    const found = await assetLoader.resolveFirst([prop.img, prop.img.replace(/\.png$/, '.webp')]);
     this.propStage.dataset.pos = prop.pos || 'center';
     if (found) {
       this.propStage.innerHTML = `
         <div class="vn-prop-card">
-          <img class="vn-prop-img" src="${found}" alt="${escapeHtml(prop.title)}">
-          ${prop.title ? `<div class="vn-prop-title">${escapeHtml(prop.title)}</div>` : ''}
-          ${prop.caption ? `<div class="vn-prop-caption">${escapeHtml(prop.caption)}</div>` : ''}
+          <div class="vn-prop-visual">
+            <img class="vn-prop-img" src="${found}" alt="${escapeHtml(prop.title)}">
+          </div>
+          <div class="vn-prop-info">
+            <div class="vn-prop-eyebrow">现场物证</div>
+            ${prop.title ? `<div class="vn-prop-title">${escapeHtml(prop.title)}</div>` : ''}
+            <div class="vn-prop-rule" aria-hidden="true"></div>
+            ${prop.caption ? `<div class="vn-prop-caption">${escapeHtml(prop.caption)}</div>` : ''}
+          </div>
         </div>`;
     } else {
       const rows = [
@@ -631,22 +830,42 @@ export class StageRenderer {
     setTimeout(() => this.propStage.classList.add('hidden'), 240);
   }
 
+  _completeTyping() {
+    clearTimeout(this.typingTimer);
+    this.isTyping = false;
+    this.nextMarkEl.classList.add('is-ready');
+    // 字幕收尾的显式边界检查：无论语音是否已自然结束，此处必须保证已停止。
+    audio.voice.ensureStopped();
+    if (this.autoMode) this._scheduleAuto();
+  }
+
   renderText(textData, { instant = false } = {}) {
     clearFlipChoices(this.choicesEl);
     this.clearHotspots();
+    audio.voice.ensureStopped();
     if (!textData) return;
 
     this.textboxEl.classList.remove('hidden');
+    assetLoader.preloadAhead(this.runner, 14);
     const isNarr = !textData.spkName || textData.spkName === '旁白';
     this.textboxEl.classList.toggle('is-narration', isNarr);
 
     if (isNarr) {
       this.speakerEl.classList.add('hidden');
       this.speakerEl.textContent = '';
+      this._lastSpeakerKey = '';
     } else {
+      const side = textData.slot || 'left';
+      const key = `${textData.spkName}|${side}`;
       this.speakerEl.classList.remove('hidden');
+      this.speakerEl.dataset.side = side;
       this.speakerEl.textContent = textData.spkName;
       if (textData.accent) this.speakerEl.style.setProperty('--spk-accent', textData.accent);
+      if (key !== this._lastSpeakerKey) {
+        this._lastSpeakerKey = key;
+        this.speakerEl.classList.add('is-swapping');
+        requestAnimationFrame(() => this.speakerEl.classList.remove('is-swapping'));
+      }
     }
 
     this.updateSpeakerFocus(isNarr ? null : textData.charId);
@@ -664,14 +883,21 @@ export class StageRenderer {
       return;
     }
 
+    if (!isNarr && textData.voiceBlip) {
+      const profile = getEmotionProfile(textData.emotion);
+      const estTypingMs = Math.max(120, this.typingFull.length * this.textSpeedMs);
+      audio.voice.start(textData.emotion, {
+        charId: textData.charId,
+        maxDurationMs: Math.min(profile.maxDurationMs, estTypingMs)
+      });
+    }
+
     this.isTyping = true;
     this.textEl.textContent = '';
     const step = () => {
       if (!this.isTyping) return;
       if (this.typingIdx >= this.typingFull.length) {
-        this.isTyping = false;
-        this.nextMarkEl.classList.add('is-ready');
-        if (this.autoMode) this._scheduleAuto();
+        this._completeTyping();
         return;
       }
       const ch = this.typingFull[this.typingIdx++];
@@ -686,17 +912,15 @@ export class StageRenderer {
   }
 
   finishTyping() {
-    clearTimeout(this.typingTimer);
     this.textEl.textContent = this.typingFull;
     this.typingIdx = this.typingFull.length;
-    this.isTyping = false;
-    this.nextMarkEl.classList.add('is-ready');
-    if (this.autoMode) this._scheduleAuto();
+    this._completeTyping();
   }
 
   renderChoices(choiceData, onSelect) {
     this.stopAuto();
     this.stopSkip();
+    audio.voice.ensureStopped();
     this.clearHotspots();
     renderFlipChoices(this.choicesEl, choiceData, {
       world: this.runner.worldMode,
@@ -707,38 +931,89 @@ export class StageRenderer {
   renderExplore(hotspots, cfg, onClickHotspot, onExit) {
     this.stopAuto();
     this.stopSkip();
+    audio.voice.ensureStopped();
     clearFlipChoices(this.choicesEl);
     this.textboxEl.classList.add('hidden');
     this.hotspotsLayer.innerHTML = '';
     this.hotspotsLayer.classList.remove('hidden');
 
+    const pinMap = new Map();
+    const trayMap = new Map();
+    const linkHover = (id, on) => {
+      pinMap.get(id)?.classList.toggle('is-linked-hover', on);
+      trayMap.get(id)?.classList.toggle('is-linked-hover', on);
+    };
+
     hotspots.forEach((hs, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
+      btn.dataset.hsId = hs.id;
       btn.className = 'vn-hotspot' + (hs.visited ? ' is-visited' : '');
       btn.style.left = `${hs.x}%`;
       btn.style.top = `${hs.y}%`;
-      btn.style.width = `${Math.max(8, hs.w)}%`;
-      btn.style.height = `${Math.max(8, hs.h)}%`;
+      btn.style.width = `${Math.max(10, hs.w)}%`;
+      btn.style.height = `${Math.max(12, hs.h)}%`;
       btn.innerHTML = `
-        <span class="vn-hs-diamond"></span>
-        <span class="vn-hs-label">${escapeHtml(hs.label)}</span>`;
-      btn.addEventListener('pointerenter', () => audio.play('select'));
+        <span class="vn-hs-reticle" aria-hidden="true">
+          <span class="vn-hs-ring"></span>
+          <span class="vn-hs-core"></span>
+        </span>
+        <span class="vn-hs-tag">
+          <span class="vn-hs-name">${escapeHtml(hs.label)}</span>
+          <span class="vn-hs-state">${hs.visited ? '已查' : '检视'}</span>
+        </span>`;
+      btn.addEventListener('pointerenter', () => {
+        audio.play('select');
+        linkHover(hs.id, true);
+      });
+      btn.addEventListener('pointerleave', () => linkHover(hs.id, false));
       btn.addEventListener('click', e => {
         e.stopPropagation();
         audio.play('click');
         onClickHotspot(hs.id);
       });
       this.hotspotsLayer.appendChild(btn);
+      pinMap.set(hs.id, btn);
       setTimeout(() => btn.classList.add('is-shown'), 60 + idx * 80);
     });
 
     if (this.exploreBar) {
+      const visitedHere = hotspots.filter(h => h.visited).length;
       const canExit = cfg.exitLabel && (Object.keys(this.runner.visitedHotspots).length >= (cfg.minVisited || 0));
+      const cleanExit = String(cfg.exitText || '离开此处 继续').replace(/\s*[·・]\s*/g, ' ').trim();
+      const cardsHtml = hotspots.map((hs, idx) => `
+        <button type="button" class="vn-explore-item${hs.visited ? ' is-visited' : ''}" data-tray-hs="${escapeHtml(hs.id)}">
+          <span class="vn-ei-num">${String(idx + 1).padStart(2, '0')}</span>
+          <span class="vn-ei-name">${escapeHtml(hs.label)}</span>
+          <span class="vn-ei-badge">${hs.visited ? '已查' : '检视'}</span>
+        </button>`).join('');
       this.exploreBar.innerHTML = `
-        <div class="vn-explore-hint">${escapeHtml(cfg.hint || '移动鼠标并点击画面中的光点进行查看')}</div>
-        ${cfg.exitLabel ? `<button type="button" class="vn-explore-exit" ${canExit ? '' : 'disabled'}>${escapeHtml(cfg.exitText || '离开此处 · 继续')}</button>` : ''}`;
+        <div class="vn-explore-head">
+          <div class="vn-explore-title-wrap">
+            <span class="vn-explore-title">现场检视</span>
+            <span class="vn-explore-prog">已查 ${visitedHere} / ${hotspots.length}</span>
+            <span class="vn-explore-hint">${escapeHtml(cfg.hint || '点击画面标记或下方卡片进行检视')}</span>
+          </div>
+          ${cfg.exitLabel ? `<button type="button" class="vn-explore-exit" ${canExit ? '' : 'disabled'}>${escapeHtml(cleanExit)}</button>` : ''}
+        </div>
+        <div class="vn-explore-cards">${cardsHtml}</div>`;
       this.exploreBar.classList.remove('hidden');
+
+      this.exploreBar.querySelectorAll('[data-tray-hs]').forEach(card => {
+        const hsId = card.dataset.trayHs;
+        trayMap.set(hsId, card);
+        card.addEventListener('pointerenter', () => {
+          audio.play('select');
+          linkHover(hsId, true);
+        });
+        card.addEventListener('pointerleave', () => linkHover(hsId, false));
+        card.addEventListener('click', e => {
+          e.stopPropagation();
+          audio.play('click');
+          onClickHotspot(hsId);
+        });
+      });
+
       const exitBtn = this.exploreBar.querySelector('.vn-explore-exit');
       if (exitBtn) {
         revealFlipButton(exitBtn, 140);
@@ -768,6 +1043,7 @@ export class StageRenderer {
     if (sc) {
       await this.applyScene(sc, { trans: 'none', time: r.timeStamp, place: r.placeLabel });
     }
+    audio.ambience(r.currentAmb || null, { volume: r.currentAmbVol != null ? r.currentAmbVol : 0.35, fade: 900 });
     if (r.activePreset && (!r.activeFx || !r.activeFx.length)) {
       this.fxOverlay.applyPreset(r.activePreset, { clearExisting: true, fadeInMs: 0 });
     } else {
@@ -778,6 +1054,8 @@ export class StageRenderer {
     await this.renderChar('right', r.slots.right);
     if (r.activeProp) await this.showProp(r.activeProp);
     else this.hideProp();
+    if (r.activeCg) await this.showCg(r.activeCg);
+    else this.hideCg('none');
 
     if (r.state === 'WAIT_TEXT' && r.currentText) {
       this.renderText(r.currentText, { instant: true });
@@ -789,10 +1067,34 @@ export class StageRenderer {
     }
   }
 
+  showPropDelta({ prop, label, delta, value }) {
+    if (!this.kizunaToastEl || !delta) return;
+    clearTimeout(this._kizunaTimer);
+    const seal = PROP_SEALS[prop] || '录';
+    const isPos = delta > 0;
+    const sign = isPos ? `+${delta}` : String(delta);
+    this.kizunaToastEl.innerHTML = `
+      <span class="vn-kizuna-seal">${seal}</span>
+      <span class="vn-kizuna-label">${escapeHtml(label || prop)}</span>
+      <span class="vn-kizuna-delta ${isPos ? 'is-pos' : 'is-neg'}">${sign}</span>`;
+    this.kizunaToastEl.classList.remove('hidden');
+    requestAnimationFrame(() => this.kizunaToastEl.classList.add('is-shown'));
+    this._kizunaTimer = setTimeout(() => {
+      this.kizunaToastEl.classList.remove('is-shown');
+      setTimeout(() => {
+        if (!this.kizunaToastEl.classList.contains('is-shown')) {
+          this.kizunaToastEl.classList.add('hidden');
+        }
+      }, 280);
+    }, 1850);
+  }
+
   applyEvents(events) {
     for (const ev of events || []) {
       if (ev.type === 'scene') {
         this.applyScene(ev.scene, { trans: ev.trans, time: ev.time, place: ev.place });
+      } else if (ev.type === 'prop_delta') {
+        this.showPropDelta(ev);
       } else if (ev.type === 'world') {
         this.frame.dataset.world = ev.world;
         this.updateHud(ev.world, this.runner.timeStamp, this.runner.placeLabel);
@@ -808,6 +1110,10 @@ export class StageRenderer {
         this.showProp(ev.prop);
       } else if (ev.type === 'hide_prop') {
         this.hideProp();
+      } else if (ev.type === 'cg') {
+        this.showCg(ev.cg);
+      } else if (ev.type === 'cg_hide') {
+        this.hideCg(ev.trans);
       } else if (ev.type === 'fx') {
         this.fxOverlay.setState(ev.modes);
         this._renderSceneWhitebox();
@@ -828,6 +1134,9 @@ export class StageRenderer {
       } else if (ev.type === 'bgm') {
         if (!ev.track) audio.music(null, { fade: 900 });
         else audio.music(ev.track, { volume: ev.vol, fade: 1200, loop: true });
+        this._renderSceneWhitebox();
+      } else if (ev.type === 'amb') {
+        audio.ambience(ev.track || null, { volume: ev.vol, fade: ev.fade != null ? ev.fade : 1000 });
         this._renderSceneWhitebox();
       } else if (ev.type === 'sfx') {
         audio.play(ev.name);

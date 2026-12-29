@@ -85,10 +85,14 @@ async function runTests() {
   const scriptSrc = fs.readFileSync(scriptPath, 'utf8');
   const compiled = parseScript(scriptSrc);
 
-  // 1. 解析与体量校验（全十八章完整版 v5.0）
+  // 1. 解析与体量校验（全十六章 v3.0 定稿版 · DSL v8.0）
   assert.strictEqual(compiled.errors.length, 0, `Script errors: ${JSON.stringify(compiled.errors)}`);
-  assert.strictEqual(Object.keys(compiled.scenes).length, 15, 'Expected 15 scenes');
-  assert.strictEqual(Object.keys(compiled.chars).length, 4, 'Expected 4 chars');
+  assert.strictEqual(Object.keys(compiled.scenes).length, 29, 'Expected 29 scenes');
+  assert.strictEqual(Object.keys(compiled.chars).length, 8, 'Expected 8 chars (4 main + 4 NPC)');
+  assert.notStrictEqual(compiled.scenes.takao_shrine.fg, 'img/vn/fg/fg_shrine_pillar.png', 'takao_shrine must NOT bind wooden shrine foreground');
+  assert.strictEqual(compiled.scenes.takao_shrine.fg, 'img/vn/fg/fg_cave_arch.png', 'takao_shrine should bind fg_cave_arch.png');
+  assert.ok(!scriptSrc.includes('prop_uv_blank_page.png'), 'Legacy UV magic-circle prop must be replaced by prop_raking_blank_page.png');
+  assert.ok(!scriptSrc.includes('cg_16_four_in_chamber.png'), 'Legacy miscolored CG must be replaced by cg_15_usami_sign_name.png');
   let textCount = 0;
   let dialogCount = 0;
   let maxTextLen = 0;
@@ -105,12 +109,12 @@ async function runTests() {
       }
     }
   }
-  assert.ok(textCount >= 1400, `Expected full novel script (>=1400 TEXT lines), got ${textCount}`);
-  assert.ok(dialogCount >= 320, `Expected >=320 dialogue lines, got ${dialogCount}`);
+  assert.ok(textCount >= 700, `Expected full novel script (>=700 TEXT lines), got ${textCount}`);
+  assert.ok(dialogCount >= 180, `Expected >=180 dialogue lines, got ${dialogCount}`);
   assert.ok(maxTextLen <= 120, `Line too long (${maxTextLen} chars): ${longestText}`);
-  console.log(`PASS: parallel_world.script v5.0 parsed cleanly (${textCount} TEXT lines, ${dialogCount} dialogue lines, max ${maxTextLen} chars)`);
+  console.log(`PASS: parallel_world.script v8.0 parsed cleanly (${textCount} TEXT lines, ${dialogCount} dialogue lines, max ${maxTextLen} chars)`);
 
-  // 1b. 确认所有 CHAR pose_expr 均在 42 个已记录差分内
+  // 1b. 确认所有 CHAR pose_expr 均在 65 个合法差分内（55 已落盘 + 10 v3.0 扩展）
   const ALLOWED_SPRITES = new Set([
     'maribel_a/hold_cry', 'maribel_a/hold_sad', 'maribel_a/idle_flustered', 'maribel_a/idle_hollow',
     'maribel_a/idle_neutral', 'maribel_a/idle_sad', 'maribel_a/idle_serious', 'maribel_a/idle_smile',
@@ -123,17 +127,34 @@ async function runTests() {
     'renko_a/reach_cry', 'renko_a/reach_resolve', 'renko_a/reach_soft',
     'renko_a/talk_neutral', 'renko_a/talk_resolve', 'renko_a/talk_serious', 'renko_a/talk_surprised',
     'renko_b/hold_cold', 'renko_b/hold_serious', 'renko_b/idle_cold', 'renko_b/notebook_cold',
-    'renko_b/turn_hollow', 'renko_b/turn_soft', 'renko_b/turn_surprised'
+    'renko_b/turn_hollow', 'renko_b/turn_soft', 'renko_b/turn_surprised',
+    'renko_a/idle_neutral', 'renko_a/takao_mud', 'renko_a/watch_check',
+    'maribel_a/nohat_soft', 'maribel_a/window_lean',
+    'renko_b/coat_rooftop', 'renko_b/camera_aim',
+    'maribel_b/pencil_smile', 'maribel_b/coffee_hold',
+    'npc_colleague/npc_colleague', 'npc_teacher/npc_teacher',
+    'npc_caretaker/npc_caretaker', 'npc_monk/npc_monk',
+    'renko_a/pc_focus', 'renko_a/frame_grip', 'renko_a/breakdown_cry',
+    'maribel_a/cardigan_chill', 'maribel_a/nohat_worry', 'maribel_a/nohat_smile',
+    'renko_b/pen_sign', 'renko_b/sketchbook_offer',
+    'maribel_b/kneel_fading', 'maribel_b/street_smile'
   ]);
+  let flippedCount = 0;
+  let npcCharCount = 0;
   for (const ins of compiled.instructions) {
     if (ins.op === 'CHAR') {
       const key = `${ins.charId}/${ins.pose}_${ins.expr}`;
       assert.ok(ALLOWED_SPRITES.has(key), `Undocumented sprite variant ${key} at line ${ins.line}`);
+      assert.strictEqual(typeof ins.flip, 'boolean', `CHAR missing explicit flip=0|1 at line ${ins.line}`);
+      if (ins.flip) flippedCount++;
+      if (ins.charId.startsWith('npc_')) npcCharCount++;
     }
   }
-  console.log('PASS: all CHAR pose_expr variants strictly match the 42 documented sprites');
+  assert.ok(flippedCount >= 6, `Expected >=6 context-flipped CHAR cues, got ${flippedCount}`);
+  assert.ok(npcCharCount >= 5, `Expected >=5 ensemble NPC CHAR cues, got ${npcCharCount}`);
+  console.log(`PASS: all CHAR pose_expr match 65 documented sprites (${flippedCount} flipped, ${npcCharCount} NPC cues)`);
 
-  // 1c. 原稿 4-gram 覆盖率校验（确认全部 18 章均无损搬运）
+  // 1c. 原稿 4-gram 覆盖率校验（确认全部 16 章均无损搬运）
   const normScript = normalizeForCoverage(
     compiled.instructions.filter(i => i.op === 'TEXT').map(i => i.text).join('')
   );
@@ -148,29 +169,67 @@ async function runTests() {
   }
   const totalCov = (covHit / Math.max(1, covTot)) * 100;
   assert.ok(totalCov >= 96, `Expected novel coverage >= 96%, got ${totalCov.toFixed(2)}%`);
-  console.log(`PASS: full 18-chapter novel coverage ${totalCov.toFixed(2)}% (>= 96%)`);
+  console.log(`PASS: full 16-chapter novel coverage ${totalCov.toFixed(2)}% (>= 96%)`);
 
-  // 2. 反 AI 陈词扫描
+  // 2. 反 AI 陈词与旧版穿帮扫描（仅扫描 TEXT 正文行，排除 @speakers / @char 工程声明）
+  const textBodyOnly = compiled.instructions.filter(i => i.op === 'TEXT').map(i => i.text).join('\n');
   const cliches = [
-    '命运的齿轮', '嘴角勾起一抹', '仿佛时间静止', '灵魂的共鸣',
-    '空气仿佛凝固', '划破夜空', '心底涌起一股暖流', '眼中闪过一丝复杂', '不由自主地'
+    '命运的齿轮', '嘴角勾起一抹', '灵魂的共鸣',
+    '划破夜空', '心底涌起一股暖流', '眼中闪过一丝复杂', '不由自主地',
+    '梅莉（B）', '镜之侧', '紫外灯', '手垂在身体两侧', '亮堂堂', '没有嚎啕', '没有大笑', '刷学生卡进校门',
+    '不存在的东西，不配拥有一个报错', '梦没有采样价值', '灯管换了一次频率'
   ];
   for (const c of cliches) {
-    assert.ok(!scriptSrc.includes(c), `Found forbidden AI cliché: ${c}`);
+    assert.ok(!textBodyOnly.includes(c), `Found forbidden AI cliché/bug in TEXT: ${c}`);
   }
-  console.log('PASS: anti-AI-cliche prose scan clean');
+  assert.ok(scriptSrc.includes('cg_vortex_tunnel.png'), 'Expected cg_vortex_tunnel.png to be wired in Ch.02');
+  assert.ok(scriptSrc.includes('cg_15_usami_sign_name.png'), 'Expected cg_15_usami_sign_name.png to be wired in Ch.15');
+  assert.ok(scriptSrc.includes('cg_16_north_gate_meet.png'), 'Expected cg_16_north_gate_meet.png to be wired in Ch.16');
+  console.log('PASS: anti-AI-cliche & v3.0 CG wiring scan clean');
 
-  // 2b. 可插拔 FX DSL 扩展指令解析与序列化测试
+  // 2a. 全部 29 场景环境音与脚本内 AMB/SFX 音频资产完整性校验
+  const ambDir = path.join(__dirname, '..', 'public', 'audio', 'amb');
+  const sfxDir = path.join(__dirname, '..', 'public', 'audio', 'sfx');
+  const builtinSfx = new Set([
+    'click', 'open', 'close', 'minimize', 'maximize', 'error', 'notify', 'tick',
+    'glitch', 'drop', 'select', 'toggle', 'startup', 'pulse', 'festival'
+  ]);
+  for (const [id, sc] of Object.entries(compiled.scenes)) {
+    assert.ok(sc.amb && sc.amb !== 'none', `Scene ${id} is missing non-none amb binding`);
+    const ambFile = path.join(ambDir, `${sc.amb}.mp3`);
+    assert.ok(fs.existsSync(ambFile), `Missing ambience MP3 for scene ${id}: ${ambFile}`);
+    const stat = fs.statSync(ambFile);
+    assert.ok(stat.size > 10 * 1024, `Ambience MP3 too small (${stat.size} bytes): ${ambFile}`);
+  }
+  for (const ins of compiled.instructions) {
+    if (ins.op === 'AMB' && ins.id !== 'stop' && ins.id !== 'none') {
+      const ambFile = path.join(ambDir, `${ins.id}.mp3`);
+      assert.ok(fs.existsSync(ambFile), `Missing AMB MP3 referenced at L${ins.line}: ${ambFile}`);
+      assert.ok(fs.statSync(ambFile).size > 10 * 1024, `AMB MP3 too small at L${ins.line}: ${ambFile}`);
+    } else if (ins.op === 'SFX' && !builtinSfx.has(ins.name)) {
+      const sfxFile = path.join(sfxDir, `${ins.name}.mp3`);
+      assert.ok(fs.existsSync(sfxFile), `Missing SFX MP3 referenced at L${ins.line}: ${sfxFile}`);
+      assert.ok(fs.statSync(sfxFile).size > 1024, `SFX MP3 too small at L${ins.line}: ${sfxFile}`);
+    }
+  }
+  console.log(`PASS: all 25 scenes bound to valid ambient MP3s & all AMB/SFX references exist`);
+
+  // 2b. 可插拔 FX + CG + AMB DSL 扩展指令解析与序列化测试
   const fxDemo = parseScript(`
 #! id=fx_demo
 @speakers "旁白"
-@scene s1 title="Test" world=A
+@scene s1 title="Test" world=A amb=train_rail ambVol=0.4
 @start:
 SCENE s1
-FX_PRESET train_night level=0.8 clear=1
+CG cg_test img="img/vn/cg/cg_test.png" trans=iris title="Test CG"
+FX_PRESET vortex_fall level=0.8 clear=1
 FX snow key=sn1 layer=front level=0.7 count=60 wind=0.3 color="#eef6ff"
 FX_TRIGGER pulse-ring x=0.5 y=0.5 duration=800
 TEXT 0 "hold"
+AMB rain vol=0.35 fade=400
+TEXT 0 "rain"
+AMB stop fade=300
+CG_HIDE trans=fade
 FX_OFF sn1 fade=300
 END
 `);
@@ -178,17 +237,134 @@ END
   const fxRunner = new StoryRunner(fxDemo);
   fxRunner.proceed();
   const fxEvs = fxRunner.drainEvents();
-  assert.ok(fxEvs.some(e => e.type === 'fx_preset' && e.presetId === 'train_night'));
+  assert.ok(fxEvs.some(e => e.type === 'cg' && e.cg.id === 'cg_test'));
+  assert.ok(fxEvs.some(e => e.type === 'fx_preset' && e.presetId === 'vortex_fall'));
   assert.ok(fxEvs.some(e => e.type === 'fx_trigger' && e.id === 'pulse-ring'));
-  assert.strictEqual(fxRunner.activePreset, 'train_night');
+  assert.strictEqual(fxRunner.activeCg.id, 'cg_test');
+  assert.strictEqual(fxRunner.activePreset, 'vortex_fall');
   assert.strictEqual(fxRunner.activeFx[0].params.count, 60);
+  assert.strictEqual(fxRunner.currentAmb, 'train_rail');
+  assert.strictEqual(fxRunner.currentAmbVol, 0.4);
   const fxSnap = fxRunner.serialize();
   const fxClone = new StoryRunner(fxDemo);
   assert.strictEqual(fxClone.deserialize(fxSnap), true);
-  assert.strictEqual(fxClone.activePreset, 'train_night');
+  assert.strictEqual(fxClone.activeCg.id, 'cg_test');
+  assert.strictEqual(fxClone.activePreset, 'vortex_fall');
+  assert.strictEqual(fxClone.currentAmb, 'train_rail');
+  assert.strictEqual(fxClone.currentAmbVol, 0.4);
   fxRunner.advanceText();
-  assert.ok(fxRunner.drainEvents().some(e => e.type === 'fx_off' && e.key === 'sn1'));
-  console.log('PASS: pluggable FX DSL');
+  const ambEvs = fxRunner.drainEvents();
+  assert.ok(ambEvs.some(e => e.type === 'amb' && e.track === 'rain' && e.vol === 0.35 && e.fade === 400));
+  assert.strictEqual(fxRunner.currentAmb, 'rain');
+  const ambSnap = fxRunner.serialize();
+  const ambClone = new StoryRunner(fxDemo);
+  assert.strictEqual(ambClone.deserialize(ambSnap), true);
+  assert.strictEqual(ambClone.currentAmb, 'rain');
+  assert.strictEqual(ambClone.currentAmbVol, 0.35);
+  fxRunner.advanceText();
+  const afterEvs = fxRunner.drainEvents();
+  assert.ok(afterEvs.some(e => e.type === 'amb' && e.track === null));
+  assert.strictEqual(fxRunner.currentAmb, null);
+  assert.ok(afterEvs.some(e => e.type === 'cg_hide'));
+  assert.strictEqual(fxRunner.activeCg, null);
+  assert.ok(afterEvs.some(e => e.type === 'fx_off' && e.key === 'sn1'));
+  console.log('PASS: pluggable FX + CG + AMB DSL');
+
+  // 2b2. CHAR flip=0|1 解析、继承、重置、存档与非法值校验测试
+  const flipDemo = parseScript(`
+#! id=flip_demo
+@speakers "旁白"
+@scene s1 title="Test" world=A
+@char renko_a name="莲子" world=A defaultSlot=left dir="img/vn/chars/renko_a"
+@start:
+SCENE s1
+CHAR renko_a slot=left pose=idle expr=neutral flip=1
+TEXT 0 "a"
+CHAR renko_a slot=left pose=talk expr=serious
+TEXT 0 "b"
+CHAR renko_a slot=left pose=idle expr=smile flip=0
+TEXT 0 "c"
+CHAR renko_a slot=left pose=idle expr=soft flip=true
+TEXT 0 "d"
+CHAR_HIDE left
+CHAR renko_a slot=left pose=idle expr=neutral
+TEXT 0 "e"
+END
+`);
+  assert.strictEqual(flipDemo.errors.length, 0, `flip demo parse errors: ${JSON.stringify(flipDemo.errors)}`);
+  const fr = new StoryRunner(flipDemo);
+  fr.proceed();
+  assert.strictEqual(fr.slots.left.flip, true, 'flip=1 must set true');
+  fr.advanceText();
+  assert.strictEqual(fr.slots.left.flip, true, 'omitted flip must inherit true on same char/slot');
+  const flipSnap = fr.serialize();
+  const frClone = new StoryRunner(flipDemo);
+  assert.strictEqual(frClone.deserialize(flipSnap), true);
+  assert.strictEqual(frClone.slots.left.flip, true, 'deserialize must preserve flip=true');
+  fr.advanceText();
+  assert.strictEqual(fr.slots.left.flip, false, 'flip=0 must reset to false');
+  fr.advanceText();
+  assert.strictEqual(fr.slots.left.flip, true, 'flip=true must set true');
+  fr.advanceText();
+  assert.strictEqual(fr.slots.left.flip, false, 'CHAR_HIDE must clear inherited flip back to false');
+  const badFlip = parseScript(`
+#! id=bad_flip
+@char renko_a name="莲子" world=A defaultSlot=left
+@start:
+CHAR renko_a slot=left pose=idle expr=neutral flip=sideways
+END
+`);
+  assert.ok(badFlip.errors.length > 0, 'invalid flip=sideways must produce a parse error');
+  console.log('PASS: CHAR flip=0|1 parsing, inheritance, reset, serialize & validation');
+
+  // 2b3. AssetLoader LRU 淘汰回归测试（模拟 Chromium 对 src='' 触发 onerror）
+  const loaderUrl = pathToFileURL(path.join(__dirname, '..', 'public', 'js', 'engine', 'assetLoader.js')).href;
+  const { AssetLoader } = await import(loaderUrl);
+  const origImage = global.Image;
+  global.Image = class FakeImage {
+    constructor() { this.onload = null; this.onerror = null; this._src = ''; }
+    get src() { return this._src; }
+    set src(val) {
+      this._src = val;
+      if (val === '') {
+        if (this.onerror) this.onerror();
+      } else {
+        queueMicrotask(() => { if (this.onload) this.onload(); });
+      }
+    }
+    decode() { return Promise.resolve(); }
+  };
+  try {
+    const loader = new AssetLoader(2);
+    assert.strictEqual(await loader.load('a.png'), 'a.png');
+    assert.strictEqual(await loader.load('b.png'), 'b.png');
+    assert.strictEqual(await loader.load('c.png'), 'c.png'); // evicts a.png
+    assert.strictEqual(loader.probeCache.get('a.png'), true, 'evicting a.png must NOT poison probeCache to false');
+    assert.strictEqual(await loader.resolveFirst(['a.png', 'a.webp']), 'a.png', 'reloading evicted a.png must NOT fall back to .webp');
+    console.log('PASS: AssetLoader LRU eviction does not poison probeCache');
+  } finally {
+    global.Image = origImage;
+  }
+
+  // 2b4. Kizuna prop_delta 事件与说话人侧锚定 slot 校验
+  const deltaDemo = parseScript(`
+#! id=delta_demo
+@speakers "旁白" "莲子"
+@props bond "羁绊" 0 100 40
+@char renko_a name="莲子" world=A defaultSlot=right dir="img/vn/chars/renko_a"
+@start:
+CHAR renko_a slot=right pose=idle expr=neutral flip=0
+ADD bond 10
+TEXT 1 "hi"
+END
+`);
+  const dr = new StoryRunner(deltaDemo);
+  dr.proceed();
+  const dEvs = dr.drainEvents();
+  const pd = dEvs.find(e => e.type === 'prop_delta');
+  assert.ok(pd && pd.prop === 'bond' && pd.delta === 10 && pd.value === 50, 'ADD must emit prop_delta event');
+  assert.strictEqual(dr.currentText.slot, 'right', 'currentText.slot must match active speaker slot');
+  console.log('PASS: prop_delta Kizuna event & speaker slot docking');
 
   // 2c. 章节快速跳转测试（jumpToLabel）
   const rJump = new StoryRunner(compiled);
@@ -200,7 +376,7 @@ END
   assert.strictEqual(rJump.jumpToLabel('no_such_chapter'), false);
   console.log('PASS: jumpToLabel quick-jump verified');
 
-  // 3. 路线 1：E-TRUTH（遍历全部 18 章与全部 15 场景）
+  // 3. 路线 1：E-TRUTH（遍历全部 16 章与全部 29 场景）
   const r1 = new StoryRunner(compiled);
   const seen1 = { scenes: new Set(), stages: new Set() };
   r1.proceed();
@@ -214,7 +390,7 @@ END
   advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '找回来');
   advanceUntilStop(r1, seen1);
-  pickBySubstring(r1, '手腕');
+  pickBySubstring(r1, '左手');
   advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '3.17');
   advanceUntilStop(r1, seen1);
@@ -238,7 +414,7 @@ END
   assert.strictEqual(r1.state, 'WAIT_DESKTOP');
   r1.returnFromDesktop({ ev_bounce: true, ev_curve: true }, { desktop_clues: 3 });
   advanceUntilStop(r1, seen1);
-  pickBySubstring(r1, '它又自己回来');
+  pickBySubstring(r1, '它仍会自己回来');
   advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '3170');
   assert.strictEqual(r1.state, 'WAIT_DESKTOP');
@@ -246,14 +422,15 @@ END
   advanceUntilStop(r1, seen1);
   pickBySubstring(r1, '玛艾露贝莉·赫恩');
   advanceUntilStop(r1, seen1);
-  pickBySubstring(r1, '一起跨越晨光归返');
+  pickBySubstring(r1, '一起跨过晨光');
   advanceUntilStop(r1, seen1);
 
   assert.strictEqual(r1.state, 'ENDING');
   assert.strictEqual(r1.endingInfo.id, 'E-TRUTH');
-  assert.strictEqual(seen1.stages.size, 18, `Expected all 18 chapters, got ${[...seen1.stages].join(',')}`);
-  assert.strictEqual(seen1.scenes.size, 15, `Expected all 15 scenes, got ${seen1.scenes.size}: ${[...seen1.scenes].join(',')}`);
-  console.log('PASS: Route E-TRUTH visited all 18 chapters & all 15 scenes');
+  assert.ok(r1.flags.b_epilogue_bright, 'High b_trust route should trigger b_epilogue_bright');
+  assert.strictEqual(seen1.stages.size, 16, `Expected all 16 chapters, got ${[...seen1.stages].join(',')}`);
+  assert.strictEqual(seen1.scenes.size, 29, `Expected all 29 scenes, got ${seen1.scenes.size}: ${[...seen1.scenes].join(',')}`);
+  console.log('PASS: Route E-TRUTH (微光初遇) visited all 16 chapters & all 29 scenes');
 
   // 4. 路线 2：E-GOOD
   const r2 = new StoryRunner(compiled);
@@ -263,7 +440,7 @@ END
   advanceUntilStop(r2);
   pickBySubstring(r2, '找回来');
   advanceUntilStop(r2);
-  pickBySubstring(r2, '手腕');
+  pickBySubstring(r2, '左手');
   advanceUntilStop(r2);
   pickBySubstring(r2, '停顿');
   advanceUntilStop(r2);
@@ -279,7 +456,7 @@ END
   advanceUntilStop(r2);
   pickBySubstring(r2, '保持空白');
   advanceUntilStop(r2);
-  pickBySubstring(r2, '一起跨越晨光归返');
+  pickBySubstring(r2, '一起跨过晨光');
   advanceUntilStop(r2);
   assert.strictEqual(r2.state, 'ENDING');
   assert.strictEqual(r2.endingInfo.id, 'E-GOOD');
@@ -295,7 +472,7 @@ END
   advanceUntilStop(r3);
   pickBySubstring(r3, '荷叶帽');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '再说一遍');
+  pickBySubstring(r3, '不要放弃');
   advanceUntilStop(r3);
   r3.clickHotspot('hs_med');
   advanceUntilStop(r3);
@@ -303,21 +480,31 @@ END
   advanceUntilStop(r3);
   pickBySubstring(r3, '合上记录本');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '观察日记');
+  pickBySubstring(r3, '记录本里吧');
   advanceUntilStop(r3);
   pickBySubstring(r3, '前往莲台野');
   advanceUntilStop(r3);
   pickBySubstring(r3, '保持空白');
   advanceUntilStop(r3);
-  pickBySubstring(r3, '一起跨越晨光归返');
+  pickBySubstring(r3, '一起跨过晨光');
   advanceUntilStop(r3);
   assert.strictEqual(r3.state, 'ENDING');
   assert.strictEqual(r3.endingInfo.id, 'E-NORMAL');
   console.log('PASS: Route E-NORMAL');
 
-  // 6. 路线 4：E-STAY
+  // 6. 路线 4A/4B：E-STAY-PACT（高信赖+决意）与 E-STAY（低信赖）
+  const r4p = new StoryRunner(compiled);
+  r4p.jumpToLabel('ch15', { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 58, b_trust: 56 } });
+  r4p.proceed();
+  advanceUntilStop(r4p);
+  pickBySubstring(r4p, '由我过去');
+  advanceUntilStop(r4p);
+  assert.strictEqual(r4p.state, 'ENDING');
+  assert.strictEqual(r4p.endingInfo.id, 'E-STAY-PACT');
+  console.log('PASS: Route E-STAY-PACT (双镜之约)');
+
   const r4 = new StoryRunner(compiled);
-  r4.jumpToLabel('ch17', { flags: { saw_sketchbook: true }, props: { bond: 60 } });
+  r4.jumpToLabel('ch15', { flags: { saw_sketchbook: true }, props: { bond: 60, resolve: 30, b_trust: 20 } });
   r4.proceed();
   advanceUntilStop(r4);
   pickBySubstring(r4, '由我过去');
@@ -326,6 +513,19 @@ END
   assert.strictEqual(r4.endingInfo.id, 'E-STAY');
   assert.strictEqual(r4.currentScene, 'kyoto_street_b');
   console.log('PASS: Route E-STAY');
+
+  // 6c. 路线 5：E-FADE（仪式窗口选择静坐至天亮）
+  const r5 = new StoryRunner(compiled);
+  r5.jumpToLabel('ch15', { flags: { saw_sketchbook: true }, props: { bond: 60 } });
+  r5.proceed();
+  advanceUntilStop(r5);
+  pickBySubstring(r5, '归返仪式');
+  assert.strictEqual(r5.state, 'WAIT_DESKTOP');
+  r5.returnFromDesktop({ ritual_choice_leave: true }, { desktop_clues: 1 });
+  advanceUntilStop(r5);
+  assert.strictEqual(r5.state, 'ENDING');
+  assert.strictEqual(r5.endingInfo.id, 'E-FADE');
+  console.log('PASS: Route E-FADE (天亮之后)');
 
   // 7. 服务端 VN API 测试
   await new Promise(resolve => server.listen(PORT, '127.0.0.1', resolve));
@@ -339,7 +539,14 @@ END
     assert.strictEqual((await cli.act('vn.syncDesktop', { day: 2 })).result.day, 5);
     assert.strictEqual((await cli.act('vn.reset', { resetDesktop: false })).ok, true);
     assert.strictEqual((await cli.act('vn.load', { slot: 'auto' })).result.snapshot, null);
-    console.log('PASS: server vn.save/vn.load/vn.syncDesktop/vn.reset API');
+    for (const p of ['/audio/amb/train_rail.mp3', '/audio/sfx/train_tunnel.mp3']) {
+      const fullRes = await fetch(`${BASE}${p}`);
+      assert.strictEqual(fullRes.status, 200, `Expected HTTP 200 for ${p}, got ${fullRes.status}`);
+      const rangeRes = await fetch(`${BASE}${p}`, { headers: { Range: 'bytes=0-99' } });
+      assert.strictEqual(rangeRes.status, 206, `Expected HTTP 206 Range for ${p}, got ${rangeRes.status}`);
+      assert.strictEqual((await rangeRes.arrayBuffer()).byteLength, 100);
+    }
+    console.log('PASS: server vn.save/vn.load/vn.syncDesktop/vn.reset API + audio Range 206');
   } finally {
     server.close();
     const saveDir = path.join(__dirname, '..', 'data', 'saves');

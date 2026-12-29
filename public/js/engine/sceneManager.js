@@ -5,7 +5,6 @@ import { audio } from '../ui/audio.js';
 import { wm } from '../ui/wm.js';
 import { renderDesktop, openFile } from '../ui/desktop.js';
 import { fogController } from '../dramaturgy/fogController.js';
-import { FxOverlay, fxRegistry } from '../fx/index.js';
 import { VM_STATE } from './storyRunner.js';
 import { revealFlipButton } from './choiceFlip.js';
 
@@ -18,11 +17,11 @@ function escapeHtml(s) {
 }
 
 export class SceneManager {
-  constructor({ runner, renderer, vnRoot, titleEl, desktopEl, bootEl, desktopBarEl, endingEl, onShowModal, isModalOpen }) {
+  constructor({ runner, renderer, vnRoot, shellDirector, desktopEl, bootEl, desktopBarEl, endingEl, onShowModal, isModalOpen }) {
     this.runner = runner;
     this.renderer = renderer;
     this.vnRoot = vnRoot;
-    this.titleEl = titleEl;
+    this.shellDirector = shellDirector || null;
     this.desktopEl = desktopEl;
     this.bootEl = bootEl;
     this.desktopBarEl = desktopBarEl;
@@ -34,57 +33,36 @@ export class SceneManager {
     this.linkedDesktop = false;
     this.pendingDesktopReturn = false;
 
-    const titleFxHost = this.titleEl && this.titleEl.querySelector('.vn-title-fx-host');
-    this.titleFx = titleFxHost
-      ? new FxOverlay({ container: titleFxHost, layers: ['back', 'front', 'screen'], registry: fxRegistry })
-      : null;
-
     this._syncBarListener = null;
   }
 
+  get titleFx() {
+    return this.shellDirector ? this.shellDirector.getTitleFx() : null;
+  }
+
   _hideAll() {
-    this.titleEl?.classList.add('hidden');
     this.vnRoot?.querySelector('#vn-stage-wrap')?.classList.add('hidden');
     this.endingEl?.classList.add('hidden');
     this.desktopBarEl?.classList.add('hidden');
   }
 
-  switchToTitle() {
+  async switchToTitle() {
     this.activeScene = 'title';
     this.linkedDesktop = false;
     this.renderer.stop();
+    this.renderer.hideCg?.('none');
     fogController.setPaused(true);
 
     this.bootEl?.classList.add('hidden');
     this.desktopEl?.classList.add('hidden');
     this.desktopEl?.classList.remove('vn-linked');
-    this.vnRoot?.classList.remove('hidden');
+    this.vnRoot?.classList.add('hidden');
     this._hideAll();
-    this.titleEl?.classList.remove('hidden');
 
-    if (this.titleFx) {
-      this.titleFx.start();
-      this.titleFx.setState([
-        { id: 'dust', layer: 'front', params: { level: 0.72, count: 32, color: '#f5dfc0' } },
-        { id: 'vignette', layer: 'screen', params: { level: 0.36, color: '#070a10' } }
-      ]);
-    }
-
-    // 标题按钮「翻转 -> 显示」交错入场
-    const btns = Array.from(this.titleEl?.querySelectorAll('.vn-title-btn') || []);
     const hasAuto = !!(store.state && store.state.vn && store.state.vn.storyId === this.runner.compiled.meta.id && store.state.vn.hash === this.runner.compiled.hash);
-    const contBtn = this.titleEl?.querySelector('[data-title-act="continue"]');
-    if (contBtn) contBtn.classList.toggle('hidden', !hasAuto);
-
-    let delay = 140;
-    btns.forEach(btn => {
-      if (btn.classList.contains('hidden')) return;
-      revealFlipButton(btn, delay);
-      delay += 85;
-    });
-
-    audio.music('gymnopedie1', { volume: 0.32, fade: 1400, loop: true });
-    audio.ambience(null, { fade: 800 });
+    if (this.shellDirector) {
+      await this.shellDirector.showTitle({ hasAutoSave: hasAuto });
+    }
   }
 
   async startNewGame() {
@@ -105,6 +83,7 @@ export class SceneManager {
     }
     this._enterStage();
     this.renderer.hideProp?.();
+    this.renderer.hideCg?.('none');
     this.renderer.clearChoices?.();
     this.renderer.clearExplore?.();
     this.runner.proceed();
@@ -148,7 +127,7 @@ export class SceneManager {
     this.activeScene = 'stage';
     this.linkedDesktop = false;
     fogController.setPaused(true);
-    this.titleFx?.stop();
+    this.shellDirector?.hide();
 
     this.bootEl?.classList.add('hidden');
     this.desktopEl?.classList.add('hidden');
@@ -234,7 +213,7 @@ export class SceneManager {
   async enterDesktopFromStory(task) {
     this.renderer.playTransition('crt-in');
     this.renderer.stop();
-    this.titleFx?.stop();
+    this.shellDirector?.hide();
     this.activeScene = 'desktop';
     this.linkedDesktop = true;
 
@@ -277,7 +256,7 @@ export class SceneManager {
   enterStandaloneDesktop() {
     audio.play('startup');
     this.renderer.stop();
-    this.titleFx?.stop();
+    this.shellDirector?.hide();
     this.activeScene = 'desktop';
     this.linkedDesktop = false;
 
@@ -307,21 +286,74 @@ export class SceneManager {
     }
   }
 
+  _buildDesktopObjectives(day) {
+    const st = store.state || {};
+    const f = st.flags || {};
+    const r = st.ritual || {};
+    const openById = async id => {
+      const file = (store.world?.files || []).concat(store.world?.trash || []).find(x => x.id === id);
+      if (file) openFile(file);
+    };
+    if (day >= 13) {
+      return [
+        { done: !!r.hat, label: '归还帽子', action: () => wm.open('ritual', {}) },
+        { done: !!(r.name && r.name.trim()), label: '写下全名', action: () => wm.open('ritual', {}) },
+        { done: Number(r.holdMax) >= 3170, label: '长按石碑 3.17s', action: () => wm.open('ritual', {}) }
+      ];
+    }
+    if (day >= 12) {
+      return [
+        { done: !!f.met_b, label: '查明 localhost:3170', action: () => wm.open('cmd', {}) },
+        { done: !!f.read_blank, label: '显影燕石卷四', action: () => openById('book4') },
+        { done: !!f.extrapolated, label: '观测日志外推', action: () => wm.open('log', {}) },
+        { done: !!f.cert_roster, label: '查看名录页', action: () => wm.open('browser', {}) }
+      ];
+    }
+    return [
+      { done: !!f.ev_bounce, label: '阅读退信报告', action: () => wm.open('mail', {}) },
+      { done: !!f.ev_rec, label: '听取现场录音', action: () => openById('rec1130') },
+      { done: !!f.ev_curve, label: '比对刻痕间距', action: () => openById('p01') },
+      { done: !!f.note_kept, label: '写下「她存在」便签', action: () => wm.open('notes', {}) }
+    ];
+  }
+
   _mountDesktopReturnBar(task) {
     if (!this.desktopBarEl) return;
+    let collapsed = false;
     const render = () => {
       const evCount = (store.state && store.state.evCount) || 0;
       const day = store.day();
+      const objs = this._buildDesktopObjectives(day);
+      const pillsHtml = objs.map((o, i) => `
+        <button type="button" class="vn-db-pill${o.done ? ' is-done' : ''}" data-obj-idx="${i}">
+          <span class="vn-db-mark">${o.done ? '✓' : '○'}</span>${escapeHtml(o.label)}
+        </button>`).join('');
       this.desktopBarEl.classList.remove('hidden');
+      this.desktopBarEl.classList.toggle('is-collapsed', collapsed);
       this.desktopBarEl.innerHTML = `
-        <div class="vn-db-badge">PC · DAY ${String(day).padStart(2, '0')}</div>
-        <div class="vn-db-goal">${escapeHtml(task.goal || '检查电脑中的线索')}</div>
-        <div class="vn-db-ev">异常证据 <b>${evCount}/5</b></div>
-        <button type="button" class="vn-db-return" data-act="return-story">离开电脑 · 回到场景</button>`;
-      const btn = this.desktopBarEl.querySelector('[data-act="return-story"]');
-      if (btn) {
-        revealFlipButton(btn, 120);
-        btn.addEventListener('click', () => this.returnToStoryFromDesktop());
+        <div class="vn-db-top">
+          <div class="vn-db-badge">DAY ${String(day).padStart(2, '0')}</div>
+          <div class="vn-db-goal">${escapeHtml(task.goal || '检查电脑中的线索')}</div>
+          <div class="vn-db-ev">证据 <b>${evCount}/5</b></div>
+          <button type="button" class="vn-db-toggle" data-act="toggle-tray">${collapsed ? '展开任务' : '收起'}</button>
+          <button type="button" class="vn-db-return" data-act="return-story">离开电脑 回到剧情</button>
+        </div>
+        ${collapsed ? '' : `<div class="vn-db-pills">${pillsHtml}</div>`}`;
+      this.desktopBarEl.querySelectorAll('[data-obj-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          audio.play('click');
+          const item = objs[Number(btn.dataset.objIdx)];
+          if (item && item.action) item.action();
+        });
+      });
+      this.desktopBarEl.querySelector('[data-act="toggle-tray"]')?.addEventListener('click', () => {
+        collapsed = !collapsed;
+        render();
+      });
+      const retBtn = this.desktopBarEl.querySelector('[data-act="return-story"]');
+      if (retBtn) {
+        revealFlipButton(retBtn, 80);
+        retBtn.addEventListener('click', () => this.returnToStoryFromDesktop());
       }
     };
     render();
@@ -334,6 +366,7 @@ export class SceneManager {
   _collectDesktopSyncData() {
     const st = store.state || {};
     const f = st.flags || {};
+    const r = st.ritual || {};
     const extFlags = {};
     [
       'ev_curve', 'ev_rec', 'ev_bounce', 'ev_page3170', 'ev_sketch',
@@ -343,7 +376,10 @@ export class SceneManager {
       if (f[k]) extFlags[k] = true;
     });
     if (Array.isArray(st.imSent) && st.imSent.length > 0) extFlags.im_has_sent = true;
-    if (st.ritual && st.ritual.hat) extFlags.ritual_hat = true;
+    if (r.hat) extFlags.ritual_hat = true;
+    if (r.hat && r.name && String(r.name).trim() && Number(r.holdMax) >= 3170) extFlags.ritual_done = true;
+    if (r.choice === 'stay') extFlags.ritual_choice_stay = true;
+    if (r.choice === 'leave') extFlags.ritual_choice_leave = true;
     return {
       extFlags,
       extProps: { desktop_clues: Number(st.evCount) || 0 }
@@ -374,12 +410,15 @@ export class SceneManager {
   _showEnding(info) {
     this.activeScene = 'ending';
     this.renderer.stop();
+    this.shellDirector?.hide();
     if (!this.endingEl) return;
+    this.vnRoot?.classList.remove('hidden');
     this._hideAll();
     this.endingEl.classList.remove('hidden');
     this.endingEl.dataset.ending = info.id;
     const clues = this.runner.getProp('desktop_clues');
     const bond = this.runner.getProp('bond');
+    const resolve = this.runner.getProp('resolve');
     const bTrust = this.runner.getProp('b_trust');
 
     this.endingEl.innerHTML = `
@@ -389,19 +428,20 @@ export class SceneManager {
         <p class="vn-end-sub">${escapeHtml(info.subtitle)}</p>
         <div class="vn-end-stats">
           <span>羁绊 ${bond}</span>
+          <span>决意 ${resolve}</span>
           <span>镜侧信赖 ${bTrust}</span>
           <span>桌面证据 ${clues}/5</span>
         </div>
         <div class="vn-end-actions">
           <button type="button" class="vn-title-btn" data-end="title">返回标题</button>
-          <button type="button" class="vn-title-btn" data-end="desktop">前往尾声桌面</button>
+          <button type="button" class="vn-title-btn" data-end="restart">重走十三日</button>
         </div>
       </div>`;
 
     const btns = this.endingEl.querySelectorAll('.vn-title-btn');
     btns.forEach((b, i) => revealFlipButton(b, 260 + i * 110));
     this.endingEl.querySelector('[data-end="title"]')?.addEventListener('click', () => this.switchToTitle());
-    this.endingEl.querySelector('[data-end="desktop"]')?.addEventListener('click', () => this.enterStandaloneDesktop());
+    this.endingEl.querySelector('[data-end="restart"]')?.addEventListener('click', () => this.startNewGame());
   }
 
   autoSave() {

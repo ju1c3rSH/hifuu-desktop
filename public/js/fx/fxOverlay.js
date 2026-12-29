@@ -16,7 +16,7 @@ export class FxOverlay {
     canvases = null,
     registry = defaultRegistry,
     layers = ['back', 'front', 'screen'],
-    maxDpr = 1.5
+    maxDpr = 1.25
   } = {}) {
     this.container = container;
     this.registry = registry;
@@ -40,14 +40,30 @@ export class FxOverlay {
 
     this.raf = null;
     this.lastT = 0;
+    this._layerHasContent = {};
+    this._docHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
     this._resizeObserver = null;
     this._onWinResize = () => this.resize();
+    this._onVisibility = () => {
+      this._docHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
+      if (this._docHidden) {
+        if (this.raf && typeof cancelAnimationFrame !== 'undefined') {
+          cancelAnimationFrame(this.raf);
+          this.raf = null;
+        }
+      } else if (this.running && this.enabled && this.instances.size > 0) {
+        this._wake();
+      }
+    };
 
     this._initLayers(canvases);
     this.resize();
 
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('resize', this._onWinResize);
+    }
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', this._onVisibility);
     }
     if (typeof ResizeObserver !== 'undefined' && this.container) {
       this._resizeObserver = new ResizeObserver(() => this.resize());
@@ -117,7 +133,7 @@ export class FxOverlay {
   }
 
   _wake() {
-    if (this.running && this.enabled && !this.raf && typeof requestAnimationFrame !== 'undefined') {
+    if (this.running && this.enabled && !this._docHidden && !this.raf && typeof requestAnimationFrame !== 'undefined') {
       this.lastT = performance.now();
       this.raf = requestAnimationFrame(t => this._loop(t));
     }
@@ -330,7 +346,17 @@ export class FxOverlay {
    */
   step(dt) {
     const safeDt = Math.min(0.05, Math.max(0.001, Number(dt) || 0.016));
-    this._clearAllLayers();
+    const dirtyLayers = new Set();
+    for (const entry of this.instances.values()) dirtyLayers.add(entry.layer);
+
+    // 脏层清理：上一帧空且本帧空的画布绝不调用 clearRect
+    for (const name of Object.keys(this.layers)) {
+      if (dirtyLayers.has(name) || this._layerHasContent[name]) {
+        const l = this.layers[name];
+        if (l.ctx && l.ctx.clearRect) l.ctx.clearRect(0, 0, l.width, l.height);
+        this._layerHasContent[name] = dirtyLayers.has(name);
+      }
+    }
     if (!this.enabled) return;
 
     const ctx = this._makeCtx();
@@ -361,6 +387,7 @@ export class FxOverlay {
       const effAlpha = entry.alpha * this.globalIntensity;
       if (effAlpha > 0.002) {
         entry.impl.render(layerObj.ctx, layerObj.width, layerObj.height, effAlpha, ctx);
+        this._layerHasContent[entry.layer] = true;
       }
     }
   }
@@ -415,6 +442,9 @@ export class FxOverlay {
     }
     if (typeof window !== 'undefined' && window.removeEventListener) {
       window.removeEventListener('resize', this._onWinResize);
+    }
+    if (typeof document !== 'undefined' && document.removeEventListener) {
+      document.removeEventListener('visibilitychange', this._onVisibility);
     }
     if (this.ownedCanvases) {
       for (const name of Object.keys(this.layers)) {

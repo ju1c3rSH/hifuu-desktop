@@ -92,6 +92,14 @@ function serveStatic(req, res, urlPath) {
     'Cache-Control': isCacheable ? 'public, max-age=86400' : 'no-store',
     'Accept-Ranges': 'bytes'
   };
+  if (isCacheable) {
+    const etag = `W/"${stat.size}-${Math.floor(stat.mtimeMs)}"`;
+    headers.ETag = etag;
+    if (!req.headers.range && req.headers['if-none-match'] === etag) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+  }
   const range = req.headers.range;
   if (range) {
     const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
@@ -132,11 +140,98 @@ hr{border:0;border-top:1px solid #999;margin:16px 0}
 Internet Explorer</p>
 </body></html>`;
 
+const UI_SLOT_EXTS = ['.png', '.webp', '.jpg', '.jpeg'];
+const UI_SLOT_KEYS = [
+  ['introBg', 'intro_bg'],
+  ['titleBg', 'title_bg'],
+  ['titleChar', 'title_char'],
+  ['titleLogo', 'title_logo']
+];
+
+function buildPreloadManifest() {
+  const slots = { introBg: null, titleBg: null, titleChar: null, titleLogo: null };
+  const tier0 = [];
+  const tier1 = [];
+  const seen0 = new Set();
+
+  const pushTier = (list, seen, relUrl, kind, label) => {
+    const clean = relUrl.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (seen && seen.has(clean)) return;
+    const full = path.normalize(path.join(PUBLIC, clean));
+    if (!full.startsWith(PUBLIC) || !fs.existsSync(full)) return;
+    const stat = fs.statSync(full);
+    if (!stat.isFile()) return;
+    if (seen) seen.add(clean);
+    list.push({ url: clean, kind, bytes: stat.size, label });
+  };
+
+  for (const [key, base] of UI_SLOT_KEYS) {
+    for (const ext of UI_SLOT_EXTS) {
+      const rel = `img/ui/${base}${ext}`;
+      const full = path.normalize(path.join(PUBLIC, rel));
+      if (full.startsWith(PUBLIC) && fs.existsSync(full) && fs.statSync(full).isFile()) {
+        slots[key] = rel;
+        pushTier(tier0, seen0, rel, 'image', '界面立绘与底图');
+        break;
+      }
+    }
+  }
+
+  pushTier(tier0, seen0, 'stories/parallel_world.script', 'script', '剧情脚本');
+
+  const uiAudioDir = path.join(PUBLIC, 'audio', 'ui');
+  if (fs.existsSync(uiAudioDir)) {
+    for (const f of fs.readdirSync(uiAudioDir).sort()) {
+      if (f.toLowerCase().endsWith('.wav')) {
+        pushTier(tier0, seen0, `audio/ui/${f}`, 'audio', '界面音效');
+      }
+    }
+  }
+
+  const sfxDir = path.join(PUBLIC, 'audio', 'sfx');
+  if (fs.existsSync(sfxDir)) {
+    for (const f of fs.readdirSync(sfxDir).sort()) {
+      if (f.toLowerCase().endsWith('.mp3')) {
+        pushTier(tier0, seen0, `audio/sfx/${f}`, 'audio', '情境音效');
+      }
+    }
+  }
+
+  const openingImages = [
+    'img/vn/scenes/train_hiroshige.png',
+    'img/vn/scenes/clubroom_a.png',
+    'img/vn/chars/renko_a/idle_neutral.png',
+    'img/vn/chars/maribel_a/idle_neutral.png',
+    'img/vn/fg/fg_train_window.png'
+  ];
+  for (const rel of openingImages) {
+    pushTier(tier0, seen0, rel, 'image', '序章场景与立绘');
+  }
+
+  const warmupAssets = [
+    ['img/vn/scenes/takao_shrine.png', 'image', '场景预热'],
+    ['img/vn/scenes/clubroom_b.png', 'image', '场景预热'],
+    ['img/vn/chars/renko_b/idle_cold.png', 'image', '立绘预热'],
+    ['img/vn/chars/maribel_b/sketch_hollow.png', 'image', '立绘预热'],
+    ['audio/amb/train_rail.mp3', 'audio', '环境音预热']
+  ];
+  for (const [rel, kind, label] of warmupAssets) {
+    pushTier(tier1, null, rel, kind, label);
+  }
+
+  const totalBytes = tier0.reduce((sum, item) => sum + item.bytes, 0);
+  return { slots, tier0, tier1, totalBytes };
+}
+
 const server = http.createServer(async (req, res) => {
   const url = req.url || '/';
   const pathname = url.split('?')[0];
 
   try {
+    if (pathname === '/api/preload-manifest' && req.method === 'GET') {
+      return json(res, 200, { ok: true, version: '1.20a', ...buildPreloadManifest() });
+    }
+
     if (pathname === '/api/state' && req.method === 'GET') {
       const state = getSession(req, res);
       const world = buildWorld(state);

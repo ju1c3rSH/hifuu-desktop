@@ -155,21 +155,31 @@ export function registerScreenFxPlugins(registry) {
     ],
     create(initialParams = {}) {
       let params = Object.assign({ level: 0.5, softness: 0.58, color: '#06080d' }, initialParams);
+      let cachedGrad = null;
+      let cachedKey = '';
       return {
         setParams(patch = {}, merged = null) {
           params = merged ? Object.assign({}, params, merged) : Object.assign({}, params, patch);
+          cachedKey = '';
         },
         update() {},
         render(ctx2d, w, h, envAlpha = 1) {
           const level = Math.max(0, Number(params.level) || 0) * envAlpha;
           if (level <= 0.002) return;
           const rgb = hexToRgb(params.color, '6,8,13');
-          const rInner = Math.min(w, h) * Math.max(0.15, Number(params.softness) || 0.58) * 0.6;
-          const rOuter = Math.hypot(w, h) * 0.58;
-          const grad = ctx2d.createRadialGradient(w * 0.5, h * 0.48, rInner, w * 0.5, h * 0.5, rOuter);
-          grad.addColorStop(0, `rgba(${rgb},0)`);
-          grad.addColorStop(1, `rgba(${rgb},${Math.min(0.92, level * 0.72).toFixed(3)})`);
-          ctx2d.fillStyle = grad;
+          const soft = Math.max(0.15, Number(params.softness) || 0.58);
+          const alphaQ = Math.round(Math.min(0.92, level * 0.72) * 100);
+          const key = `${w}x${h}|${soft.toFixed(2)}|${rgb}|${alphaQ}`;
+          if (!cachedGrad || cachedKey !== key) {
+            const rInner = Math.min(w, h) * soft * 0.6;
+            const rOuter = Math.hypot(w, h) * 0.58;
+            const grad = ctx2d.createRadialGradient(w * 0.5, h * 0.48, rInner, w * 0.5, h * 0.5, rOuter);
+            grad.addColorStop(0, `rgba(${rgb},0)`);
+            grad.addColorStop(1, `rgba(${rgb},${(alphaQ / 100).toFixed(3)})`);
+            cachedGrad = grad;
+            cachedKey = key;
+          }
+          ctx2d.fillStyle = cachedGrad;
           ctx2d.fillRect(0, 0, w, h);
         }
       };

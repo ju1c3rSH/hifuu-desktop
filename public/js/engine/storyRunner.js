@@ -1,4 +1,5 @@
 /* storyRunner.js - 确定性多场景视觉小说虚拟机（零依赖、可序列化存档） */
+import { DEFAULT_EMOTION } from './emotion.js';
 
 export const VM_STATE = {
   IDLE: 'IDLE',
@@ -42,10 +43,13 @@ export class StoryRunner {
 
     this.slots = { left: null, right: null };
     this.activeProp = null;
+    this.activeCg = null;
     this.activeFx = []; // [{ id, mode, key, layer, params, level }]
     this.activePreset = null;
     this.currentBgm = null;
     this.currentBgmVol = 0.45;
+    this.currentAmb = null;
+    this.currentAmbVol = 0.35;
 
     this.hotspots = [];
     this.visitedHotspots = {};
@@ -127,6 +131,8 @@ export class StoryRunner {
     }
     if (spkName === '莲子') return this.compiled.chars.renko_a || null;
     if (spkName === '梅莉') return this.compiled.chars.maribel_a || null;
+    if (spkName === '同学') return this.compiled.chars.npc_colleague || null;
+    if (spkName === '店主') return this.compiled.chars.npc_caretaker || null;
     return null;
   }
 
@@ -171,12 +177,18 @@ export class StoryRunner {
           const spkName = this.compiled.speakers[ins.spk] || '';
           const text = this._interpolate(ins.text);
           const ch = this._guessCharBySpeakerName(spkName);
+          const activeSlot = ch
+            ? (this.slots.left?.id === ch.id ? this.slots.left : (this.slots.right?.id === ch.id ? this.slots.right : null))
+            : null;
           this.currentText = {
             spk: ins.spk,
             spkName,
             text,
             charId: ch ? ch.id : null,
-            accent: ch ? ch.accent : null
+            slot: activeSlot ? activeSlot.slot : null,
+            accent: ch ? ch.accent : null,
+            emotion: activeSlot ? activeSlot.mood : DEFAULT_EMOTION,
+            voiceBlip: Boolean(activeSlot && activeSlot.voiceBlip)
           };
           if (this.backlog.length >= MAX_BACKLOG) this.backlog.shift();
           this.backlog.push({ spkName, text, scene: this.placeLabel || '', time: this.timeStamp || '' });
@@ -192,6 +204,8 @@ export class StoryRunner {
             if (ins.time) this.timeStamp = ins.time;
             this.lastSceneTrans = ins.trans || 'fade';
             this.hotspots = [];
+            this.currentAmb = (sc.amb && sc.amb !== 'none') ? sc.amb : null;
+            this.currentAmbVol = sc.ambVol != null ? sc.ambVol : 0.35;
             this.events.push({ type: 'scene', scene: sc, trans: ins.trans || 'fade', time: this.timeStamp, place: this.placeLabel });
           }
           break;
@@ -213,6 +227,13 @@ export class StoryRunner {
             const slot = ins.slot || def.defaultSlot || 'left';
             const prev = this.slots[slot];
             const isSameChar = prev && prev.id === def.id;
+            const mood = (ins.mood && ins.mood !== 'none')
+              ? ins.mood
+              : (isSameChar && prev.mood ? prev.mood : DEFAULT_EMOTION);
+            const voiceBlip = ins.mood === 'none'
+              ? false
+              : (ins.mood != null ? true : (isSameChar ? Boolean(prev.voiceBlip) : false));
+            const flip = ins.flip != null ? Boolean(ins.flip) : (isSameChar ? Boolean(prev.flip) : false);
             const nextState = {
               id: def.id,
               name: def.name,
@@ -222,6 +243,9 @@ export class StoryRunner {
               expr: ins.expr || (isSameChar ? prev.expr : 'neutral'),
               motion: ins.motion || 'none',
               alpha: ins.alpha != null ? ins.alpha : (isSameChar && prev.alpha != null ? prev.alpha : 1),
+              mood,
+              voiceBlip,
+              flip,
               dir: def.dir,
               silhouette: def.silhouette,
               accent: def.accent,
@@ -256,6 +280,22 @@ export class StoryRunner {
         case 'HIDE_PROP': {
           this.activeProp = null;
           this.events.push({ type: 'hide_prop' });
+          break;
+        }
+        case 'CG': {
+          this.activeCg = {
+            id: ins.id,
+            img: ins.img,
+            trans: ins.trans || 'fade',
+            title: ins.title || '',
+            caption: ins.caption || ''
+          };
+          this.events.push({ type: 'cg', cg: this.activeCg });
+          break;
+        }
+        case 'CG_HIDE': {
+          this.activeCg = null;
+          this.events.push({ type: 'cg_hide', trans: ins.trans || 'fade' });
           break;
         }
         case 'FX': {
@@ -319,6 +359,17 @@ export class StoryRunner {
           }
           break;
         }
+        case 'AMB': {
+          if (ins.id === 'stop' || ins.id === 'none') {
+            this.currentAmb = null;
+            this.events.push({ type: 'amb', track: null, vol: 0, fade: ins.fade });
+          } else {
+            this.currentAmb = ins.id;
+            this.currentAmbVol = ins.vol;
+            this.events.push({ type: 'amb', track: ins.id, vol: ins.vol, fade: ins.fade });
+          }
+          break;
+        }
         case 'SFX': {
           this.events.push({ type: 'sfx', name: ins.name });
           break;
@@ -328,7 +379,20 @@ export class StoryRunner {
           break;
         }
         case 'ADD': {
-          this.addProp(ins.prop, ins.delta);
+          const k = this._resolvePropKey(ins.prop);
+          const def = this.compiled.propByKey[k];
+          const before = this.getProp(k);
+          this.addProp(k, ins.delta);
+          const after = this.getProp(k);
+          if (after !== before) {
+            this.events.push({
+              type: 'prop_delta',
+              prop: def ? def.key : k,
+              label: def ? def.label : k,
+              delta: after - before,
+              value: after
+            });
+          }
           break;
         }
         case 'SET_FLAG': {
@@ -545,10 +609,13 @@ export class StoryRunner {
         right: this.slots.right ? Object.assign({}, this.slots.right) : null
       },
       activeProp: this.activeProp ? Object.assign({}, this.activeProp) : null,
+      activeCg: this.activeCg ? Object.assign({}, this.activeCg) : null,
       activeFx: this.activeFx.map(f => Object.assign({}, f, { params: Object.assign({}, f.params || {}) })),
       activePreset: this.activePreset || null,
       currentBgm: this.currentBgm,
       currentBgmVol: this.currentBgmVol,
+      currentAmb: this.currentAmb,
+      currentAmbVol: this.currentAmbVol,
       hotspots: this.hotspots.map(h => Object.assign({}, h)),
       visitedHotspots: Object.assign({}, this.visitedHotspots),
       exploreConfig: this.exploreConfig ? Object.assign({}, this.exploreConfig) : null,
@@ -585,12 +652,24 @@ export class StoryRunner {
       right: snap.slots && snap.slots.right ? Object.assign({}, snap.slots.right) : null
     };
     this.activeProp = snap.activeProp ? Object.assign({}, snap.activeProp) : null;
+    this.activeCg = snap.activeCg ? Object.assign({}, snap.activeCg) : null;
     this.activeFx = Array.isArray(snap.activeFx)
       ? snap.activeFx.map(f => Object.assign({}, f, { params: Object.assign({}, f.params || {}) }))
       : [];
     this.activePreset = snap.activePreset || null;
     this.currentBgm = snap.currentBgm || null;
     this.currentBgmVol = snap.currentBgmVol != null ? snap.currentBgmVol : 0.45;
+    if (snap.currentAmb !== undefined) {
+      this.currentAmb = snap.currentAmb || null;
+      this.currentAmbVol = snap.currentAmbVol != null ? snap.currentAmbVol : 0.35;
+    } else if (this.currentScene && this.compiled.scenes[this.currentScene]) {
+      const sc = this.compiled.scenes[this.currentScene];
+      this.currentAmb = (sc.amb && sc.amb !== 'none') ? sc.amb : null;
+      this.currentAmbVol = sc.ambVol != null ? sc.ambVol : 0.35;
+    } else {
+      this.currentAmb = null;
+      this.currentAmbVol = 0.35;
+    }
     this.hotspots = Array.isArray(snap.hotspots) ? snap.hotspots.map(h => Object.assign({}, h)) : [];
     this.visitedHotspots = Object.assign({}, snap.visitedHotspots || {});
     this.exploreConfig = snap.exploreConfig ? Object.assign({}, snap.exploreConfig) : null;

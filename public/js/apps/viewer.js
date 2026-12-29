@@ -413,7 +413,7 @@ export const viewerApp = {
 
       const panel = document.createElement('div');
       panel.className = 'vw-measure';
-      panel.innerHTML = `<b>测量脉冲刻痕</b>
+      panel.innerHTML = `<b>比对刻痕间距</b>
         <div class="small">点击刻痕或拖动 A/B 握柄夹住两道主刻痕（靠近自动吸附，Enter 记录）。</div>
         <div class="read">—</div>
         <div class="vw-mini-wrap">${miniCurveSvg()}</div>
@@ -450,7 +450,7 @@ export const viewerApp = {
         if (nextUnmIdx >= 0) {
           html += `<button class="xpbtn ready" data-m="jump" style="width:100%">量下一张 ▶</button>`;
         }
-        if (cnt >= 3 && rem.length > 0) {
+        if (cnt >= 2 && rem.length > 0) {
           html += `<button class="xpbtn" data-m="batch" style="width:100%;margin-top:5px">📐 按已校准比例批处理剩余（${rem.length} 张）</button>`;
         }
         nextWrap.innerHTML = html;

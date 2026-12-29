@@ -5,31 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USAMI-PC</title>
 <link rel="stylesheet" href="fonts/lxgw/lxgwwenkaiscreen.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+SC:wght@700;900&family=Rubik:wght@700;800&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/xp.css">
+<link rel="stylesheet" href="css/touhou-theme.css">
+<link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/vn.css">
 </head>
 <body>
 
+<!-- 独立 Shell 层（东方虹龙洞风格 Intro 序幕 / 少女祈祷中预缓存 / 主菜单） -->
+<div id="th-shell" class="hidden" aria-label="序幕与主菜单"></div>
+
 <!-- 多场景视觉小说舞台层（默认入口） -->
 <div id="vn-root" class="hidden">
-  <section id="vn-title" aria-label="标题画面">
-    <div class="vn-title-fx-host" aria-hidden="true"></div>
-    <div class="vn-title-left">
-      <div class="vn-title-eyebrow">HIFUU · PARALLEL WORLD // 03:17</div>
-      <h1 class="vn-title-main">秘封·平行世界<br>残留</h1>
-      <p class="vn-title-sub">广重号至 03:17 的十三日</p>
-      <p class="vn-title-note">「入此门者，请先确认自己仍在被谁梦见。」<br>全鼠标操作 · 多场景推进 · 嵌入 2003 年旧电脑调查</p>
-    </div>
-    <nav class="vn-title-menu" aria-label="主菜单">
-      <button type="button" class="vn-title-btn is-primary" data-title-act="new">开始新旅程</button>
-      <button type="button" class="vn-title-btn hidden" data-title-act="continue">继续上次进度</button>
-      <button type="button" class="vn-title-btn" data-title-act="chapters">章节目录（全十八章）</button>
-      <button type="button" class="vn-title-btn" data-title-act="load">读取存档</button>
-      <button type="button" class="vn-title-btn" data-title-act="desktop">经典 XP 桌面模式</button>
-      <button type="button" class="vn-title-btn" data-title-act="settings">设置与透视校验</button>
-    </nav>
-  </section>
-
   <section id="vn-stage-wrap" class="hidden" aria-label="剧情舞台">
     <div id="vn-stage-frame" data-world="A" data-palette="night">
       <div class="vn-bg-layer">
@@ -47,13 +35,19 @@
         <img class="vn-fg-img hidden" alt="">
         <div class="vn-fg-whitebox hidden" aria-hidden="true"></div>
       </div>
+      <div class="vn-cg-layer hidden" aria-hidden="true">
+        <img class="vn-cg-img hidden" alt="">
+        <div class="vn-cg-whitebox hidden"></div>
+      </div>
       <canvas class="vn-fx-canvas vn-fx-front" data-fx-layer="front" aria-hidden="true"></canvas>
+      <div class="vn-stage-scrim" aria-hidden="true"></div>
       <div class="vn-prop-stage hidden"></div>
       <div class="vn-hotspots-layer hidden"></div>
       <div class="vn-explore-bar hidden"></div>
       <div class="vn-choices hidden"></div>
 
       <header class="vn-hud-top"></header>
+      <div class="vn-kizuna-toast hidden" aria-live="polite"></div>
       <div class="vn-textbox">
         <div class="vn-speaker hidden"></div>
         <div class="vn-text"></div>
@@ -71,6 +65,8 @@
         <button type="button" class="vn-hud-btn" data-hud="title">标题</button>
       </nav>
 
+      <div class="vn-letterbox vn-letterbox-top" aria-hidden="true"></div>
+      <div class="vn-letterbox vn-letterbox-bottom" aria-hidden="true"></div>
       <canvas class="vn-fx-canvas vn-fx-screen" data-fx-layer="screen" aria-hidden="true"></canvas>
       <div class="vn-perspective-guide hidden" aria-hidden="true"></div>
       <div class="vn-flash"></div>
@@ -79,15 +75,16 @@
   </section>
 
   <section id="vn-ending" class="hidden" aria-label="结局"></section>
+</div>
 
-  <div id="vn-modals" class="vn-modal-backdrop hidden">
-    <div class="vn-modal-card" role="dialog" aria-modal="true">
-      <div class="vn-modal-head">
-        <h3>记录</h3>
-        <button type="button" class="vn-modal-close">关闭</button>
-      </div>
-      <div class="vn-modal-body"></div>
+<!-- 全局统一模态层（可覆盖 Shell 主菜单与 VN 舞台） -->
+<div id="vn-modals" class="vn-modal-backdrop hidden">
+  <div class="vn-modal-card th-lacquer-panel" role="dialog" aria-modal="true">
+    <div class="vn-modal-head">
+      <h3>记录</h3>
+      <button type="button" class="vn-modal-close th-btn">关闭</button>
     </div>
+    <div class="vn-modal-body"></div>
   </div>
 </div>
 

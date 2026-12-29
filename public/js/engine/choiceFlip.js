@@ -51,8 +51,9 @@ export function renderFlipChoices(container, choiceData, opts = {}) {
 
   const cards = [];
 
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   options.forEach((opt, i) => {
-    const idxStr = String(i + 1).padStart(2, '0');
+    const idxStr = ROMAN[i] || String(i + 1);
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'vn-choice-card';
@@ -65,9 +66,9 @@ export function renderFlipChoices(container, choiceData, opts = {}) {
     card.innerHTML = `
       <div class="vn-choice-inner">
         <div class="vn-choice-face vn-choice-back" aria-hidden="true">
-          <span class="vn-card-num">${idxStr}</span>
           <span class="vn-card-rule"></span>
-          <span class="vn-card-mark">${world === 'B' ? 'MIRROR' : (world === 'SEAM' ? '03:17' : 'LOG')}</span>
+          <span class="vn-card-mark">${idxStr}</span>
+          <span class="vn-card-rule"></span>
         </div>
         <div class="vn-choice-face vn-choice-front">
           <span class="vn-choice-idx">${idxStr}</span>

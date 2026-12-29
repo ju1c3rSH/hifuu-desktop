@@ -31,8 +31,8 @@ export const ritualApp = {
     clock.setOverride(new Date(startMs));
     const desk = document.getElementById('desktop');
     desk.classList.add('night');
-    audio.ambience(null, { fade: 400 });
-    audio.bed('cave');
+    audio.bed(null);
+    audio.ambience('cave_drip', { volume: 0.36, fade: 900 });
 
     body.innerHTML = `
       <div class="rt-body">
@@ -271,6 +271,7 @@ export const ritualApp = {
       if (pendingName && pendingName !== (store.state.ritual.name || '')) {
         await store.act('ritual.name', { name: pendingName });
       }
+      const isVnLinked = document.getElementById('desktop')?.classList.contains('vn-linked');
       const j = await store.act('ritual.finish');
       if (!j.ok) {
         finishing = false;
@@ -279,9 +280,14 @@ export const ritualApp = {
         return;
       }
       enteredEnding = true;
-      const e = j.result.ending;
       clock.setOverride(null);
       desk.classList.remove('night');
+      if (isVnLinked && window.__HIFUU_VN__?.sceneManager) {
+        overlays.toast('03:17', '仪式状态已同步，正在返回剧情舞台…');
+        setTimeout(() => window.__HIFUU_VN__.sceneManager.returnToStoryFromDesktop(), 420);
+        return;
+      }
+      const e = j.result.ending;
       overlays.showEnding(e, {
         onEnterEpilogue(end) {
           epilogueController.apply(end);
@@ -340,6 +346,11 @@ export const ritualApp = {
       if (!enteredEnding) {
         clock.setOverride(null);
         audio.bed('hum');
+        if (store.world && store.world.ambience === 'rain') {
+          audio.ambience('rain', { volume: 0.32, fade: 700 });
+        } else {
+          audio.ambience(null, { fade: 600 });
+        }
       }
     });
 

@@ -22,6 +22,27 @@ export const CREDITS = [
     url: 'https://opengameart.org/sites/default/files/rain_on_window_loop.mp3'
   },
   {
+    category: '环境声与情境音效',
+    title: 'JR West 227-0 / Hr3-caves / Atmo Raum / Canon T50 shutter / Mains 60Hz',
+    author: 'Keeteria, Shawn Parrotte, Burkhard Mücke, Francois C (Wikimedia Commons)',
+    license: 'CC BY-SA 3.0 / 4.0',
+    url: 'https://commons.wikimedia.org/'
+  },
+  {
+    category: '环境声与情境音效',
+    title: 'Wind in forest / Leaves / Outside wind / Drip / AC hum / Walk on Gravel',
+    author: 'Gravity Sound (Wikimedia Commons)',
+    license: 'CC BY 4.0',
+    url: 'https://commons.wikimedia.org/'
+  },
+  {
+    category: '环境声与情境音效',
+    title: 'Shallow small river / LA2 kitchen clock / Inside of refrigerator / Windchime',
+    author: 'stephan, LA2 (Wikimedia Commons)',
+    license: 'Public Domain',
+    url: 'https://commons.wikimedia.org/'
+  },
+  {
     category: '界面音效（CC0）',
     title: 'Interface Sounds',
     author: 'Kenney (kenney.nl)',

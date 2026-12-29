@@ -844,6 +844,11 @@ input, textarea { user-select: text; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
 }
 #day-btn:hover { filter: brightness(1.08); }
+#desktop.vn-linked #day-btn,
+#desktop.vn-linked [data-act="nextday"],
+#desktop.vn-linked [data-act="shutdown"] { display: none !important; }
+.cm-quick { display: flex; gap: 4px; flex-wrap: wrap; padding: 4px 6px; }
+.cm-quick .tbtn2 { font: 11px/1.2 Consolas, monospace; padding: 2px 7px; }
 #day-btn.urgent {
   border-color: #7d3606;
   background: linear-gradient(180deg, #ffb65c, #e67e1c 55%, #b8530b);

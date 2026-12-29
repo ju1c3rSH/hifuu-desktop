@@ -1,9 +1,11 @@
-/* 三通道音频系统：WebAudio UI 采样（含合成回退）+ BGM/雨声 HTMLAudio + 合成底噪床 */
+/* 三通道音频系统：WebAudio UI 采样 + 情境 SFX + BGM HTMLAudio + WebAudio 无缝双声部环境音循环 + 合成底噪床 + FC 8-bit 情绪语音 */
+import { FcVoiceSynth } from './fcVoiceSynth.js';
 const STORAGE_KEY = 'hifuu_audio';
 const UI_SOUNDS = [
   'click', 'open', 'close', 'minimize', 'maximize',
   'error', 'notify', 'tick', 'glitch', 'drop', 'select', 'toggle'
 ];
+const STORY_SFX = ['train_tunnel', 'footsteps', 'camera_shutter', 'wind_chime'];
 
 let ctx = null;
 let unlocked = false;
@@ -12,9 +14,13 @@ let dissociated = false;
 let duckFactor = 1;
 let drone = null;
 let bedState = null; // { name, src, filter, gain, dropTimer }
-let ambState = null; // { name, el, baseVol, fadeTimer }
+let ambState = null; // WebAudio 或 HTMLAudio 回退状态
+let ambToken = 0;
 let musicState = null; // { name, el, baseVol, fadeTimer }
 const buffers = {};
+const sfxLoading = {};
+const ambBuffers = {};
+const ambLoading = {};
 const pending = { music: null, amb: null, bed: null };
 
 function loadCfg() {
@@ -71,6 +77,53 @@ function preloadSamples() {
       // 失败则自动回退到合成音
     }
   });
+  STORY_SFX.forEach(name => {
+    loadStorySfx(name);
+  });
+}
+
+function loadStorySfx(name) {
+  if (buffers[name]) return Promise.resolve(buffers[name]);
+  if (sfxLoading[name]) return sfxLoading[name];
+  const c = ensureCtx();
+  if (!c) return Promise.resolve(null);
+  sfxLoading[name] = (async () => {
+    try {
+      const res = await fetch(`audio/sfx/${name}.mp3`);
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      const decoded = await c.decodeAudioData(arr);
+      buffers[name] = decoded;
+      return decoded;
+    } catch (e) {
+      return null;
+    } finally {
+      delete sfxLoading[name];
+    }
+  })();
+  return sfxLoading[name];
+}
+
+function loadAmbBuffer(name) {
+  if (ambBuffers[name]) return Promise.resolve(ambBuffers[name]);
+  if (ambLoading[name]) return ambLoading[name];
+  const c = ensureCtx();
+  if (!c) return Promise.resolve(null);
+  ambLoading[name] = (async () => {
+    try {
+      const res = await fetch(`audio/amb/${name}.mp3`);
+      if (!res.ok) return null;
+      const arr = await res.arrayBuffer();
+      const decoded = await c.decodeAudioData(arr);
+      ambBuffers[name] = decoded;
+      return decoded;
+    } catch (e) {
+      return null;
+    } finally {
+      delete ambLoading[name];
+    }
+  })();
+  return ambLoading[name];
 }
 
 function effectiveSfxVol(mult = 1) {
@@ -157,8 +210,15 @@ function updateLiveVolumes() {
   if (musicState && musicState.el) {
     musicState.el.volume = effectiveMusicVol(musicState.baseVol);
   }
-  if (ambState && ambState.el) {
-    ambState.el.volume = effectiveAmbVol(ambState.baseVol);
+  if (ambState) {
+    if (ambState.mode === 'webaudio' && ambState.masterGain && ctx) {
+      const target = effectiveAmbVol(ambState.baseVol);
+      const t = ctx.currentTime;
+      ambState.masterGain.gain.cancelScheduledValues(t);
+      ambState.masterGain.gain.setTargetAtTime(target, t, 0.09);
+    } else if (ambState.el) {
+      ambState.el.volume = effectiveAmbVol(ambState.baseVol);
+    }
   }
   if (bedState && bedState.gain && ctx) {
     const base = bedState.name === 'cave' ? 0.02 : 0.012;
@@ -381,44 +441,189 @@ function applyMusic(name, opts = {}) {
   }).catch(() => {});
 }
 
-function applyAmbience(name, opts = {}) {
-  const { volume = 0.35, fade = 900 } = opts;
-  if (ambState && ambState.cancelFade) ambState.cancelFade();
-
-  if (!name) {
-    if (!ambState) return;
-    const old = ambState;
-    ambState = null;
-    old.cancelFade = fadeElement(old.el, 0, fade, () => {
-      try { old.el.pause(); old.el.src = ''; } catch (e) {}
-    });
+function stopAmbState(st, fadeMs) {
+  if (!st) return;
+  if (st.cancelFade) st.cancelFade();
+  if (st.mode === 'webaudio') {
+    st.stopped = true;
+    clearTimeout(st.nextTimer);
+    clearTimeout(st.cleanupTimer);
+    const c = st.ctx;
+    const fadeSec = Math.max(0.05, (fadeMs || 0) / 1000);
+    if (c && st.masterGain) {
+      try {
+        const now = c.currentTime;
+        const curVal = st.masterGain.gain.value;
+        st.masterGain.gain.cancelScheduledValues(now);
+        st.masterGain.gain.setValueAtTime(Math.max(0, curVal), now);
+        st.masterGain.gain.linearRampToValueAtTime(0, now + fadeSec);
+      } catch (e) {}
+    }
+    const sources = st.sources.slice();
+    st.sources.length = 0;
+    st.cleanupTimer = setTimeout(() => {
+      sources.forEach(node => {
+        try { node.src.stop(); } catch (e) {}
+        try { node.src.disconnect(); } catch (e) {}
+        try { node.gain.disconnect(); } catch (e) {}
+      });
+      try { st.masterGain.disconnect(); } catch (e) {}
+    }, Math.max(80, fadeMs + 120));
     return;
   }
-
-  if (ambState && ambState.name === name) {
-    ambState.baseVol = volume;
-    ambState.cancelFade = fadeElement(ambState.el, effectiveAmbVol(volume), fade);
-    return;
-  }
-
-  if (ambState) {
-    const prev = ambState;
-    prev.cancelFade = fadeElement(prev.el, 0, fade, () => {
-      try { prev.el.pause(); prev.el.src = ''; } catch (e) {}
+  if (st.el) {
+    st.cancelFade = fadeElement(st.el, 0, fadeMs, () => {
+      try { st.el.pause(); st.el.src = ''; } catch (e) {}
     });
   }
+}
 
+function startWebAudioAmbience(name, buf, volume, fadeMs, token) {
+  const c = ensureCtx();
+  if (!c || token !== ambToken) return false;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+
+  const masterGain = c.createGain();
+  const fadeSec = Math.max(0.05, fadeMs / 1000);
+  const now = c.currentTime;
+  masterGain.gain.setValueAtTime(0, now);
+  masterGain.gain.linearRampToValueAtTime(effectiveAmbVol(volume), now + fadeSec);
+  masterGain.connect(c.destination);
+
+  const entry = {
+    mode: 'webaudio',
+    name,
+    ctx: c,
+    masterGain,
+    baseVol: volume,
+    sources: [],
+    nextTimer: null,
+    cleanupTimer: null,
+    stopped: false,
+    cancelFade: null
+  };
+  ambState = entry;
+
+  // 跳过 MP3 头尾编码帧填充（40ms），并用等功率双声部重叠消除任何接缝咔哒声
+  const trimStart = Math.min(0.04, buf.duration * 0.02);
+  const trimEnd = Math.min(0.04, buf.duration * 0.02);
+  const playDur = Math.max(0.8, buf.duration - trimStart - trimEnd);
+  const overlapSec = Math.min(1.5, Math.max(0.4, playDur * 0.15));
+  const stepSec = Math.max(0.35, playDur - overlapSec);
+
+  const scheduleVoice = (startAt, firstVoice) => {
+    if (entry.stopped || ambState !== entry) return;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+
+    const voiceObj = { src, gain: g };
+    entry.sources.push(voiceObj);
+
+    const fi = firstVoice ? 0.02 : overlapSec;
+    const foStart = startAt + stepSec;
+    const endAt = startAt + playDur;
+
+    g.gain.setValueAtTime(firstVoice ? 1 : 0, startAt);
+    if (!firstVoice) {
+      g.gain.linearRampToValueAtTime(1, startAt + fi);
+    }
+    g.gain.setValueAtTime(1, foStart);
+    g.gain.linearRampToValueAtTime(0, endAt);
+
+    src.connect(g).connect(masterGain);
+    try {
+      src.start(startAt, trimStart, playDur);
+    } catch (e) {
+      return;
+    }
+
+    src.onended = () => {
+      const idx = entry.sources.indexOf(voiceObj);
+      if (idx >= 0) entry.sources.splice(idx, 1);
+      try { src.disconnect(); } catch (e) {}
+      try { g.disconnect(); } catch (e) {}
+    };
+
+    // 在下次重叠起点前 ~180ms 预约下一个声部，确保音频时钟无缝衔接
+    const nextStart = startAt + stepSec;
+    const delayMs = Math.max(50, (nextStart - c.currentTime - 0.18) * 1000);
+    entry.nextTimer = setTimeout(() => {
+      if (entry.stopped || ambState !== entry) return;
+      scheduleVoice(Math.max(nextStart, c.currentTime + 0.02), false);
+    }, delayMs);
+  };
+
+  scheduleVoice(now + 0.02, true);
+  return true;
+}
+
+function startHtmlAmbience(name, volume, fadeMs, token) {
+  if (token !== ambToken) return;
   const el = new Audio(`audio/amb/${name}.mp3`);
   el.loop = true;
   el.preload = 'auto';
   el.volume = 0;
-  const entry = { name, el, baseVol: volume, cancelFade: null };
+  const entry = { mode: 'html', name, el, baseVol: volume, cancelFade: null };
   ambState = entry;
   el.play().then(() => {
-    if (ambState === entry) {
-      entry.cancelFade = fadeElement(el, effectiveAmbVol(volume), fade);
+    if (ambState === entry && token === ambToken) {
+      entry.cancelFade = fadeElement(el, effectiveAmbVol(volume), fadeMs);
+    } else {
+      try { el.pause(); el.src = ''; } catch (e) {}
     }
   }).catch(() => {});
+}
+
+function applyAmbience(name, opts = {}) {
+  const { volume = 0.35, fade = 1100 } = opts;
+
+  if (!name || name === 'none') {
+    ambToken++;
+    const old = ambState;
+    ambState = null;
+    stopAmbState(old, fade);
+    return;
+  }
+
+  // 同名音轨仅做音量平滑过渡，不打断无缝循环
+  if (ambState && ambState.name === name && !ambState.stopped) {
+    ambState.baseVol = volume;
+    if (ambState.mode === 'webaudio' && ambState.masterGain && ctx) {
+      const t = ctx.currentTime;
+      const curVal = ambState.masterGain.gain.value;
+      ambState.masterGain.gain.cancelScheduledValues(t);
+      ambState.masterGain.gain.setValueAtTime(Math.max(0, curVal), t);
+      ambState.masterGain.gain.linearRampToValueAtTime(effectiveAmbVol(volume), t + Math.max(0.05, fade / 1000));
+    } else if (ambState.el) {
+      if (ambState.cancelFade) ambState.cancelFade();
+      ambState.cancelFade = fadeElement(ambState.el, effectiveAmbVol(volume), fade);
+    }
+    return;
+  }
+
+  const token = ++ambToken;
+  const old = ambState;
+  ambState = null;
+  stopAmbState(old, Math.min(fade, 1100));
+
+  const c = ensureCtx();
+  if (!c) {
+    startHtmlAmbience(name, volume, fade, token);
+    return;
+  }
+  if (ambBuffers[name]) {
+    startWebAudioAmbience(name, ambBuffers[name], volume, fade, token);
+    return;
+  }
+  loadAmbBuffer(name).then(buf => {
+    if (token !== ambToken) return;
+    if (buf) {
+      startWebAudioAmbience(name, buf, volume, fade, token);
+    } else {
+      startHtmlAmbience(name, volume, fade, token);
+    }
+  });
 }
 
 function unlock() {
@@ -447,14 +652,24 @@ function unlock() {
 document.addEventListener('pointerdown', unlock, { once: true });
 document.addEventListener('keydown', unlock, { once: true });
 
+const voice = new FcVoiceSynth({
+  getContext: () => (unlocked ? ensureCtx() : null),
+  getGainScale: () => cfg.master * cfg.sfx,
+  isMuted: () => cfg.muted || dissociated
+});
+
 export const audio = {
+  voice,
   isMuted() { return cfg.muted; },
   getConfig() { return Object.assign({}, cfg); },
 
   setMuted(v) {
     cfg.muted = !!v;
     saveCfg();
-    if (cfg.muted) this.hold(false);
+    if (cfg.muted) {
+      this.hold(false);
+      voice.stop();
+    }
     updateLiveVolumes();
   },
 
@@ -467,6 +682,7 @@ export const audio = {
 
   setDissociated(v) {
     dissociated = !!v;
+    if (dissociated) voice.stop();
   },
 
   duck(on) {
@@ -515,6 +731,14 @@ export const audio = {
     }
     if (name === 'festival') {
       playFestivalSynth();
+      return;
+    }
+    if (STORY_SFX.includes(name)) {
+      if (!playBuffer(name, 0.62)) {
+        loadStorySfx(name).then(buf => {
+          if (buf && unlocked && !cfg.muted && !dissociated) playBuffer(name, 0.62);
+        });
+      }
       return;
     }
     if (UI_SOUNDS.includes(name)) {

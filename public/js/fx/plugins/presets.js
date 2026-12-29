@@ -74,4 +74,14 @@ export function registerBuiltinPresets(registry) {
       { id: 'vignette', layer: 'screen', params: { level: 0.22, color: '#241e16' } }
     ]
   });
+
+  registry.registerPreset('vortex_fall', {
+    label: '时空坠落',
+    description: '涡流呼呼风痕 + 疾驰星屑 + 隧道深暗角',
+    effects: [
+      { id: 'stars', layer: 'back', params: { level: 0.9, count: 90, speed: 2.2, meteorRate: 2.4 } },
+      { id: 'vortex-wind', layer: 'front', params: { level: 1.0, count: 52, speed: 1.35, swirl: 0.85 } },
+      { id: 'vignette', layer: 'screen', params: { level: 0.72, softness: 0.36, color: '#090714' } }
+    ]
+  });
 }

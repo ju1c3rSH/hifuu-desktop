@@ -1,19 +1,20 @@
 'use strict';
-/* story_directing.js - 全 18 章小说无损转写导演表（场景、立绘、FX、互动热点、分支选项与精准说话人归因）
+/* story_directing.js - 全 16 章 v3.0 精修小说无损转写导演表（DSL v8.0）
  *
- * 约束：
- *   - 严格使用已有 15 个 @scene、4 个 @char、5 个 @bgm、8 个 FX_PRESET、7 张道具 PNG
- *   - 严格使用 docs/场景与立绘提示词集-v1.0.md 记录的 42 个差分立绘
- *   - 世界 A（莲左梅右）与世界 B（梅左宇右）站位镜像
+ * 特点：
+ *   - 29 个场景（彻底修复 takao_shrine 木构神社前景误绑，新增 takao_ruins_above / usami_room_b / usami_market_b / konbini_street_night_b）
+ *   - 65 个立绘差分（55 个已落盘 + 10 个 v3.0 高光差分，未落盘前自动回退）
+ *   - 13 张电影级关键事件 CG（保留 6 张已核准 + 新增 7 张，废弃穿帮旧 CG cg_16_four_in_chamber 与旧紫外魔法阵 prop_uv_blank_page）
+ *   - 全部锚点严格匹配 f:\秘封平行世界\草稿\第01~16章 v3.0 定稿正文
  */
 
 const SPEAKERS = [
   '旁白',     // 0
   '莲子',     // 1
   '梅莉',     // 2
-  '宇佐见',   // 3
-  '梅莉（B）', // 4
-  '店长',     // 5
+  '宇佐见',     // 3
+  '玛艾露贝莉', // 4 (v3.1：与原初侧「梅莉」天然分流，消除「梅莉（B）」标签)
+  '店长',       // 5
   '管理员',   // 6
   '系统',     // 7
   '教务老师', // 8
@@ -39,73 +40,99 @@ const CHAPTERS = [
       'STAGE ch01 "第一章 · 广重号"',
       'SCENE train_night trans=fade time="2026/11/29 22:08" place="广重号 · 夜行列车"',
       'FX_PRESET train_night level=1',
-      'CHAR maribel_a slot=right pose=turn expr=neutral motion=enter',
-      'CHAR renko_a slot=left pose=notebook expr=neutral motion=enter'
+      'CHAR maribel_a slot=right pose=turn expr=neutral motion=enter mood=calm flip=0',
+      'CHAR renko_a slot=left pose=notebook expr=neutral motion=enter mood=focused flip=0'
     ],
     defaultSpeakers: { primary: 1, secondary: 2 },
     speakerOverrides: [
-      { match: '又在看那个？', spk: 1 },
-      { match: '地面光源，大气散射', spk: 1 },
+      { match: '又在看那个', spk: 1 },
+      { match: '天和地之间的界线', spk: 2 },
+      { match: '就在那里，被一条线切开了', spk: 2 },
+      { match: '地面光源叠加低层大气散射', spk: 1 },
+      { match: '所以我才喜欢', spk: 2 },
       { match: '五十三分钟走五十三站', spk: 1 },
+      { match: '说起来，莲子你这套守旧脾气', spk: 2 },
+      { match: '卡顿证明硬盘盘片真的在转', spk: 1 },
+      { match: '连坏掉的草稿也要留着', spk: 2 },
+      { match: '离线，老实，不会趁我不注意', spk: 1 },
+      { match: '宇佐见老师的古董方舟', spk: 2 },
+      { match: '那是你上次没点安全弹出', spk: 1 },
       { match: '莲子。', spk: 2 },
       { match: '嗯？', spk: 1 },
-      { match: '我昨天晚上做了一个梦', spk: 2 },
+      { match: '我昨晚做了个梦', spk: 2 },
       { match: '什么梦？', spk: 1 },
       { match: '一个没有你的世界', spk: 2 },
       { match: '没有灵异事件', spk: 1 },
+      { match: '我也以为自己会高兴', spk: 2 },
       { match: '哭了？', spk: 1 },
-      { match: '什么？', spk: 1 },
-      { match: '在梦里，我并不觉得奇怪', spk: 2 },
-      { match: '你最近睡得太少了', spk: 1 },
-      { match: '第三卷。', spk: 2 },
-      { match: '我不是说过，那本书上的东西', spk: 1 },
-      { match: '它不是那种', spk: 2 },
-      { match: '周一前两节正好没课', spk: 2 },
+      { match: '梦里我竟然不觉得奇怪', spk: 2 },
+      { match: '最近睡太少了', spk: 1 },
+      { match: '第三卷', spk: 2 },
+      { match: '旧籍上的记载不能全信', spk: 1 },
+      { match: '它才不是那种靠', spk: 2 },
+      { match: '明天周一前两节正好没课', spk: 2 },
       { match: '只看半小时', spk: 1 },
+      { match: '一言为定', spk: 2 },
       { match: '二十二点十一分', spk: 1 },
-      { match: '嗯。', spk: 1, afterAnchor: '莲子。”梅莉又叫她' },
-      { match: '如果那个梦是真的呢？', spk: 2 },
+      { match: '在。', spk: 1 },
+      { match: '要是那个梦是真的呢', spk: 2 },
       { match: '那我就去把你找回来', spk: 1 },
-      { match: '……嗯。', spk: 2 },
-      { match: '又怎么——', spk: 1 },
-      { match: '什么交界？', spk: 1 }
+      { match: '……嗯，说好了', spk: 2 },
+      { match: '怎么——', spk: 1 },
+      { match: '刚才在隧道里，我看见交界了', spk: 2 }
     ],
     cues: [
       {
-        before: '地面光源，大气散射',
-        lines: ['CHAR renko_a pose=talk expr=serious']
+        before: '天和地之间的界线，今晚画得格外清楚',
+        lines: ['CHAR maribel_a pose=window expr=lean mood=gentle flip=0']
       },
       {
-        before: '我知道。”梅莉说',
-        lines: ['CHAR maribel_a pose=turn expr=soft motion=nod']
+        before: '地面光源叠加低层大气散射',
+        lines: ['CHAR renko_a pose=talk expr=serious mood=focused flip=0']
       },
       {
-        after: '五十三分钟走五十三站',
+        before: '所以我才喜欢',
+        lines: ['CHAR maribel_a pose=turn expr=soft motion=nod mood=gentle flip=0']
+      },
+      {
+        before: '说起来，莲子你这套守旧脾气',
         lines: [
-          'CHAR maribel_a pose=idle expr=smile',
+          'CHAR maribel_a pose=idle expr=smile mood=gentle flip=0',
+          'SHOW_PROP prop_crt_xp_desk img="img/vn/props/prop_crt_xp_desk.png" title="USAMI-PC · CRT 与 Windows XP" caption="莲子的断网旧主机：笨重、读盘响，却不会从后台悄悄归并或抹掉任何原件。" pos=center'
+        ]
+      },
+      {
+        before: '卡顿证明硬盘盘片真的在转',
+        lines: ['CHAR renko_a pose=talk expr=serious mood=focused flip=0']
+      },
+      {
+        after: '那是你上次没点安全弹出',
+        lines: [
+          'HIDE_PROP',
+          'CHAR renko_a pose=notebook expr=worry mood=uneasy flip=0',
           'JUMP ch01_explore_hub',
           '@ch01_explore_hub:',
           'HOTSPOT hs_window x=74 y=34 w=14 h=18 label="起雾的车窗" -> ch01_hs_window once=1',
           'HOTSPOT hs_note   x=22 y=56 w=14 h=14 label="摊开的草稿本" -> ch01_hs_note once=1',
           'HOTSPOT hs_hat    x=58 y=60 w=14 h=14 label="白色荷叶帽" -> ch01_hs_hat once=1',
-          'EXPLORE "点击车厢里的光点观察细节，或直接合上草稿本继续阅读。" exitLabel="ch01_after_explore" exitText="合上草稿本 · 继续对话"',
+          'EXPLORE "检视车厢里的物件，或直接合上草稿本继续对话。" exitLabel="ch01_after_explore" exitText="合上草稿本 继续对话"',
           '@ch01_hs_window:',
           'SHOW_PROP prop_ticket_boat img="img/vn/props/prop_ticket_boat.png" title="折成小船的时刻表" caption="保永堂版《东海道五十三次》折页，终点是三条大桥。" pos=center',
-          'TEXT 2 "折页角落还贴着那张「广重三十六号」的小时刻表呢。"',
-          'TEXT 1 "五十三站跑五十三分钟，广重知道大概要气得把画笔折了。"',
+          'TEXT 1 "车厢暖气开得太足了，玻璃上全是雾，擦完又起一层。"',
+          'TEXT 2 "贴着凉玻璃反而清醒一点嘛。而且折成小船搁在这儿，看着很安心。"',
           'ADD bond 4',
           'HIDE_PROP',
           'JUMP ch01_explore_hub',
           '@ch01_hs_note:',
           'SHOW_PROP prop_manuscript_317 img="img/vn/props/prop_manuscript_317.png" title="页边被圈掉的数字" caption="超统一场论草稿，反复消不掉的常数 3.17。" pos=center',
           'TEXT 2 "莲子，这个数你今晚已经划掉第三次了。"',
-          'TEXT 1 "逻辑上是模型漏了约束。等明天回京都，我再把第三步重新推一遍。"',
+          'TEXT 1 "模型漏了约束。等明天回京都，我再把第三步重新推一遍。"',
           'SET_FLAG saw_train_317',
           'ADD resolve 5',
           'HIDE_PROP',
           'JUMP ch01_explore_hub',
           '@ch01_hs_hat:',
-          'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="白色宽檐荷叶帽" caption="褪色的灰紫丝带沾着白天东京那场小雨的潮气。" pos=center',
+          'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="白色宽檐荷叶帽" caption="褪色的灰粉丝带沾着白天东京那场小雨的潮气。" pos=center',
           'TEXT 2 "去年冬天你帮我系的结。要是松了，还帮我重系吗？"',
           'TEXT 1 "别乱拽就不会松。……真松了，给我就是了。"',
           'SET_FLAG tied_ribbon_promise',
@@ -116,19 +143,19 @@ const CHAPTERS = [
         ]
       },
       {
-        before: '我昨天晚上做了一个梦',
-        lines: ['CHAR maribel_a pose=idle expr=sad motion=lean', 'CHAR renko_a pose=notebook expr=neutral']
+        before: '我昨晚做了个梦',
+        lines: ['CHAR maribel_a pose=idle expr=sad motion=lean mood=depressed flip=0', 'CHAR renko_a pose=notebook expr=neutral mood=calm flip=0']
       },
       {
         before: '只看半小时',
-        lines: ['CHAR renko_a pose=talk expr=serious']
+        lines: ['CHAR renko_a pose=talk expr=serious mood=focused flip=0']
       },
       {
         before: '二十二点十一分',
-        lines: ['CHAR renko_a pose=talk expr=neutral']
+        lines: ['CHAR renko_a pose=talk expr=neutral mood=calm flip=0']
       },
       {
-        after: '如果那个梦是真的呢？',
+        after: '要是那个梦是真的呢',
         lines: [
           'CHOICE_START prompt="你要怎么回答她？"',
           '  OPT "「那我就去把你找回来。你看见的东西，我都信。」" -> ch01_opt_promise tag="羁绊 +"',
@@ -139,28 +166,36 @@ const CHAPTERS = [
           'ADD bond 10',
           'ADD resolve 8',
           'SET_FLAG promised_return',
-          'CHAR renko_a pose=talk expr=resolve motion=nod',
+          'CHAR renko_a pose=talk expr=resolve motion=nod mood=focused flip=0',
           'JUMP ch01_after_choice',
           '@ch01_opt_scold:',
           'ADD resolve 7',
           'ADD bond 4',
           'SET_FLAG scolded_softly',
-          'CHAR renko_a pose=notebook expr=worry',
-          'TEXT 1 "先把《燕石博物志》塞回包里。睡不够的人，梦没有采样价值。"',
+          'CHAR renko_a pose=notebook expr=worry mood=uneasy flip=0',
+          'TEXT 1 "先把书塞回包里，靠着睡半小时。困成这样，看见什么也不作数。"',
           'TEXT 2 "嘴硬。明明真丢了还是会来找我嘛。"',
           'JUMP ch01_after_choice',
           '@ch01_opt_hand:',
           'ADD bond 12',
           'SET_FLAG held_hand_train',
-          'CHAR renko_a pose=reach expr=soft motion=lean',
+          'CHAR renko_a pose=reach expr=soft motion=lean mood=gentle flip=0',
           'TEXT 0 "莲子伸手把梅莉凉透的指尖握住，梅莉整个人轻颤了一下。"',
           'JUMP ch01_after_choice',
           '@ch01_after_choice:'
         ]
       },
       {
-        before: '列车钻进了隧道。',
-        lines: ['SFX tick', 'CHAR maribel_a pose=idle expr=surprised', 'CHAR renko_a pose=talk expr=surprised']
+        before: '一声低闷的气流撞响，整列火车扎进隧道',
+        lines: ['SFX train_tunnel', 'CHAR maribel_a pose=idle expr=surprised mood=agitated flip=0', 'CHAR renko_a pose=talk expr=surprised mood=agitated flip=0']
+      },
+      {
+        before: '头顶行李架的阴影深处',
+        lines: ['CG cg_01_train_dew img="img/vn/cg/cg_01_train_dew.png" trans=fade title="违背重力的水珠" caption="行李架上的白色荷叶帽，丝带上残留的一滴雨水悄然向顶灯飘去。"']
+      },
+      {
+        after: '那粒水珠悄无声息地脱离布面',
+        lines: ['CG_HIDE trans=fade']
       }
     ]
   },
@@ -174,107 +209,120 @@ const CHAPTERS = [
     init: [
       'BGM cold vol=0.3',
       'STAGE ch02 "第二章 · 高雄的脉动"',
-      'SCENE takao_shrine trans=iris time="2026/11/30 10:15" place="高雄山麓 · 参道浓雾"',
+      'SCENE takao_forest_fog trans=iris time="2026/11/30 07:02" place="高雄参道 · 晨雾石阶"',
       'FX_PRESET takao_cave level=1',
-      'CHAR renko_a slot=left pose=notebook expr=worry motion=enter',
-      'CHAR maribel_a slot=right pose=idle expr=neutral motion=enter'
+      'CHAR renko_a slot=left pose=notebook expr=worry motion=enter mood=uneasy flip=0',
+      'CHAR maribel_a slot=right pose=idle expr=neutral motion=enter mood=calm flip=0'
     ],
     defaultSpeakers: { primary: 1, secondary: 2 },
     speakerOverrides: [
-      { match: '我不喜欢这条记载', spk: 1 },
-      { match: '可它上次说的', spk: 2 },
-      { match: '那口井后来被鉴定', spk: 1 },
-      { match: '但井底确实刻着星星', spk: 2 },
+      { match: '我不喜欢这种表述', spk: 1 },
+      { match: '可上次书里写的', spk: 2 },
+      { match: '后来文物部门鉴定', spk: 1 },
+      { match: '可井底确实刻着星图呀', spk: 2 },
       { match: '刻星星不能证明什么', spk: 1 },
-      { match: '那如果它是真的呢', spk: 2 },
-      { match: '那也不影响我们回家', spk: 1 },
-      { match: '影响。', spk: 2 },
-      { match: '莲子。”梅莉停下脚步', spk: 2 },
-      { match: '嗯？', spk: 1 },
-      { match: '你不觉得……太安静了吗', spk: 2 },
+      { match: '要是真叫我们撞见了呢', spk: 2 },
+      { match: '那也不耽误午饭前回去上课', spk: 1 },
+      { match: '耽误不了多少啦', spk: 2 },
+      { match: '安静得过分了吗', spk: 2 },
       { match: '海拔三百米上下', spk: 1 },
-      { match: '不是那种安静', spk: 2 },
-      { match: '我下去。', spk: 1 },
-      { match: '我跟你一起', spk: 2 },
-      { match: '不。你留在上面', spk: 1 },
-      { match: '如果出问题，你更需要我', spk: 2 },
-      { match: '……什么意思？', spk: 1 },
-      { match: '我不知道。”梅莉盯着', spk: 2 },
-      { match: '那是在？', spk: 1 },
-      { match: '在提醒我们', spk: 2 },
-      { match: '莲子。”她的声音有些发颤', spk: 2 },
-      { match: '别碰。', spk: 1 },
-      { match: '因为它不在', spk: 2 },
+      { match: '可我听着不像衰减', spk: 2 },
+      { match: '我先下', spk: 1 },
+      { match: '一块儿走', spk: 2 },
       { match: '什么意思？', spk: 1 },
-      { match: '我的意思是', spk: 2 },
-      { match: '梅莉。”莲子的声音压得很低', spk: 1 },
+      { match: '不像在吓唬人', spk: 2 },
+      { match: '它们不归咱们这边管', spk: 2 },
+      { match: '梅莉，往后退', spk: 1 },
       { match: '它在叫我', spk: 2 },
-      { match: '什么？', spk: 1 },
-      { match: '‘脉动’这个词不对', spk: 2 },
-      { match: '梅莉！”', spk: 1 },
-      { match: '梅莉。', spk: 1 },
+      { match: '别犯傻，回来', spk: 1 },
       { match: '……我一定会找到你', spk: 1 }
     ],
     cues: [
       {
-        before: '废神社比想象中还要破败。',
+        before: '废神社比预想的还要破败几分',
         lines: [
-          'SCENE takao_shrine trans=fade time="2026/11/30 10:37" place="高雄废神社 · 石缝与地下石室"',
-          'CHAR renko_a slot=left pose=talk expr=serious',
-          'CHAR maribel_a slot=right pose=idle expr=surprised'
+          'SCENE takao_ruins_above trans=fade time="2026/11/30 07:12" place="高雄废神社 · 塌陷主屋与窄石缝"',
+          'CHAR renko_a slot=left pose=talk expr=serious mood=focused flip=0',
+          'CHAR maribel_a slot=right pose=idle expr=surprised mood=agitated flip=0'
         ]
       },
       {
-        before: '别碰。',
+        before: '石阶湿滑冰凉，每级石心',
+        lines: ['SCENE takao_shrine trans=fade time="2026/11/30 07:15" place="高雄废神社 · 地下石室"']
+      },
+      {
+        before: '石室正中央孤零零立着一块矮小石碑',
+        lines: ['SHOW_PROP prop_stone_stele img="img/vn/props/prop_stone_stele.png" title="地下石碑" caption="入此门者，请先确认自己仍在被谁梦见。" pos=center']
+      },
+      {
+        before: '梅莉，往后退',
         lines: [
+          'HIDE_PROP',
           'SFX pulse',
           'FX_TRIGGER pulse-ring x=0.5 y=0.46 color="#f0e2c4" duration=1200 level=0.85',
           'FX shake level=0.6',
-          'CHAR renko_a pose=talk expr=serious'
+          'CHAR renko_a pose=talk expr=serious mood=focused flip=0'
         ]
       },
       {
-        before: '莲子刚迈出半步',
+        before: '莲子话音未落，第十三秒的舒张',
         lines: [
-          'CHAR maribel_a pose=reach expr=flustered motion=tremble',
+          'CHAR maribel_a pose=reach expr=flustered motion=tremble mood=uneasy flip=0',
           'CHOICE_START prompt="石室的缝隙骤然张开了。"',
-          '  OPT "扑过去，用全部力气攥住她的手腕" -> ch02_opt_wrist tag="羁绊 +"',
+          '  OPT "扑过去，用全部力气扣向她的左手" -> ch02_opt_wrist tag="羁绊 +"',
           '  OPT "拽住那顶被气流掀起的白色荷叶帽" -> ch02_opt_hat tag="锚点"',
           '  OPT "扯开嗓子喊她的全名" -> ch02_opt_name tag="执念 +"',
           'CHOICE_END',
           '@ch02_opt_wrist:',
           'ADD bond 8',
           'SET_FLAG grabbed_wrist',
-          'CHAR renko_a pose=reach expr=cry motion=step',
+          'CHAR renko_a pose=reach expr=cry motion=step mood=depressed flip=0',
           'JUMP ch02_after_choice',
           '@ch02_opt_hat:',
           'ADD resolve 8',
           'SET_FLAG grabbed_hat_first',
-          'CHAR renko_a pose=reach expr=resolve motion=step',
+          'CHAR renko_a pose=reach expr=resolve motion=step mood=focused flip=0',
           'JUMP ch02_after_choice',
           '@ch02_opt_name:',
           'ADD bond 6',
           'ADD resolve 6',
           'SET_FLAG called_fullname',
-          'CHAR renko_a pose=reach expr=cry motion=step',
+          'CHAR renko_a pose=reach expr=cry motion=step mood=depressed flip=0',
           'TEXT 1 "玛艾露贝莉——！"',
           'JUMP ch02_after_choice',
           '@ch02_after_choice:'
         ]
       },
       {
-        before: '梅莉的手从她的指尖滑了出去。',
-        lines: ['SFX glitch', 'FX flash level=1', 'CHAR_HIDE all motion=fade']
-      },
-      {
-        before: '莲子是在绝对的寂静中醒来的。',
+        before: '梅莉微凉的指尖顺着莲子颤抖的掌心',
         lines: [
-          'CHAR renko_a slot=left pose=idle expr=hollow motion=enter',
-          'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="遗落的白色荷叶帽" caption="帽檐内侧绣着一颗小小的星星。" pos=center'
+          'SFX glitch',
+          'FX flash level=1',
+          'CHAR_HIDE all motion=fade',
+          'CG cg_02_takao_slip img="img/vn/cg/cg_02_takao_slip.png" trans=split-world title="滑脱的指尖" caption="第十三秒，只扣到了左手的一截指尖。"'
         ]
       },
       {
-        after: '她把帽子贴在脸上。',
+        before: '坠落里没有上下之分',
+        lines: [
+          'AMB rain vol=0.35 fade=400',
+          'CG cg_vortex_tunnel img="img/vn/cg/cg_vortex_tunnel.png" trans=iris title="坠入时空涡流" caption="紫黑与青白光带拧作无边漩涡，风将呼喊撕得粉碎。"',
+          'FX_PRESET vortex_fall level=1',
+          'FX shake level=0.55'
+        ]
+      },
+      {
+        before: '死寂像潮水灌回耳朵时',
+        lines: [
+          'AMB stop fade=500',
+          'CG_HIDE trans=fade',
+          'FX_PRESET takao_cave level=1',
+          'CHAR renko_a slot=left pose=idle expr=hollow motion=enter mood=hollow flip=0',
+          'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="遗落的白色荷叶帽" caption="帽檐内衬里绣着梅莉亲手缝上去的五角小星。" pos=center'
+        ]
+      },
+      {
+        after: '莲子将脸埋进微凉的棉麻布面里',
         lines: ['HIDE_PROP']
       }
     ]
@@ -289,33 +337,41 @@ const CHAPTERS = [
     init: [
       'BGM ache vol=0.3',
       'STAGE ch03 "第三章 · 不存在的莲子"',
-      'SCENE merry_room_b trans=split-world time="2026/11/30 07:12" place="镜之京都 · 陌生的房间"',
+      'SCENE merry_room_b trans=split-world time="2026/11/30 07:12" place="另一侧京都 · 陌生的房间"',
       'FX_PRESET world_b_cold level=1',
-      'CHAR maribel_a slot=left pose=idle expr=hollow motion=enter'
+      'CHAR maribel_a slot=left pose=nohat expr=worry motion=enter mood=hollow flip=1'
     ],
     defaultSpeakers: { primary: 2, secondary: 3 },
     speakerOverrides: [
       { match: '您拨打的号码是空号', spk: 7 },
       { match: '……莲子？”', spk: 2 },
       { match: '原来不是梦', spk: 2 },
-      { match: '莲子，是我，梅莉', spk: 2 },
-      { match: '……我们认识吗？', spk: 3 }
+      { match: '莲子，是我呀', spk: 2 },
+      { match: '……我们认识吗', spk: 3 }
     ],
     cues: [
       {
-        before: '窗外是京都。',
-        lines: ['SCENE kyoto_street_b trans=fade time="2026/11/30 08:15" place="京都冬日街头 · 鸭川畔"']
+        before: '掀开被角坐上床沿',
+        lines: ['SHOW_PROP prop_clinic_slip img="img/vn/props/prop_clinic_slip.png" title="玄关的精神科复诊单" caption="玛艾露贝莉·赫恩　11/30　08:30　精神科复诊。" pos=center']
       },
       {
-        before: '京都大学比梅莉记忆中要安静。',
+        before: '踏出公寓面对早高峰街道',
+        lines: [
+          'HIDE_PROP',
+          'SCENE kyoto_street_b trans=fade time="2026/11/30 08:15" place="京都冬日街头 · 鸭川畔"',
+          'CHAR maribel_a slot=left pose=cardigan expr=chill mood=uneasy flip=1'
+        ]
+      },
+      {
+        before: '沿着熟悉的街巷快步走向京都大学',
         lines: ['SCENE clubroom_b trans=fade time="2026/11/30 09:20" place="文化系馆三楼 · 储物间"']
       },
       {
-        before: '她在汤川纪念馆三楼的长廊里看见了莲子。',
+        before: '果然，推开纪念馆一楼玻璃门',
         lines: [
-          'SCENE kyodai_corridor_b trans=fade time="2026/11/30 09:42" place="京大理学部馆 · 长廊"',
-          'CHAR maribel_a slot=left pose=reach expr=surprised motion=enter',
-          'CHAR renko_b slot=right pose=hold expr=cold motion=enter'
+          'SCENE kyodai_corridor_b trans=fade time="2026/11/30 09:42" place="汤川纪念馆 · 长廊"',
+          'CHAR maribel_a slot=left pose=reach expr=surprised motion=enter mood=agitated flip=1',
+          'CHAR renko_b slot=right pose=hold expr=cold motion=enter mood=focused flip=0'
         ]
       }
     ]
@@ -330,64 +386,83 @@ const CHAPTERS = [
     init: [
       'BGM cold vol=0.28',
       'STAGE ch04 "第四章 · 冷漠的物理学者"',
-      'SCENE kyodai_corridor_b trans=fade time="2026/11/30 09:46" place="京大理学部馆 · 长廊"',
+      'SCENE kyodai_corridor_b trans=fade time="2026/11/30 09:46" place="汤川纪念馆 · 长廊"',
       'FX_PRESET world_b_cold level=0.85',
-      'CHAR maribel_a slot=left pose=idle expr=sad motion=enter',
-      'CHAR renko_b slot=right pose=hold expr=cold'
+      'CHAR maribel_a slot=left pose=cardigan expr=chill motion=enter mood=depressed flip=1',
+      'CHAR renko_b slot=right pose=hold expr=cold mood=focused flip=0'
     ],
     defaultSpeakers: { primary: 2, secondary: 8 },
     speakerOverrides: [
-      { match: '如果有学分或者名册上的问题', spk: 3 },
-      { match: '玛艾露贝莉·赫恩。”老师念', spk: 8 },
-      { match: '这个备注是——', spk: 2 },
-      { match: '入学第二年登记的', spk: 8 },
-      { match: '找教室？今天周一', spk: 6 },
-      { match: '请问，”梅莉指着那扇门', spk: 2 },
-      { match: '储物间啊。堆了四五年了', spk: 6 },
-      { match: '您记得……秘封俱乐部吗', spk: 2 },
-      { match: '什么俱乐部？', spk: 6 },
-      { match: '秘封。秘密的秘', spk: 2 },
-      { match: '同学，”他很客气地说', spk: 6 },
-      { match: '燕石博物志？”一乘寺那家店', spk: 11 },
-      { match: '不是。”', spk: 2 },
-      { match: '那没有了。”老板摆摆手', spk: 11 },
+      { match: '如果是学分或者名册上的事务', spk: 3 },
+      { match: '玛艾露贝莉·赫恩，相对性精神学', spk: 8 },
+      { match: '这条备注是什么时候添的', spk: 2 },
+      { match: '大二上学期', spk: 8 },
+      { match: '姑娘找活动室', spk: 6 },
+      { match: '请问这间储物间', spk: 2 },
+      { match: '堆杂物堆了四五年喽', spk: 6 },
+      { match: '您听过', spk: 2 },
+      { match: '大学登记册里从没立过', spk: 6 },
+      { match: '《燕石博物志》？店里从没进过', spk: 11 },
       { match: '——然后？', spk: 3 },
-      { match: '莲子。”她对着空无一人', spk: 2 },
-      { match: '不要放弃。”她又说了一句', spk: 2 },
-      { match: '我要让你看见我', spk: 2 }
+      { match: '不要放弃', spk: 2 }
     ],
     cues: [
       {
-        before: '教务处在二楼。',
-        lines: ['CHAR_HIDE right motion=fade']
-      },
-      {
-        before: '部室在文化系馆的三楼。',
-        lines: ['SCENE clubroom_b trans=fade time="2026/11/30 13:15" place="文化系馆三楼 · 储物间"']
-      },
-      {
-        before: '下午她去了旧书店。',
-        lines: ['SCENE kyoto_street_b trans=fade time="2026/11/30 15:10" place="一乘寺旧书店 · 鸭川畔"']
-      },
-      {
-        before: '汤川纪念馆的灯还亮着。',
+        before: '二楼教务处暖气足得发闷',
         lines: [
-          'SCENE lab_b trans=fade time="2026/11/30 18:40" place="汤川纪念馆 · 物理实验室"',
-          'CHAR renko_b slot=right pose=notebook expr=cold motion=enter',
-          'CHAR maribel_a slot=left pose=idle expr=worry motion=enter'
+          'CHAR_HIDE right motion=fade',
+          'SCENE kyodai_office_b trans=fade time="2026/11/30 10:25" place="京大二楼 · 教务处"',
+          'CHAR npc_teacher slot=right pose=npc expr=teacher alpha=0.88 motion=enter mood=calm flip=0'
         ]
       },
       {
-        before: '她刚要起身，忽然看见汤川纪念馆的顶楼又亮起了一层灯。',
-        lines: ['CHAR renko_b pose=turn expr=hollow']
+        before: '重新折返文化系馆三楼时',
+        lines: [
+          'CHAR_HIDE right motion=fade',
+          'SCENE clubroom_b trans=fade time="2026/11/30 13:15" place="文化系馆三楼 · 储物间"',
+          'CHAR npc_caretaker slot=right pose=npc expr=caretaker alpha=0.88 motion=enter mood=calm flip=0'
+        ]
       },
       {
-        after: '我要让你看见我。',
+        before: '午后从寺町通一路问到一乘寺',
+        lines: [
+          'CHAR_HIDE right motion=fade',
+          'SCENE bookstore_b trans=fade time="2026/11/30 15:10" place="一乘寺 · 旧书店"'
+        ]
+      },
+      {
+        before: '橱窗外的街角立着一块高清电子宣传屏',
+        lines: ['SHOW_PROP prop_kwaidan_poster img="img/vn/props/prop_kwaidan_poster.png" title="《怪谈》数字文献纪念展" caption="科学世纪体面地陈列祖先的怪谈，却把继承那双眼睛的活人写进电子病历。" pos=center']
+      },
+      {
+        before: '傍晚沿着鸭川走回校内',
+        lines: [
+          'HIDE_PROP',
+          'SCENE kyoto_street_b trans=fade time="2026/11/30 16:40" place="京都冬日街头 · 鸭川畔"'
+        ]
+      },
+      {
+        before: '四楼研究室里灯火通明',
+        lines: [
+          'SCENE lab_b trans=fade time="2026/11/30 18:40" place="汤川纪念馆 · 物理实验室"',
+          'CHAR renko_b slot=right pose=notebook expr=cold motion=enter mood=focused flip=0',
+          'CHAR maribel_a slot=left pose=idle expr=worry motion=enter mood=uneasy flip=1'
+        ]
+      },
+      {
+        before: '同一栋楼的顶层自习室空无一人',
+        lines: [
+          'SCENE empty_classroom_b trans=fade time="2026/11/30 23:05" place="汤川纪念馆 · 空自习室"',
+          'CHAR renko_b slot=right pose=turn expr=hollow mood=hollow flip=0'
+        ]
+      },
+      {
+        after: '迈出楼门，梅莉认真地一步步踩实',
         lines: [
           'CHOICE_START prompt="走下楼梯前，她在心里记住什么？"',
           '  OPT "白板右下角那个被红笔圈住的 3.17" -> ch04_opt_317 tag="镜侧信赖 +"',
           '  OPT "对着空椅子问「然后」时的两秒停顿" -> ch04_opt_chair tag="羁绊 +"',
-          '  OPT "对着楼梯间轻声再说一遍：我要让你看见我" -> ch04_opt_vow tag="决意 +"',
+          '  OPT "对着楼梯间轻声再说一遍：不要放弃" -> ch04_opt_vow tag="决意 +"',
           'CHOICE_END',
           '@ch04_opt_317:',
           'ADD b_trust 10',
@@ -415,11 +490,11 @@ const CHAPTERS = [
     init: [
       'BGM ache vol=0.28',
       'STAGE ch05 "第五章 · 四百页"',
-      'SCENE merry_room_b trans=fade time="2026/12/01 22:15" place="梅莉的独居公寓"',
+      'SCENE merry_room_b trans=fade time="2026/12/01 22:15" place="三〇二室 · 独居公寓"',
       'FX clear',
       'FX erasure level=0.45',
       'CHAR_HIDE all motion=fade',
-      'CHAR maribel_a slot=right pose=idle expr=sad motion=enter'
+      'CHAR maribel_a slot=right pose=nohat expr=worry motion=enter mood=depressed flip=0'
     ],
     defaultSpeakers: { primary: 4, secondary: 2 },
     speakerOverrides: [
@@ -427,7 +502,7 @@ const CHAPTERS = [
     ],
     cues: [
       {
-        before: '抽屉里没有药',
+        before: '倒了半杯凉水却没碰',
         lines: [
           'JUMP ch05_room_explore',
           '@ch05_room_explore:',
@@ -438,11 +513,12 @@ const CHAPTERS = [
           'SHOW_PROP prop_medicine_bottle img="img/vn/props/prop_medicine_bottle.png" title="精神科处方药瓶" caption="标签朝着墙壁：解离性界线妄想。睡前一粒。" pos=center',
           'TEXT 0 "标签翘起了一角，贴在塑料瓶身上朝着墙壁。"',
           'SET_FLAG saw_med_bottle',
+          'ADD b_trust 5',
           'HIDE_PROP',
           'JUMP ch05_room_explore',
           '@ch05_hs_sketch:',
           'SHOW_PROP prop_sketchbook img="img/vn/props/prop_sketchbook.png" title="四百页素描本" caption="从第一页到第四百页，全是同一个金色短发的背影。" pos=center',
-          'TEXT 0 "牛皮纸封面四角磨圆了，摊开比两个手掌还大。"',
+          'TEXT 0 "牛皮纸封面四角磨圆了，摊开足有两掌宽。"',
           'SET_FLAG saw_sketchbook',
           'ADD resolve 8',
           'HIDE_PROP',
@@ -451,16 +527,22 @@ const CHAPTERS = [
         ]
       },
       {
-        before: '门外忽然有了脚步声。',
+        before: '桌面压着红印催缴电费单',
+        lines: ['SHOW_PROP prop_disown_letter img="img/vn/props/prop_disown_letter.png" title="亲族断绝通知" caption="无日期，印章被水洇过，边角发硬。" pos=center']
+      },
+      {
+        before: '重回床沿坐下没多久',
         lines: [
-          'SFX tick',
-          'CHAR maribel_b slot=left pose=sketch expr=hollow alpha=0.68 motion=enter',
-          'CHAR maribel_a slot=right pose=idle expr=surprised'
+          'HIDE_PROP',
+          'SFX footsteps',
+          'CHAR maribel_b slot=left pose=coffee expr=hold alpha=0.68 motion=enter mood=hollow flip=0',
+          'CHAR maribel_a slot=right pose=idle expr=surprised mood=agitated flip=0',
+          'CG cg_05_two_maribels img="img/vn/cg/cg_05_two_maribels.png" trans=fade title="两张一模一样的脸" caption="……今天连灯开着，也没散掉吗？"'
         ]
       },
       {
-        before: '她伸手把灯关了。',
-        lines: ['CHAR maribel_b pose=sketch expr=soft alpha=0.60']
+        before: '矮桌塑料袋散着淡淡热气',
+        lines: ['CG_HIDE trans=fade', 'CHAR maribel_b pose=sketch expr=soft alpha=0.60 mood=hollow flip=0']
       }
     ]
   },
@@ -477,60 +559,97 @@ const CHAPTERS = [
       'SCENE renko_room_a trans=split-world time="2026/12/02 06:40" place="莲子公寓 · 书桌抽屉"',
       'FX_PRESET clubroom_sunset level=0.75',
       'CHAR_HIDE right motion=fade',
-      'CHAR renko_a slot=left pose=notebook expr=worry motion=enter',
-      'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="抽屉第三格的荷叶帽" caption="内衬左侧绣着五角小星，接缝处压着干涸血点。" pos=center'
+      'CHAR renko_a slot=left pose=notebook expr=worry motion=enter mood=uneasy flip=0',
+      'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="抽屉第三格的荷叶帽" caption="内衬左侧绣着五角小星，接缝处压着四毫米血点。" pos=center'
     ],
     defaultSpeakers: { primary: 1, secondary: 7 },
     speakerOverrides: [
+      { match: '系统归档里只有您一位', spk: 15 },
       { match: '您拨打的号码是空号', spk: 7 },
       { match: '二十三点——', spk: 1 }
     ],
     cues: [
       {
-        before: '她坐在床沿上',
-        lines: ['HIDE_PROP']
+        before: '自高雄脱险后，她在医院观察室',
+        lines: ['HIDE_PROP', 'SCENE hospital_room_a trans=fade time="2026/12/01 07:10" place="京都 · 留观病房"']
       },
       {
-        before: '二十三点——',
+        before: '直熬到第三天清早才回到左京区',
+        lines: ['SCENE renko_room_a trans=fade time="2026/12/02 06:40" place="莲子公寓 · 书桌抽屉"']
+      },
+      {
+        before: '午后翻到床底旧纸箱最底层',
+        lines: ['SHOW_PROP prop_photo_bike_fade img="img/vn/props/prop_photo_bike_fade.png" title="哲学之道旧合照" caption="色彩比上月淡了一截，细节一点点输给相纸。" pos=center']
+      },
+      {
+        before: '点击打印留档',
+        lines: ['HIDE_PROP', 'SHOW_PROP prop_blank_printout img="img/vn/props/prop_blank_printout.png" title="吐出的白纸" caption="墨盒绿灯常亮，纸槽里却只有一张雪白 A4 纸。" pos=center']
+      },
+      {
+        before: '死寂压在公寓里，莲子骤然转身按亮了',
+        lines: [
+          'HIDE_PROP',
+          'CHAR renko_a pose=pc expr=focus mood=focused flip=0',
+          'CG cg_06_crt_ark img="img/vn/cg/cg_06_crt_ark.png" trans=fade title="断网的证据方舟" caption="云端早已抹净，老式 CRT 与 Windows XP 磁盘仍替她咬住完好原图与七秒笑声。"'
+        ]
+      },
+      {
+        before: '窗外暮色沉透，公寓对面的写字楼',
+        lines: ['CG_HIDE trans=fade']
+      },
+      {
+        before: '尾音戛然卡死在喉间',
         lines: [
           'SFX glitch',
           'FX_TRIGGER glitch level=0.65 duration=280',
-          'CHAR renko_a pose=idle expr=hollow motion=tremble'
+          'CHAR renko_a pose=idle expr=hollow motion=tremble mood=hollow flip=0'
         ]
       },
       {
-        before: '两点半，她爬起来',
+        before: '心底一阵发冷，几乎喘不过气来',
         lines: [
-          'SHOW_PROP prop_red_note img="img/vn/props/prop_red_note.png" title="第一张红笔便签" caption="她存在。贴在公寓墙上，四个角一一压平。" pos=center',
-          'CHAR renko_a pose=notebook expr=resolve'
+          'SHOW_PROP prop_red_note img="img/vn/props/prop_red_note.png" title="第一张红笔便签" caption="她存在。贴在公寓墙上，四角被胶带一一按平。" pos=center',
+          'CHAR renko_a pose=notebook expr=resolve mood=focused flip=0'
         ]
       },
       {
-        after: '中间空着的地方，还够贴很多张。',
+        after: '莲子伸手轻轻摸过桌角那顶白帽微卷的帽檐',
         lines: [
           'HIDE_PROP',
           'CHOICE_START prompt="要打开旧电脑核查退信与录音吗？"',
           '  OPT "打开 2003 年的旧电脑，查邮件、通信与刻痕" -> ch06_desktop tag="切入 XP 桌面"',
-          '  OPT "先合上记录本，切回镜之京都另一侧" -> ch06_skip_desktop tag="直接继续"',
+          '  OPT "先合上记录本，切回另一侧京都" -> ch06_skip_desktop tag="直接继续"',
           'CHOICE_END',
           '@ch06_desktop:',
           'DESKTOP day=5 goal="在电脑中查看退信、秘封通信与刻痕照（完成后点右下角回到场景）。" open="mail" returnLabel="ch06_after_desktop"',
           '@ch06_after_desktop:',
           'SCENE renko_room_a trans=crt-out time="2026/12/02 02:55" place="莲子公寓 · 深夜书桌"',
           'FX_PRESET clubroom_sunset level=0.72',
-          'CHAR renko_a slot=left pose=notebook expr=resolve motion=enter',
+          'CHAR renko_a slot=left pose=pc expr=focus motion=enter mood=focused flip=0',
           'IF_FLAG ev_bounce ch06_ev_bounce',
           'JUMP ch06_ev_check2',
           '@ch06_ev_bounce:',
           'ADD resolve 6',
-          'TEXT 1 "三封退信的理由一级比一级冷——从「地址不存在」到「该域不存在」。"',
+          'TEXT 1 "前两封还能收到退信回执，最后那封连对方服务器域都不认了。"',
           'JUMP ch06_ev_check2',
           '@ch06_ev_check2:',
           'IF_FLAG ev_curve ch06_ev_curve',
-          'JUMP ch06_skip_desktop',
+          'JUMP ch06_ev_check3',
           '@ch06_ev_curve:',
           'ADD resolve 8',
-          'TEXT 1 "刻痕间距拍下了上一周期的弧线，正好能接着往下算。"',
+          'TEXT 1 "刻痕间距收紧的规律量出来了，和卷三里那句十三日刚好对得上。"',
+          '@ch06_ev_check3:',
+          'IF_FLAG ev_rec ch06_ev_rec',
+          'JUMP ch06_ev_check4',
+          '@ch06_ev_rec:',
+          'ADD resolve 5',
+          'TEXT 1 "录音里那几下低沉的余震还在，证明不是我自己幻听。"',
+          '@ch06_ev_check4:',
+          'IF_FLAG note_kept ch06_note_kept',
+          'JUMP ch06_skip_desktop',
+          '@ch06_note_kept:',
+          'ADD bond 5',
+          'TEXT 1 "桌上的便签还在。写了总比什么也不留强。"',
           '@ch06_skip_desktop:'
         ]
       }
@@ -549,7 +668,7 @@ const CHAPTERS = [
       'SCENE lab_b trans=split-world time="2026/12/02 22:46" place="汤川纪念馆 · 物理实验室"',
       'FX clear',
       'CHAR_HIDE left motion=fade',
-      'CHAR renko_b slot=right pose=notebook expr=cold motion=enter'
+      'CHAR renko_b slot=right pose=notebook expr=cold motion=enter mood=focused flip=0'
     ],
     defaultSpeakers: { primary: 3, secondary: 2 },
     speakerOverrides: [
@@ -558,92 +677,102 @@ const CHAPTERS = [
       { match: '实验室夜间不对外开放', spk: 3 },
       { match: '还是那个数吗', spk: 2 },
       { match: '你怎么知道我在算什么', spk: 3 },
-      { match: '我不知道。”门外的人说', spk: 2 },
-      { match: '如果你是来问学籍的事', spk: 3 },
-      { match: '我不是来问学籍', spk: 2 },
-      { match: '那么请你说明来意', spk: 3 },
-      { match: '你算不掉', spk: 2 },
-      { match: '这个判断需要证据', spk: 3 },
-      { match: '我知道。”', spk: 2, afterAnchor: '这个判断需要证据' },
-      { match: '你有数据？', spk: 3 },
-      { match: '有观测记录？', spk: 3 },
-      { match: '有可重复的实验？', spk: 3 },
-      { match: '这个世界，”她又说', spk: 2 },
-      { match: '你刚才说，你看见过', spk: 3 },
-      { match: '线。”', spk: 2 },
-      { match: '什么线？', spk: 3 },
-      { match: '把东西和东西分开的线', spk: 2 },
-      { match: '我理解不了', spk: 3 },
-      { match: '我知道。”', spk: 2, afterAnchor: '我理解不了' },
-      { match: '暂时理解不了', spk: 3 },
-      { match: '嗯。”', spk: 2 },
-      { match: '所以我没有办法继续这个对话', spk: 3 },
-      { match: '即使记录仪出现未知的成像盲区', spk: 3 },
-      { match: '……你算到卡住的时候', spk: 2 },
-      { match: '还有，”对方说', spk: 2 },
-      { match: '那……”她抬起眼', spk: 2 },
-      { match: '‘我’不是物理量', spk: 3 },
-      { match: '我不懂那些公式', spk: 2 },
-      { match: '你叫什么？', spk: 3 },
+      { match: '但我看见过', spk: 2 },
+      { match: '若要咨询学籍', spk: 3 },
+      { match: '并非学籍之事', spk: 2 },
+      { match: '该判断缺乏证据', spk: 3 },
+      { match: '我知道。', spk: 2 },
+      { match: '有无可复现数据', spk: 3 },
+      { match: '没有你设想得那么严实', spk: 2 },
+      { match: '看见什么？', spk: 3 },
+      { match: '线。', spk: 2 },
+      { match: '何种线？', spk: 3 },
+      { match: '分隔万物与万物的线', spk: 2 },
+      { match: '无法理解，且缺乏可检验内容', spk: 3 },
+      { match: '即使记录仪', spk: 3 },
+      { match: '即便成像设备出现未知光学盲区', spk: 3 },
+      { match: '你算到卡住的时候', spk: 2 },
+      { match: '并且你右手边那把椅子', spk: 2 },
+      { match: '倘若，那个数字是因为我呢', spk: 2 },
+      { match: '不是物理量', spk: 3 },
+      { match: '我不懂那些方程', spk: 2 },
+      { match: '姓名。', spk: 3 },
       { match: '玛艾露贝莉·赫恩', spk: 2 },
       { match: '赫恩小姐', spk: 3 },
-      { match: '我知道。”', spk: 2, afterAnchor: '赫恩小姐' },
-      { match: '我也不能帮你', spk: 3 },
-      { match: '我知道。”', spk: 2, afterAnchor: '我也不能帮你' },
-      { match: '你可以记下来', spk: 2 },
-      { match: '记什么？', spk: 3 },
-      { match: '你看见的事', spk: 2 },
-      { match: '没有结论的观察没有意义', spk: 3 },
-      { match: '那就先别写结论', spk: 2 },
-      { match: '别扔。”她说', spk: 2 },
-      { match: '你为什么认为我会扔掉它', spk: 3 }
+      { match: '可以先记下来', spk: 2 },
+      { match: '那本稿子，别扔', spk: 2 },
+      { match: '凭何判定我会丢弃', spk: 3 }
     ],
     cues: [
       {
-        before: '抽屉最底层是一份手稿。',
+        before: '宇佐见，我先走了',
+        lines: ['CHAR npc_colleague slot=left pose=npc expr=colleague alpha=0.88 motion=enter mood=calm flip=0']
+      },
+      {
+        before: '进度条走完末段归零',
+        lines: ['CHAR_HIDE left motion=fade']
+      },
+      {
+        before: '灰色硬纸板封面的手稿静静躺在里面',
         lines: [
           'SHOW_PROP prop_manuscript_317 img="img/vn/props/prop_manuscript_317.png" title="未发表手稿" caption="《论非闭合边界项作为物理常数的可能性》——无法消除的 3.17。" pos=center'
         ]
       },
       {
-        before: '走廊里有人停下了脚步。',
+        before: '玻璃门外蓦地驻足一道身影',
         lines: [
           'HIDE_PROP',
-          'SFX tick',
-          'CHAR maribel_a slot=left pose=idle expr=serious motion=enter',
-          'CHAR renko_b slot=right pose=hold expr=cold'
+          'SFX footsteps',
+          'CHAR maribel_a slot=left pose=idle expr=serious motion=enter mood=focused flip=1',
+          'CHAR renko_b slot=right pose=hold expr=cold mood=focused flip=0'
         ]
       },
       {
-        after: '即使记录仪出现未知的成像盲区',
+        before: '莲子立刻松开门把，自门侧储物柜取出',
+        lines: [
+          'SFX camera_shutter',
+          'CHAR renko_b pose=camera expr=aim mood=focused flip=0',
+          'CG cg_07_glass_camera img="img/vn/cg/cg_07_glass_camera.png" trans=fade title="取景框里的空白" caption="走廊与消防栓一清二楚，唯独梅莉站立的位置是一片均匀空白。"'
+        ]
+      },
+      {
+        after: '即便成像设备出现未知光学盲区',
         lines: [
           'CHOICE_START prompt="隔着那道玻璃门，你怎么让她真正停下来？"',
-          '  OPT "「可你把它去掉了，它又自己回来，对不对？」" -> ch07_opt_emp tag="镜侧信赖 +"',
+          '  OPT "「可你把它剔除之后，它仍会自己回来，对不对？」" -> ch07_opt_emp tag="镜侧信赖 +"',
           '  OPT "「你对着空椅子说『然后』的时候，是在等谁？」" -> ch07_opt_chair tag="羁绊 +"',
-          '  OPT "「既然照片里没有我，就先记进你的观察日记里吧。」" -> ch07_opt_cam tag="决意 +"',
+          '  OPT "「既然相机拍不下来，就先记进你的记录本里吧。」" -> ch07_opt_cam tag="决意 +"',
           'CHOICE_END',
           '@ch07_opt_emp:',
           'ADD b_trust 18',
           'ADD resolve 6',
           'SET_FLAG b_opened_heart',
-          'CHAR renko_b pose=turn expr=surprised motion=tremble',
+          'CHAR renko_b pose=turn expr=surprised motion=tremble mood=agitated flip=0',
           'JUMP ch07_after_choice',
           '@ch07_opt_chair:',
           'ADD b_trust 16',
           'ADD bond 6',
           'SET_FLAG b_opened_heart',
-          'CHAR renko_b pose=turn expr=surprised motion=tremble',
+          'CHAR renko_b pose=turn expr=surprised motion=tremble mood=agitated flip=0',
           'JUMP ch07_after_choice',
           '@ch07_opt_cam:',
           'ADD resolve 12',
-          'CHAR renko_b pose=notebook expr=cold',
+          'CHAR renko_b pose=notebook expr=cold mood=focused flip=0',
           'JUMP ch07_after_choice',
           '@ch07_after_choice:'
         ]
       },
       {
-        before: '她回到座位上，重新点亮屏幕。',
-        lines: ['CHAR_HIDE left motion=fade', 'CHAR renko_b pose=notebook expr=cold']
+        before: '回到桌前重新点亮屏幕',
+        lines: ['CG_HIDE trans=fade', 'CHAR_HIDE left motion=fade', 'CHAR renko_b pose=notebook expr=cold mood=focused flip=0']
+      },
+      {
+        before: '凌晨一点整离开实验室前',
+        lines: ['SHOW_PROP prop_obs_log_blue img="img/vn/props/prop_obs_log_blue.png" title="异常观察日记" caption="深蓝布脊，页码印好——宇佐见的记录本。" pos=center']
+      },
+      {
+        after: '台灯光晕稳稳落在纸页上',
+        lines: ['HIDE_PROP']
       }
     ]
   },
@@ -660,24 +789,38 @@ const CHAPTERS = [
       'SCENE clubroom_a trans=split-world time="2026/12/04 02:43" place="秘封俱乐部 · 部室"',
       'FX_PRESET clubroom_sunset level=0.65',
       'CHAR_HIDE right motion=fade',
-      'CHAR renko_a slot=left pose=talk expr=serious motion=enter'
+      'CHAR renko_a slot=left pose=talk expr=serious motion=enter mood=focused flip=0'
     ],
     defaultSpeakers: { primary: 1, secondary: 0 },
     speakerOverrides: [
+      { match: '满涨。', spk: 1 },
       { match: '六点二十一分', spk: 1 },
-      { match: '梅莉，你告诉我。你想回来吗', spk: 1 }
+      { match: '梅莉，你告诉我，你想回来吗', spk: 1 }
     ],
     cues: [
       {
-        before: '写完最后一行，她把这一页从本子上撕下来。',
+        before: '石壁上层层嵌套的潮痕',
+        lines: ['SHOW_PROP prop_wall_photos_ruler img="img/vn/props/prop_wall_photos_ruler.png" title="刻痕照片与三角尺" caption="十二张东壁刻痕照与高中透明三角比例尺。" pos=center']
+      },
+      {
+        before: '更有分量的数据来自那段留在手机本地存储',
+        lines: ['HIDE_PROP', 'CHAR renko_a pose=pc expr=focus mood=focused flip=0']
+      },
+      {
+        before: '抓过黑色硬壳记录本翻过扉页',
+        lines: ['SHOW_PROP prop_obs_log_black img="img/vn/props/prop_obs_log_black.png" title="黑色硬壳观测日志" caption="落款永远写着：可信度：无法判定。" pos=center']
+      },
+      {
+        before: '撕下平整一页用胶纸紧贴在',
         lines: [
+          'HIDE_PROP',
           'SCENE renko_room_a trans=fade time="2026/12/04 06:15" place="莲子公寓 · 便签墙"',
-          'CHAR renko_a slot=left pose=idle expr=worry'
+          'CHAR renko_a slot=left pose=watch expr=check mood=uneasy flip=0'
         ]
       },
       {
-        before: '她重新坐回桌前',
-        lines: ['CHAR renko_a pose=idle expr=sad']
+        before: '新的一天悄然升起',
+        lines: ['CHAR renko_a pose=idle expr=sad mood=depressed flip=0']
       }
     ]
   },
@@ -694,51 +837,56 @@ const CHAPTERS = [
       'SCENE konbini_b trans=split-world time="2026/12/04 04:12" place="京都深夜便利店"',
       'FX_PRESET konbini_erasure level=1',
       'CHAR_HIDE right motion=fade',
-      'CHAR maribel_b slot=left pose=coat expr=sad alpha=0.55 motion=enter'
+      'CHAR maribel_b slot=left pose=coat expr=sad alpha=0.58 motion=enter mood=depressed flip=0'
     ],
     defaultSpeakers: { primary: 4, secondary: 3 },
     speakerOverrides: [
+      { match: '今早真冷啊', spk: 16 },
       { match: '辛苦了，黑——赫恩', spk: 12 },
-      { match: '进可以。”宇佐见侧过身', spk: 3 },
-      { match: '我查了京都大学学籍库', spk: 3 },
-      { match: '京都市居民登记', spk: 3 },
-      { match: '你从来没有出生过', spk: 3 },
-      { match: '可我周一去教务处的时候', spk: 2 },
-      { match: '有一个俱乐部。叫秘封俱乐部', spk: 2 },
-      { match: '两个人。我，和一个叫莲子的人', spk: 2 },
-      { match: '十一月二十九号晚上', spk: 2 },
-      { match: '第二天，三十号早上', spk: 2 },
-      { match: '我碰了墙壁上的一道裂缝', spk: 2 },
-      { match: '这个世界。这个世界里没有秘封俱乐部', spk: 2 },
-      { match: '我在这里走了三天', spk: 2 },
-      { match: '你桌上那本手稿', spk: 2 },
-      { match: '第九页还是第十页', spk: 2 },
-      { match: '她也消不掉', spk: 2 },
-      { match: '……什么数。', spk: 3 },
-      { match: '三点一七。', spk: 2 },
-      { match: '这行字，我写了两年', spk: 3 },
-      { match: '她数的是十三。', spk: 2 },
-      { match: '等衰减率下', spk: 3 },
-      { match: '今天是十二月四号', spk: 3 },
-      { match: '门锁了就敲窗户', spk: 3 }
+      { match: '进来可以', spk: 3 },
+      { match: '米倒多了，放凉浪费', spk: 3 },
+      { match: '你手稿里那个怎么也归不了零', spk: 2 },
+      { match: '你手稿里那个消不掉的常数', spk: 2 },
+      { match: '我来自另一个拥有秘封俱乐部', spk: 2 },
+      { match: '在广重号上，莲子按宇宙学观测参数', spk: 2 },
+      { match: '这两年我把它锁在抽屉里', spk: 3 },
+      { match: '按你转述的粗糙拟合', spk: 3 },
+      { match: '门落锁了便用这把', spk: 3 },
+      { match: '早饭下次不必故意煮那么多', spk: 2 }
     ],
     cues: [
       {
-        before: '回到公寓要穿过两条街。',
-        lines: ['SCENE merry_room_b trans=fade time="2026/12/04 05:25" place="梅莉的独居公寓"']
+        before: '回到北门外第三栋三楼的单人房',
+        lines: ['SCENE apartment_mailbox_b trans=fade time="2026/12/04 05:25" place="北门外公寓 · 一楼信箱"']
       },
       {
-        before: '一个小时后。大学北门外',
+        before: '同一个清晨，相距两条街',
         lines: [
-          'SCENE lab_b trans=fade time="2026/12/04 06:20" place="北门外公寓 · 宇佐见住处"',
+          'SCENE usami_room_b trans=fade time="2026/12/04 06:20" place="北门旧楼五楼 · 宇佐见公寓"',
           'FX_PRESET world_b_cold level=0.8',
-          'CHAR maribel_a slot=left pose=idle expr=serious motion=enter',
-          'CHAR renko_b slot=right pose=hold expr=serious motion=enter'
+          'CHAR maribel_a slot=left pose=nohat expr=worry motion=enter mood=uneasy flip=1',
+          'CHAR renko_b slot=right pose=notebook expr=cold motion=enter mood=focused flip=0'
         ]
       },
       {
-        before: '然后她做了一件梅莉没有料到的事',
-        lines: ['CHAR renko_b pose=turn expr=soft']
+        before: '次日午后一同前往超市采买',
+        lines: ['SCENE usami_market_b trans=fade time="2026/12/03 14:20" place="北门超市 · 冷白货架通道"']
+      },
+      {
+        before: '直到十二月四日入夜',
+        lines: ['SCENE usami_room_b trans=fade time="2026/12/04 21:15" place="北门旧楼五楼 · 宇佐见公寓"']
+      },
+      {
+        before: '话音落地，她并没有急着追加任何安慰',
+        lines: [
+          'CHAR renko_b pose=turn expr=soft mood=gentle flip=0',
+          'CHAR maribel_a pose=nohat expr=smile mood=gentle flip=1',
+          'SHOW_PROP prop_spare_key_cups img="img/vn/props/prop_spare_key_cups.png" title="黄铜备用钥匙与双人玻璃杯" caption="门落锁了便用这把。早晚对比照还得继续拍。" pos=center'
+        ]
+      },
+      {
+        after: '宇佐见步子顿了一顿',
+        lines: ['HIDE_PROP']
       }
     ]
   },
@@ -755,35 +903,62 @@ const CHAPTERS = [
       'SCENE clubroom_a trans=fade time="2026/12/09 06:03" place="秘封俱乐部 · 部室"',
       'FX_PRESET clubroom_sunset level=0.7',
       'CHAR_HIDE right motion=fade',
-      'CHAR renko_a slot=left pose=idle expr=worry motion=enter'
+      'CHAR renko_a slot=left pose=idle expr=worry motion=enter mood=uneasy flip=0'
     ],
     defaultSpeakers: { primary: 1, secondary: 4 },
-    speakerOverrides: [],
+    speakerOverrides: [
+      { match: '表一直这么排的呀', spk: 5 },
+      { match: '……不好意思，', spk: 13 },
+      { match: '你是三〇二室的', spk: 13 },
+      { match: '是的，每个月十号按时交租', spk: 4 }
+    ],
     cues: [
       {
-        before: '下午，她回到公寓。',
-        lines: ['SCENE renko_room_a trans=fade time="2026/12/09 15:10" place="莲子公寓 · 深夜书桌"']
+        before: '窗帘拉严后屋里暗下来',
+        lines: [
+          'SCENE renko_room_a trans=fade time="2026/12/09 15:10" place="莲子公寓 · 深夜书桌"',
+          'CHAR renko_a slot=left pose=pc expr=focus mood=focused flip=0'
+        ]
       },
       {
-        before: '同一天。同一时刻。',
+        before: '偏头却瞥见书桌角那只落了灰的实木相框',
+        lines: ['SHOW_PROP prop_photo_bike_fade img="img/vn/props/prop_photo_bike_fade.png" title="缺少一只手的合照" caption="离线硬盘里原图完整无缺，相框里的右手却彻底蒸发。" pos=center']
+      },
+      {
+        before: '一声清脆闷响，相框被莲子狠狠反扣',
+        lines: ['HIDE_PROP', 'CHAR renko_a pose=frame expr=grip motion=tremble mood=agitated flip=0']
+      },
+      {
+        before: '同一个十二月九日，另一侧的京都刚落完一场冷风',
         lines: [
-          'SCENE konbini_b trans=split-world time="2026/12/09 22:00" place="京都深夜便利店"',
+          'SCENE konbini_b trans=split-world time="2026/12/09 12:20" place="京都深夜便利店"',
           'FX_PRESET konbini_erasure level=0.85',
           'CHAR_HIDE all motion=fade',
-          'CHAR maribel_b slot=left pose=coat expr=sad alpha=0.52 motion=enter'
+          'CHAR maribel_b slot=left pose=coat expr=sad alpha=0.52 motion=enter mood=depressed flip=0'
         ]
       },
       {
-        before: '晚上，回到公寓，她把素描本从床底下抱出来',
+        before: '傍晚脱下围裙离开店门',
+        lines: ['SCENE apartment_mailbox_b trans=fade time="2026/12/09 18:10" place="北门外公寓 · 三楼楼梯转角"']
+      },
+      {
+        before: '推开三〇二室木门没有开大灯',
         lines: [
-          'SCENE merry_room_b trans=fade time="2026/12/09 23:30" place="梅莉的独居公寓"',
-          'CHAR maribel_b slot=left pose=sketch expr=soft alpha=0.58',
-          'SHOW_PROP prop_sketchbook img="img/vn/props/prop_sketchbook.png" title="第一个正脸" caption="四百页背影之后，晚灯下的第一张正面肖像。" pos=center'
+          'SCENE merry_room_b trans=fade time="2026/12/09 23:30" place="三〇二室 · 独居公寓"',
+          'CHAR maribel_b slot=left pose=pencil expr=smile alpha=0.58 mood=hollow flip=0',
+          'SHOW_PROP prop_sketch_front_face img="img/vn/props/prop_sketch_front_face.png" title="第一个正脸" caption="四百页背影之后，晚灯下的第一张微笑正面肖像。" pos=center'
         ]
       },
       {
-        before: '同一个夜晚。两个世界。',
-        lines: ['HIDE_PROP', 'SCENE renko_room_a trans=split-world time="2026/12/09 23:55" place="两个世界的同一夜"']
+        before: '同一个十二月九日的入夜',
+        lines: [
+          'HIDE_PROP',
+          'CG cg_10_split_same_night img="img/vn/cg/cg_10_split_same_night.png" trans=split-world title="两个世界的同一夜" caption="左半是第八张鲜红便签与扣下的相框，右半是晚灯下第一张带笑的正脸。"'
+        ]
+      },
+      {
+        after: '拼命留住同一份快要消散的痕迹',
+        lines: ['CG_HIDE trans=fade']
       }
     ]
   },
@@ -797,30 +972,54 @@ const CHAPTERS = [
     init: [
       'BGM night vol=0.3',
       'STAGE ch11 "第十一章 · 看星"',
-      'SCENE rooftop_b trans=fade time="2026/12/10 01:14" place="理学部馆 · 天台星空"',
-      'FX_PRESET rooftop_geminids level=1',
+      'SCENE usami_room_b trans=fade time="2026/12/10 01:14" place="北门旧楼五楼 · 宇佐见公寓"',
+      'FX_PRESET world_b_cold level=0.8',
       'CHAR_HIDE left motion=fade',
-      'CHAR renko_b slot=right pose=turn expr=hollow motion=enter'
+      'CHAR renko_b slot=right pose=notebook expr=cold motion=enter mood=hollow flip=0'
     ],
-    defaultSpeakers: { primary: 3, secondary: 13 },
+    defaultSpeakers: { primary: 3, secondary: 4 },
     speakerOverrides: [
       { match: '一点——', spk: 3 },
-      { match: '你是这间屋的', spk: 13 },
-      { match: '是的。”宇佐见说', spk: 3 },
+      { match: '玛艾露贝莉·赫恩小姐', spk: 3 },
+      { match: '我住在前面旧楼五楼', spk: 3 },
       { match: '总得有人记着', spk: 3 }
     ],
     cues: [
       {
-        before: '她走下楼梯，回到五楼。',
+        before: '起身套上厚外套、换鞋、拾起钥匙',
         lines: [
-          'SCENE merry_room_b trans=fade time="2026/12/10 01:58" place="北门外公寓 · 五楼"',
-          'FX_PRESET world_b_cold level=0.75',
-          'CHAR maribel_a slot=left pose=idle expr=soft motion=enter',
-          'CHAR renko_b slot=right pose=turn expr=soft'
+          'SCENE rooftop_b trans=fade time="2026/12/10 01:32" place="北门公寓 · 七楼天台星空"',
+          'FX_PRESET rooftop_geminids level=1',
+          'CHAR renko_b slot=right pose=coat expr=rooftop mood=hollow flip=0'
         ]
       },
       {
-        after: '总得有人记着。',
+        before: '沿着楼梯下至五楼之前',
+        lines: [
+          'SCENE apartment_mailbox_b trans=fade time="2026/12/10 01:55" place="北门第三栋 · 一楼信箱"',
+          'FX_PRESET world_b_cold level=0.85'
+        ]
+      },
+      {
+        before: '刚打算收回手电离开，楼梯间上方忽然传来',
+        lines: [
+          'CHAR maribel_b slot=left pose=coat expr=sad alpha=0.45 motion=enter mood=depressed flip=0',
+          'CHAR renko_b slot=right pose=camera expr=aim mood=agitated flip=0',
+          'SFX camera_shutter',
+          'CG cg_11_stairwell_encounter img="img/vn/cg/cg_11_stairwell_encounter.png" trans=fade title="声控灯下的空白楼梯" caption="地砖上没有影子，镜头里只有空荡荡的水泥台阶——孤立耗竭的她正在退场。"'
+        ]
+      },
+      {
+        before: '扭开防盗门锁，玄关竟留着一盏昏黄小灯',
+        lines: [
+          'CG_HIDE trans=fade',
+          'SCENE usami_room_b trans=fade time="2026/12/10 02:18" place="北门旧楼五楼 · 宇佐见公寓"',
+          'CHAR maribel_a slot=left pose=idle expr=soft motion=enter mood=gentle flip=1',
+          'CHAR renko_b slot=right pose=turn expr=soft mood=gentle flip=0'
+        ]
+      },
+      {
+        after: '总得有人记着',
         lines: ['ADD b_trust 8']
       }
     ]
@@ -838,29 +1037,41 @@ const CHAPTERS = [
       'SCENE clubroom_a_single trans=split-world time="2026/12/11 14:00" place="部室 · 只剩一把椅子"',
       'FX_PRESET clubroom_sunset level=0.5',
       'CHAR_HIDE right motion=fade',
-      'CHAR renko_a slot=left pose=notebook expr=worry motion=enter',
-      'SHOW_PROP prop_enseki_book img="img/vn/props/prop_enseki_book.png" title="《燕石博物志》" caption="卷三脉动石 · 卷四无题空白页（紫外显影）。" pos=center'
+      'CHAR renko_a slot=left pose=notebook expr=worry motion=enter mood=uneasy flip=0',
+      'SHOW_PROP prop_enseki_book img="img/vn/props/prop_enseki_book.png" title="蓝布四册《燕石博物志》" caption="卷三脉动石 · 卷四无题二十二页压痕补录。" pos=center'
     ],
     defaultSpeakers: { primary: 1, secondary: 10 },
     speakerOverrides: [
-      { match: '先生。”', spk: 1 },
-      { match: '贱石之不贱，在有人识之。”', spk: 1 },
-      { match: '宇佐见同学，不好意思打扰了', spk: 10 },
-      { match: '两个人。”', spk: 1 },
-      { match: '那另一个——', spk: 10 },
-      { match: '啊，没关系，我先填两个人吧', spk: 10 }
+      { match: '先生。', spk: 1 },
+      { match: '贱石之不贱，在有人识之。', spk: 1 },
+      { match: '宇佐见同学打扰一下', spk: 10 },
+      { match: '两个人。', spk: 1 },
+      { match: '那另一位怎么从来没见露过面', spk: 10 },
+      { match: '没事儿，兴许是交换留学去了', spk: 10 }
     ],
     cues: [
       {
-        before: '她翻到卷四。',
-        lines: ['HIDE_PROP', 'CHAR renko_a pose=notebook expr=resolve']
+        before: '深吸一口气，抽开最后那一册蓝布封皮',
+        lines: ['HIDE_PROP', 'CHAR renko_a pose=notebook expr=resolve mood=focused flip=0']
       },
       {
-        before: '然后她听到走廊里有脚步声。',
-        lines: ['CHAR renko_a pose=idle expr=sad']
+        before: '一道道纤细严谨的硬笔压痕顿时在阴影里浮现出来',
+        lines: ['SHOW_PROP prop_raking_blank_page img="img/vn/props/prop_raking_blank_page.png" title="低侧光下的卷四压痕" caption="关掉顶灯，手电贴纸面压出低角度侧光，二十二页无墨楷书悄然显影。" pos=center']
       },
       {
-        after: '阴影的边缘刚好碰到日志的边。',
+        before: '擦干眼角合上旧抄本按下顶灯',
+        lines: ['HIDE_PROP', 'CHAR renko_a pose=idle expr=sad mood=depressed flip=0']
+      },
+      {
+        before: '宇佐见同学打扰一下',
+        lines: ['CHAR npc_colleague slot=right pose=npc expr=colleague alpha=0.88 motion=enter mood=gentle flip=1']
+      },
+      {
+        after: '说完便轻轻带上了门',
+        lines: ['CHAR_HIDE right motion=fade']
+      },
+      {
+        after: '旧教学楼走廊尽头传来一阵急促的关窗响动',
         lines: [
           'CHOICE_START prompt="离双子座流星雨极大只剩最后一天。"',
           '  OPT "再打开一次电脑，检索 3170 与《燕石_卷四》" -> ch12_desktop tag="切入 XP 桌面"',
@@ -871,12 +1082,31 @@ const CHAPTERS = [
           '@ch12_after_desktop:',
           'SCENE renko_room_a trans=crt-out time="2026/12/12 23:20" place="莲子公寓 · 深夜书桌"',
           'FX_PRESET clubroom_sunset level=0.6',
-          'CHAR renko_a slot=left pose=notebook expr=resolve motion=enter',
+          'CHAR renko_a slot=left pose=pc expr=focus motion=enter mood=focused flip=0',
           'IF_FLAG met_b ch12_knew_3170',
-          'JUMP ch12_skip_desktop',
+          'JUMP ch12_check_blank',
           '@ch12_knew_3170:',
-          'ADD resolve 10',
-          'TEXT 1 "localhost:3170 那头的手稿扉页，写着一模一样的停顿。"',
+          'ADD b_trust 10',
+          'ADD resolve 8',
+          'TEXT 1 "localhost:3170 那头的手稿扉页，居然留着一模一样的献辞。"',
+          '@ch12_check_blank:',
+          'IF_FLAG read_blank ch12_got_blank',
+          'JUMP ch12_check_extra',
+          '@ch12_got_blank:',
+          'ADD resolve 6',
+          'TEXT 1 "低侧光照出的无墨压痕抄下了卷四那段古例，心里总算有了抓手。"',
+          '@ch12_check_extra:',
+          'IF_FLAG extrapolated ch12_got_extra',
+          'JUMP ch12_check_roster',
+          '@ch12_got_extra:',
+          'ADD resolve 6',
+          'TEXT 1 "结合录音波形和刻痕衰减曲线，窗口终于算稳了——十二月十四日凌晨三点十七分。"',
+          '@ch12_check_roster:',
+          'IF_FLAG cert_roster ch12_got_roster',
+          'JUMP ch12_skip_desktop',
+          '@ch12_got_roster:',
+          'ADD bond 4',
+          'TEXT 1 "名录页上那个「留」字，我也顺手记下了。"',
           '@ch12_skip_desktop:'
         ]
       }
@@ -892,39 +1122,48 @@ const CHAPTERS = [
     init: [
       'BGM ache vol=0.3',
       'STAGE ch13 "第十三章 · 十三天"',
-      'SCENE rendaino_a trans=fade time="2026/12/13 07:40" place="莲台野 · 千本阎魔堂"',
+      'SCENE enmado_gate_a trans=fade time="2026/12/13 07:40" place="千本阎魔堂 · 古木山门"',
       'FX_PRESET world_b_cold level=0.65',
       'CHAR_HIDE right motion=fade',
-      'CHAR renko_a slot=left pose=idle expr=worry motion=enter'
+      'CHAR renko_a slot=left pose=idle expr=worry motion=enter mood=uneasy flip=0'
     ],
     defaultSpeakers: { primary: 1, secondary: 14 },
     speakerOverrides: [
-      { match: '傍晚再来取', spk: 1 },
-      { match: '傍晚。”僧人重复了一遍', spk: 14 },
-      { match: '这些不给人看', spk: 14 },
-      { match: '今晚要麻烦你了', spk: 1 },
+      { match: '傍晚回来取回', spk: 1 },
+      { match: '傍晚。', spk: 14 },
+      { match: '外人平日不得翻阅', spk: 14 },
+      { match: '底下冷得很', spk: 1 },
       { match: '十八点零二分', spk: 1 }
     ],
     cues: [
       {
-        before: '本堂右侧有一间小室',
+        before: '横穿京都的东向巴士',
+        lines: ['SCENE rendaino_a trans=fade time="2026/12/13 09:00" place="六道珍皇寺 · 小野篁生井"']
+      },
+      {
+        before: '莲子自背包取出白帽',
         lines: [
+          'CHAR npc_monk slot=right pose=npc expr=monk alpha=0.90 motion=enter mood=calm flip=0',
           'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="井边浸染的荷叶帽" caption="六道珍皇寺枯井，白天放入，傍晚取回。" pos=center'
         ]
       },
       {
-        after: '备注栏只有一行字',
+        before: '随后僧人引她步入藏书院',
+        lines: ['HIDE_PROP', 'SHOW_PROP prop_roster_liu img="img/vn/props/prop_roster_liu.png" title="名录末页「留。」" caption="最新一册最后一页空白，备注栏墨迹很新。" pos=center']
+      },
+      {
+        after: '留给谁的呢',
         lines: [
           'HIDE_PROP',
-          'CHOICE_START prompt="要在名录最后的空白条目旁，记下她的名字吗？"',
-          '  OPT "在日志与名录之间，认真记下「玛艾露贝莉·赫恩」" -> ch13_reg tag="在册关键"',
+          'CHOICE_START prompt="要在日志与名录的空白条目旁，记下她的名字吗？"',
+          '  OPT "在观测日志末页照抄格式，填上「玛艾露贝莉·赫恩」" -> ch13_reg tag="在册关键"',
           '  OPT "保持空白的「留」字，怕写错任何一笔" -> ch13_skip_reg tag="留白"',
           'CHOICE_END',
           '@ch13_reg:',
           'SET_FLAG rendaino_registered',
           'ADD resolve 12',
           'ADD bond 8',
-          'TEXT 0 "墨迹干在冷硬的纸面上。那一个「留」字旁边，从此不再空着。"',
+          'TEXT 0 "她没有动寺里的旧册，只在自己的观测日志末页照抄下那一格空白格式，端端正正填上了「玛艾露贝莉·赫恩」。"',
           'JUMP ch13_after_reg',
           '@ch13_skip_reg:',
           'TEXT 0 "她合上名录，决定把那个「留」字留给更确切的时刻。"',
@@ -932,12 +1171,43 @@ const CHAPTERS = [
         ]
       },
       {
-        before: '末班公交到高雄山麓是五点二十分。',
+        before: '午后沿寺后陡峭坂道徒步向南',
         lines: [
-          'SCENE takao_shrine trans=fade time="2026/12/13 17:20" place="高雄废神社 · 地下石室"',
-          'FX_PRESET takao_cave level=1',
-          'CHAR renko_a slot=left pose=talk expr=resolve'
+          'CHAR_HIDE right motion=fade',
+          'SCENE toribeno_stele_a trans=fade time="2026/12/13 13:20" place="鸟边野 · 风葬地石碑"'
         ]
+      },
+      {
+        before: '这一回的梦境不再碎裂成三秒残片',
+        lines: [
+          'SCENE chamber_seam trans=fade time="2026/12/13 15:10" place="长梦感通 · 高雄石室"',
+          'FX_PRESET seam_0317 level=0.7',
+          'CHAR renko_b slot=right pose=notebook expr=cold motion=enter mood=calm flip=0'
+        ]
+      },
+      {
+        before: '四点整回到枯井小室',
+        lines: [
+          'CHAR_HIDE right motion=fade',
+          'SCENE rendaino_a trans=fade time="2026/12/13 16:00" place="六道珍皇寺 · 傍晚取帽"',
+          'FX_PRESET world_b_cold level=0.65'
+        ]
+      },
+      {
+        before: '末班巴士抵高雄山麓已是五点二十分',
+        lines: [
+          'SCENE takao_forest_fog trans=fade time="2026/12/13 17:20" place="高雄参道 · 夜雾山路"',
+          'FX_PRESET takao_cave level=1',
+          'CHAR renko_a slot=left pose=talk expr=resolve mood=focused flip=0'
+        ]
+      },
+      {
+        before: '废神社山门早早落了铁链锈锁',
+        lines: ['SCENE takao_ruins_above trans=fade time="2026/12/13 18:10" place="高雄废神社 · 夜翻矮墙"']
+      },
+      {
+        before: '背靠东壁席地而坐',
+        lines: ['SCENE takao_shrine trans=fade time="2026/12/13 18:18" place="高雄废神社 · 地下石室"']
       }
     ]
   },
@@ -951,222 +1221,199 @@ const CHAPTERS = [
     init: [
       'BGM night vol=0.38',
       'STAGE ch14 "第十四章 · 三点十七分"',
-      'SCENE takao_shrine trans=split-world time="2026/12/14 03:08" place="高雄废神社 · 双子座流星雨夜"',
-      'FX_PRESET takao_cave level=1',
-      'CHAR maribel_a slot=left pose=idle expr=serious motion=enter',
-      'CHAR renko_b slot=right pose=hold expr=serious motion=enter'
+      'SCENE apartment_mailbox_b trans=fade time="2026/12/13 23:45" place="北门第三栋 · 三〇二室外"',
+      'FX_PRESET world_b_cold level=0.8',
+      'CHAR maribel_b slot=left pose=sketch expr=hollow alpha=0.45 motion=enter mood=depressed flip=0',
+      'CHAR renko_b slot=right pose=hold expr=serious motion=enter mood=focused flip=0'
     ],
     defaultSpeakers: { primary: 3, secondary: 2 },
     speakerOverrides: [
-      { match: '你说的那个神社', spk: 3 },
-      { match: '地图上标的是', spk: 2 },
-      { match: '我走过。”梅莉说', spk: 2 },
-      { match: '就是这里？', spk: 3 },
-      { match: '是。”梅莉的声音', spk: 2 },
       { match: '三点零八分', spk: 3 },
-      { match: '感觉到了吗？', spk: 3 },
-      { match: '快了。”她说', spk: 2 },
-      { match: '你还没有选', spk: 1 },
-      { match: '我选了。”', spk: 2 },
-      { match: '我只是……还不敢走', spk: 2 }
+      { match: '快了。', spk: 2 },
+      { match: '……梅莉！', spk: 1 },
+      { match: '……莲子。', spk: 2 },
+      { match: '莲子！”', spk: 2 },
+      { match: '等等！', spk: 3 },
+      { match: '她早已经被孤立耗到了极限', spk: 3 },
+      { match: '……莲子，我看见这一侧的你了', spk: 2 },
+      { match: '那不是我！', spk: 1 },
+      { match: '还有……那天早上在石室里', spk: 1 },
+      { match: '去吧，你的搭档还在等', spk: 3 },
+      { match: '那时候可别管什么逻辑', spk: 2 }
     ],
     cues: [
       {
-        before: '莲子在黑暗中坐着。',
+        before: '此时下车吹进凛冽山风',
         lines: [
-          'CHAR_HIDE all motion=fade',
-          'CHAR renko_a slot=left pose=idle expr=hollow motion=enter'
+          'SCENE takao_ruins_above trans=fade time="2026/12/14 00:35" place="高雄废神社 · 双子座流星雨夜"',
+          'FX_PRESET takao_cave level=1',
+          'CHAR maribel_a slot=left pose=idle expr=serious motion=enter mood=focused flip=1'
         ]
       },
       {
-        before: '三点十七分。',
+        before: '钻过塌陷主屋后侧窄缝',
+        lines: ['SCENE takao_shrine trans=fade time="2026/12/14 03:08" place="高雄废神社 · 地下石室"']
+      },
+      {
+        before: '同一座地下石室的另一侧',
         lines: [
-          'SCENE chamber_seam trans=split-world time="2026/12/14 03:17" place="高雄石室 · 03:17 满涨裂缝"',
+          'CHAR_HIDE all motion=fade',
+          'CHAR renko_a slot=left pose=watch expr=check motion=enter mood=focused flip=0',
+          'SHOW_PROP prop_watch_mechanical img="img/vn/props/prop_watch_mechanical.png" title="强磁下的机械腕表" caption="电筒耗尽，手机黑屏，唯有防磁游丝还在黑暗里走秒。" pos=center'
+        ]
+      },
+      {
+        before: '三点十七分整。',
+        lines: [
+          'HIDE_PROP',
+          'SCENE chamber_seam trans=split-world time="2026/12/14 03:17" place="高雄石室 · 03:17 冻裂暗镜"',
           'FX_PRESET seam_0317 level=1',
           'SFX pulse',
           'FX_TRIGGER pulse-ring x=0.5 y=0.45 color="#fff6e4" duration=1400 level=0.95',
-          'CHAR renko_a slot=left pose=reach expr=resolve motion=enter'
+          'CHAR renko_a slot=left pose=takao expr=mud motion=enter mood=focused flip=0',
+          'CHAR maribel_a slot=right pose=idle expr=surprised motion=enter mood=agitated flip=0'
         ]
       },
       {
-        before: '梅莉的手悬在东壁前方。',
+        before: '弯腰拾起帽檐微卷的白帽',
         lines: [
-          'CHAR maribel_a slot=right pose=idle expr=surprised motion=enter',
-          'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="渡界的白色荷叶帽" caption="帽檐先穿过裂缝，落在梅莉脚边。" pos=center'
+          'CG cg_14_seam_hat_float img="img/vn/cg/cg_14_seam_hat_float.png" trans=fade title="渡界的白色荷叶帽" caption="浸过古井寒气的白帽飘过冻裂暗镜，两侧的学者隔着冰缝郑重颔首。"'
         ]
       },
       {
-        before: '两个莲子隔着裂缝相望。',
-        lines: ['HIDE_PROP', 'CHAR renko_a slot=left pose=reach expr=cry', 'CHAR maribel_a slot=right pose=hold expr=sad']
+        before: '变故就在鞋尖刚刚抬起的瞬间猛烈爆发',
+        lines: [
+          'CG_HIDE trans=fade',
+          'FX shake level=0.5',
+          'CHAR maribel_b slot=left pose=kneel expr=fading alpha=0.35 motion=tremble mood=depressed flip=0',
+          'CHAR renko_b slot=right pose=hold expr=serious motion=step mood=agitated flip=0'
+        ]
+      },
+      {
+        before: '重新转回脸面向暗镜深处的莲子',
+        lines: [
+          'CHAR renko_a slot=left pose=breakdown expr=cry motion=lean mood=agitated flip=0',
+          'CHAR maribel_a slot=right pose=hold expr=cry motion=enter mood=depressed flip=0'
+        ]
+      },
+      {
+        before: '裂口对面，莲子缓缓伸出左手',
+        lines: [
+          'CHAR renko_a slot=left pose=reach expr=resolve mood=focused flip=0',
+          'CHAR maribel_a slot=right pose=hold expr=sad mood=depressed flip=0'
+        ]
       }
     ]
   },
 
-  // ── 第 15 章：隔着境界的对话 ──
+  // ── 第 15 章：此前的消失者 ──
   {
     id: 'ch15',
-    file: '第15章-隔着境界的对话.md',
-    stageTitle: '第十五章 · 隔着境界的对话',
+    file: '第15章-此前的消失者.md',
+    stageTitle: '第十五章 · 此前的消失者',
     world: 'SEAM',
     init: [
-      'BGM ache vol=0.35',
-      'STAGE ch15 "第十五章 · 隔着境界的对话"',
-      'SCENE chamber_seam trans=fade time="2026/12/14 03:34" place="高雄石室 · 03:17 裂缝"',
+      'BGM ache vol=0.36',
+      'STAGE ch15 "第十五章 · 此前的消失者"',
+      'SCENE chamber_seam trans=fade time="2026/12/14 04:20" place="高雄石室 · 僵局与立据"',
       'FX_PRESET seam_0317 level=1',
-      'CHAR renko_a slot=left pose=reach expr=cry motion=enter',
-      'CHAR maribel_a slot=right pose=hold expr=sad motion=enter'
+      'CHAR maribel_b slot=left pose=kneel expr=fading alpha=0.40 motion=enter mood=hollow flip=0',
+      'CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0'
     ],
-    defaultSpeakers: { primary: 1, secondary: 2 },
+    defaultSpeakers: { primary: 4, secondary: 2 },
     speakerOverrides: [
-      { match: '你瘦了。”', spk: 2 },
-      { match: '你也是。”', spk: 1 },
-      { match: '十三天。”', spk: 2 },
-      { match: '十三天。”莲子确认', spk: 1 },
-      { match: '那个世界的我——', spk: 1 },
-      { match: '她很好。”梅莉说', spk: 2 },
-      { match: '可她的论文里', spk: 2 },
-      { match: '……那不是我', spk: 1 },
-      { match: '那只是一个没有做出选择', spk: 1 },
-      { match: '体面。”莲子忽然抬高', spk: 1 },
-      { match: '我不是怕', spk: 2 },
-      { match: '我怕的是，没有我', spk: 2 },
-      { match: '我这十三天什么都数过了', spk: 1 },
-      { match: '去吧。”', spk: 3 },
-      { match: '你的莲子还在等你', spk: 3 },
-      { match: '如果有一天', spk: 3 },
-      { match: '那你就抓住她', spk: 2 },
-      { match: '别管什么逻辑', spk: 2 },
-      { match: '梅莉。”', spk: 1 },
-      { match: '我不是没抓你', spk: 1 },
-      { match: '我是抓了一下。没抓全', spk: 1 },
-      { match: '没抓全。”莲子说', spk: 1 },
-      { match: '我现在确认了', spk: 2 },
-      { match: '那边的宇佐见……也梦见她', spk: 2 }
+      { match: '你回去吧，我留下来', spk: 4 },
+      { match: '不行！你留在一个没人接住你', spk: 2 },
+      { match: '所以我得趁现在交给你呀', spk: 4 },
+      { match: '这本子画了两年多', spk: 4 },
+      { match: '抓紧她！', spk: 1 },
+      { match: '别怕，我记着你', spk: 3 },
+      { match: '六点零五分，要合拢了', spk: 3 },
+      { match: '梅莉，抓紧我的手，别管那道线了', spk: 1 },
+      { match: '不能再等啦', spk: 2 },
+      { match: '梅莉，别——！', spk: 1 },
+      { match: '以前总盯着世界的缝隙看', spk: 2 },
+      { match: '走吧，回家。', spk: 2 },
+      { match: '六点零九分。', spk: 3 }
     ],
     cues: [
       {
-        before: '我这十三天什么都数过了',
-        lines: ['CHAR renko_a pose=reach expr=resolve motion=lean']
+        before: '玛艾露贝莉轻声一笑',
+        lines: ['SHOW_PROP prop_sketch_front_face img="img/vn/props/prop_sketch_front_face.png" title="第四百零一页 · 戴帽微笑正脸" caption="石墨早压进了纸纤维里，请替我收着。" pos=center']
       },
       {
-        before: '宇佐见从北壁旁边走出来。',
-        lines: ['CHAR renko_b slot=right pose=hold expr=serious motion=enter']
-      },
-      {
-        before: '梅莉转回来，面对裂缝',
-        lines: ['CHAR maribel_a slot=right pose=hold expr=cry motion=enter']
-      }
-    ]
-  },
-
-  // ── 第 16 章：滞留 ──
-  {
-    id: 'ch16',
-    file: '第16章-滞留.md',
-    stageTitle: '第十六章 · 滞留',
-    world: 'SEAM',
-    init: [
-      'BGM ache vol=0.35',
-      'STAGE ch16 "第十六章 · 滞留"',
-      'SCENE chamber_seam trans=fade time="2026/12/14 05:08" place="高雄石室 · 滞留僵局"',
-      'FX_PRESET seam_0317 level=1',
-      'CHAR maribel_b slot=left pose=sketch expr=hollow alpha=0.46 motion=enter',
-      'CHAR maribel_a slot=right pose=hold expr=sad motion=enter'
-    ],
-    defaultSpeakers: { primary: 2, secondary: 4 },
-    speakerOverrides: [
-      { match: '莲子。”', spk: 2 },
-      { match: '谢谢你的世界', spk: 3 },
-      { match: '把她养成了这样', spk: 3 },
-      { match: '也谢谢你的世界', spk: 1 },
-      { match: '替我看见了', spk: 1 },
-      { match: '给我看看', spk: 2 },
-      { match: '你回去。”', spk: 4 },
-      { match: '我留下来。”', spk: 4 },
-      { match: '你回去。”她重复了一遍', spk: 4 },
-      { match: '别替我做决定', spk: 3 },
-      { match: '不行。”梅莉向前迈了一步', spk: 2 },
-      { match: '你不能留下', spk: 2 }
-    ],
-    cues: [
-      {
-        before: '宇佐见从北壁旁边走出来。\n\n她走到裂缝前面',
+        before: '抓紧她！',
         lines: [
-          'CHAR renko_a slot=left pose=reach expr=resolve motion=enter',
-          'CHAR renko_b slot=right pose=hold expr=serious motion=enter'
+          'HIDE_PROP',
+          'CHAR renko_a slot=left pose=reach expr=resolve motion=enter mood=focused flip=0',
+          'CHAR renko_b slot=right pose=pen expr=sign motion=enter mood=focused flip=0'
         ]
       },
       {
-        before: '梅莉把帽子换到左手。右手伸向抱着素描本的那个人。',
+        before: '蹲下身把深蓝布脊观察本与灰色硬纸板手稿',
         lines: [
-          'CHAR maribel_b slot=left pose=sketch expr=soft alpha=0.46 motion=enter',
-          'CHAR maribel_a slot=right pose=hold expr=sad motion=enter',
-          'SHOW_PROP prop_sketchbook img="img/vn/props/prop_sketchbook.png" title="第四百零一页" caption="素描本翻开新的一页，画下梅莉的正脸。" pos=center'
+          'CG cg_15_usami_sign_name img="img/vn/cg/cg_15_usami_sign_name.png" trans=fade title="亲笔立据 · 玛艾露贝莉·赫恩" caption="两黑发两金发，宇佐见划去占位符，亲笔写下完整真名并署名见证。"'
         ]
       },
       {
-        before: '安静了一会儿。',
-        lines: ['HIDE_PROP']
+        before: '墨尖在寂静里发出笃定清晰的刮纸声',
+        lines: [
+          'CG_HIDE trans=fade',
+          'SHOW_PROP prop_signed_flyleaf img="img/vn/props/prop_signed_flyleaf.png" title="作为见证的扉页" caption="写下「玛艾露贝莉·赫恩」，背面添上：他日若能相见，请先问彼此的名字。" pos=center'
+        ]
       },
       {
-        before: '她走到抱着素描本的那个人身边。',
-        lines: ['CHAR renko_b slot=right pose=turn expr=soft']
-      }
-    ]
-  },
-
-  // ── 第 17 章：此前的消失者 ──
-  {
-    id: 'ch17',
-    file: '第17章-此前的消失者.md',
-    stageTitle: '第十七章 · 此前的消失者',
-    world: 'SEAM',
-    init: [
-      'BGM night vol=0.38',
-      'STAGE ch17 "第十七章 · 此前的消失者"',
-      'SCENE chamber_seam trans=split-world time="2026/12/14 06:08" place="世界折痕 · 此前的消失者"',
-      'FX_PRESET seam_0317 level=1',
-      'FX_TRIGGER pulse-ring x=0.5 y=0.45 color="#fff6e4" duration=1400 level=0.95',
-      'CHAR renko_a slot=left pose=reach expr=resolve motion=enter',
-      'CHAR maribel_a slot=right pose=hold expr=sad motion=enter'
-    ],
-    defaultSpeakers: { primary: 2, secondary: 1 },
-    speakerOverrides: [
-      { match: '我早上带它去了六道珍皇寺', spk: 1 },
-      { match: '我现在确认了', spk: 2 },
-      { match: '莲子梦见我', spk: 2 },
-      { match: '那边的宇佐见……也梦见她', spk: 2 },
-      { match: '四件事，最后一件', spk: 1 },
-      { match: '六点零九分', spk: 3 }
-    ],
-    cues: [
-      {
-        before: '梅莉把一条境界的线头系在帽子上。',
+        before: '天地间万物褪去颜色',
         lines: [
+          'HIDE_PROP',
+          'SCENE world_fold_seam trans=split-world time="2026/12/14 06:06" place="双重曝光归位 · 3.17 秒纯白叠影"',
           'SFX pulse',
-          'FX_TRIGGER pulse-ring x=0.5 y=0.46 color="#e6d8b4" duration=1200 level=0.9'
+          'FX_TRIGGER pulse-ring x=0.5 y=0.45 color="#fff6e4" duration=1400 level=0.95',
+          'CG cg_15_fold_portrait img="img/vn/cg/cg_15_fold_portrait.png" trans=iris title="抽目中之隙 · 锁死裂口" caption="梅莉抽出眼底那缕霜白细线系死在帽带上，两张错位底片彻底咬归于零。"'
         ]
       },
       {
-        before: '像一本书被合上。',
+        before: '低头瞥见袖口紧捏的白色荷叶帽',
         lines: [
-          'CHAR maribel_b slot=left pose=sketch expr=soft alpha=0.68 motion=enter',
-          'CHAR renko_b slot=right pose=turn expr=soft motion=enter'
+          'CG_HIDE trans=fade',
+          'SHOW_PROP prop_ribbon_frost_knot img="img/vn/props/prop_ribbon_frost_knot.png" title="霜白线头小结" caption="广重号那夜飘向顶灯的水珠化成的残丝，死死系回了灰粉丝带末端。" pos=center'
         ]
       },
       {
-        after: '裂缝还在，光很细，但没有合上。',
+        before: '如合拢一本厚重旧书',
         lines: [
-          'CHAR renko_a slot=left pose=reach expr=cry motion=enter',
-          'CHAR maribel_a slot=right pose=hold expr=sad motion=enter',
+          'HIDE_PROP',
+          'SCENE chamber_seam trans=fade time="2026/12/14 06:09" place="高雄石室 · 止损合拢"',
+          'CHAR maribel_b slot=left pose=coat expr=sad alpha=0.72 motion=enter mood=calm flip=0',
+          'CHAR renko_b slot=right pose=turn expr=soft motion=enter mood=gentle flip=0'
+        ]
+      },
+      {
+        after: '东壁最后一丝缝隙在沉闷声响中彻底闭合归寂',
+        lines: [
+          'CHAR renko_a slot=left pose=reach expr=cry motion=enter mood=depressed flip=0',
+          'CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0',
           '@climax_choice:',
           'CHOICE_START prompt="东方天际已经泛白，窗口只剩最后几分钟。"',
-          '  OPT "伸手握紧梅莉，一起跨越晨光归返" -> ending_eval tag="归返"',
-          '  OPT "先打开 03:17 仪式桌面亲手长按石碑" -> climax_ritual_desktop tag="进入仪式桌面"',
-          '  OPT "「她留不住的话——由我过去。」" -> ending_stay tag="镜面交换"',
+          '  OPT "伸手握紧梅莉，带着两边的记录一起跨过晨光" -> ending_eval tag="归返"',
+          '  OPT "先在石室桌面亲手完成 03:17 归返仪式" -> climax_ritual_desktop tag="进入仪式桌面"',
+          '  OPT "「既然两边都得有人守着——由我过去。」" -> ending_stay_eval tag="镜面交换"',
           'CHOICE_END',
           '@climax_ritual_desktop:',
-          'DESKTOP day=13 goal="在高雄石室仪式窗口亲手放回帽子、写下全名并长按石碑 3.17 秒，完成后返回结算。" open="ritual" returnLabel="ending_eval"',
+          'DESKTOP day=13 goal="在高雄石室仪式窗口亲手放回帽子、写下全名并长按石碑 3.17 秒，完成后自动返回结算。" open="ritual" returnLabel="climax_ritual_return"',
+          '@climax_ritual_return:',
+          'SCENE chamber_seam trans=crt-out time="2026/12/14 06:09" place="高雄石室 · 03:17 裂缝"',
+          'FX_PRESET seam_0317 level=1',
+          'CHAR renko_a slot=left pose=reach expr=resolve motion=enter mood=focused flip=0',
+          'CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0',
+          'IF_FLAG ritual_choice_stay ending_stay_eval',
+          'IF_FLAG ritual_choice_leave ending_fade',
+          'IF_FLAG ritual_done climax_ritual_bonus',
+          'JUMP ending_eval',
+          '@climax_ritual_bonus:',
+          'ADD bond 6',
+          'ADD resolve 6',
+          'TEXT 0 "帽檐与指温都留在了石头上。她听见石壁深处传来极轻的一声落锁。"',
           '@ending_eval:',
           'IF_FLAG rendaino_registered eval_truth_check_2',
           'IF_FLAG cert_roster eval_truth_check_2',
@@ -1176,93 +1423,186 @@ const CHAPTERS = [
           'IF_FLAG saw_sketchbook eval_truth_check_3',
           'JUMP eval_good_check',
           '@eval_truth_check_3:',
-          'CJUMP bond GE 55 ch18',
+          'CJUMP bond GE 55 eval_truth_check_4',
           'JUMP eval_good_check',
+          '@eval_truth_check_4:',
+          'CJUMP resolve GE 55 eval_truth_check_5',
+          'JUMP eval_good_check',
+          '@eval_truth_check_5:',
+          'CJUMP b_trust GE 45 eval_truth_go',
+          'JUMP eval_good_check',
+          '@eval_truth_go:',
+          'SET_FLAG ending_branch_truth',
+          'JUMP ch16',
           '@eval_good_check:',
           'CJUMP bond GE 50 ending_good_route',
           'JUMP ending_normal',
           '@ending_good_route:',
           'SET_FLAG ending_branch_good',
-          'JUMP ch18'
+          'JUMP ch16'
         ]
       }
     ]
   },
 
-  // ── 第 18 章：归途 ──
+  // ── 第 16 章：归途 ──
   {
-    id: 'ch18',
-    file: '第18章-归途.md',
-    stageTitle: '第十八章 · 归途',
+    id: 'ch16',
+    file: '第16章-归途.md',
+    stageTitle: '第十六章 · 归途',
     world: 'A',
     init: [
       'BGM tender vol=0.38',
-      'STAGE ch18 "第十八章 · 归途"',
-      'SCENE takao_shrine trans=iris time="2026/12/14 06:56" place="高雄石室 · 破晓"',
-      'FX_PRESET morning_light level=0.85',
-      'CHAR renko_a slot=left pose=idle expr=soft motion=enter',
-      'CHAR maribel_a slot=right pose=idle expr=smile motion=enter'
+      'STAGE ch16 "第十六章 · 归途"',
+      'SCENE takao_shrine trans=iris time="2026/12/14 06:40" place="高雄石室 · 幽暗苏醒"',
+      'FX_PRESET takao_cave level=0.75',
+      'CHAR renko_a slot=left pose=takao expr=mud motion=enter mood=gentle flip=0',
+      'CHAR maribel_a slot=right pose=idle expr=soft motion=enter mood=gentle flip=0',
+      'SHOW_PROP prop_ribbon_frost_knot img="img/vn/props/prop_ribbon_frost_knot.png" title="凝霜的小结" caption="灰粉丝带末端紧系着广重号那夜的霜白残丝。" pos=center'
     ],
     defaultSpeakers: { primary: 1, secondary: 2 },
     speakerOverrides: [
-      { match: '走吧。”莲子说', spk: 1 },
-      { match: '莲子。”', spk: 2 },
-      { match: '嗯。”', spk: 1, afterAnchor: '莲子。”' },
-      { match: '那家便利店门口挂了个风铃', spk: 2 },
-      { match: '嗯。”', spk: 1, afterAnchor: '风铃' },
-      { match: '你以前一定会跟我解释', spk: 2 },
-      { match: '风推着铜舌撞罩子', spk: 1 },
-      { match: '今天不用解释了', spk: 2 },
-      { match: '二十点——', spk: 1 },
-      { match: '啊，原来已经早上了', spk: 1 },
-      { match: '以后报时——', spk: 2 },
-      { match: '看着我报', spk: 2 },
-      { match: '……好。”', spk: 1 },
-      { match: '天狼星在哪儿', spk: 1 },
-      { match: '白天没有星星', spk: 2 },
-      { match: '我知道。我就是', spk: 1 },
-      { match: '它在。只是你看不见', spk: 2 },
-      { match: '燕石是我们吗', spk: 2 },
-      { match: '是我们枕着它做的梦', spk: 1 },
+      { match: '醒了？走吧', spk: 1 },
+      { match: '八点四十二分', spk: 1 },
+      { match: '白天哪有星星呀', spk: 2 },
+      { match: '……好。', spk: 1 },
+      { match: '莲子，你说……燕石', spk: 2 },
+      { match: '石头哪有那么金贵', spk: 1 },
       { match: '——然后？', spk: 3 },
-      { match: '不，没有然后', spk: 3 },
-      { match: '到此为止了', spk: 3 }
+      { match: '晚上好。……你的全名', spk: 3 },
+      { match: '玛艾露贝莉·赫恩。……你呢', spk: 4 },
+      { match: '宇佐见莲子。', spk: 3 },
+      { match: '听上去虽然没什么可复算的数据', spk: 3 },
+      { match: '对了，我公寓抽屉最深处', spk: 3 },
+      { match: '玛艾露——', spk: 3 },
+      { match: '五个字念起来太绕口了', spk: 3 },
+      { match: '……好呀。那我以后，也叫你莲子吧', spk: 4 },
+      { match: '……好呀。', spk: 4 }
     ],
     cues: [
       {
-        before: '她们坐早班公交下山',
+        before: '相互搀扶着沿三十余级湿滑石阶',
+        lines: [
+          'HIDE_PROP',
+          'SCENE takao_ruins_above trans=fade time="2026/12/14 06:56" place="高雄山腰 · 破晓金线"',
+          'FX_PRESET morning_light level=0.85'
+        ]
+      },
+      {
+        before: '山脚头班巴士乘客寥寥',
         lines: [
           'SCENE train_morning trans=fade time="2026/12/14 08:42" place="归途 · 晨光列车"',
-          'FX_PRESET morning_light level=1'
+          'FX_PRESET morning_light level=1',
+          'SFX wind_chime'
         ]
       },
       {
-        before: '莲子翻开《燕石博物志》。',
+        before: '这副景象分明与初坠异境那天早晨如出一辙',
+        lines: ['CG cg_18_morning_wrist img="img/vn/cg/cg_18_morning_wrist.png" trans=fade title="晨光与手腕" caption="世界严严实实，可腕骨上那只沾着铅笔灰的手是热的。"']
+      },
+      {
+        before: '回到京都后的几日',
+        lines: [
+          'CG_HIDE trans=fade',
+          'SCENE renko_room_a trans=fade time="2026/12/15 16:00" place="莲子公寓 · USAMI-PC 与便签墙"',
+          'CHAR renko_a slot=left pose=pc expr=focus mood=gentle flip=0',
+          'SHOW_PROP prop_notes_envelope img="img/vn/props/prop_notes_envelope.png" title="封存十二张便签的信封" caption="从最早那张「她存在。」算起，十二张便签一张也没扔。" pos=center'
+        ]
+      },
+      {
+        before: '午后并肩走过三条大桥',
+        lines: [
+          'HIDE_PROP',
+          'SCENE sanjo_bridge_a trans=fade time="2026/12/14 14:20" place="三条大桥 · 冬日鸭川"',
+          'IF_FLAG held_hand_train ch16_cb_hand',
+          'IF_FLAG grabbed_wrist ch16_cb_wrist',
+          'JUMP ch16_cb_done',
+          '@ch16_cb_hand:',
+          'TEXT 2 "夜车上你握着我手的时候，可比现在凉多了。"',
+          'TEXT 1 "那是空调冷。……以后出门记得戴手套。"',
+          'JUMP ch16_cb_done',
+          '@ch16_cb_wrist:',
+          'TEXT 2 "石室里你抓得我手腕都青了一圈。"',
+          'TEXT 1 "……总比没抓到强。"',
+          '@ch16_cb_done:'
+        ]
+      },
+      {
+        before: '入夜部室里电暖炉低声嗡鸣',
         lines: [
           'SCENE clubroom_a trans=fade time="2026/12/14 19:20" place="秘封俱乐部 · 部室"',
-          'FX_PRESET clubroom_sunset level=0.8'
+          'FX_PRESET clubroom_sunset level=0.8',
+          'CHAR maribel_a slot=right pose=nohat expr=smile mood=gentle flip=0',
+          'CHAR renko_a slot=left pose=idle expr=smile mood=gentle flip=0'
         ]
       },
       {
-        after: '窗外，十二月十四日的夜色已经沉透，京都的灯火在山脚下铺开。',
+        after: '垂落的灰粉丝带刚好擦过微温的衣领',
         lines: ['IF_FLAG ending_branch_good ending_good_finish']
       },
       {
-        before: '六点十七分，东壁合上了。',
+        before: '而在那场凌晨六点十七分的东壁合拢之后',
         lines: [
-          'SCENE lab_b trans=split-world time="2026/12/14 23:40" place="镜之京都 · 宇佐见住处"',
-          'FX_PRESET world_b_cold level=0.8',
+          'SCENE usami_room_b trans=split-world time="2026/12/14 21:15" place="北门旧楼五楼 · 宇佐见公寓"',
+          'FX_PRESET world_b_cold level=0.72',
           'CHAR_HIDE all motion=fade',
-          'CHAR renko_b slot=right pose=turn expr=soft motion=enter'
+          'CHAR renko_b slot=right pose=turn expr=soft motion=enter mood=gentle flip=0',
+          'SHOW_PROP prop_signed_flyleaf img="img/vn/props/prop_signed_flyleaf.png" title="参数归零后的见证" caption="宇宙学边界余量归零，扉页却留着亲笔签名与背面那行圆润小字。" pos=center'
         ]
       },
       {
-        before: '十二月十四日的晚上，部室的台灯亮到很晚。',
+        before: '披上黑色大衣携带那本厚实素描本',
         lines: [
-          'SCENE clubroom_a trans=fade time="2026/12/14 23:52" place="秘封俱乐部 · 部室"',
+          'HIDE_PROP',
+          'SCENE empty_classroom_b trans=fade time="2026/12/14 22:05" place="汤川纪念馆 · 空自习室"'
+        ]
+      },
+      {
+        before: '东山低空之上，天狼星冷冽耀眼',
+        lines: [
+          'SCENE konbini_street_night_b trans=fade time="2026/12/14 22:28" place="京大北门街角 · 冬夜便利店外"',
+          'FX_PRESET rooftop_geminids level=0.7',
+          'CHAR renko_b slot=right pose=sketchbook expr=offer motion=enter mood=gentle flip=0',
+          'CHAR maribel_b slot=left pose=street expr=smile alpha=1 motion=enter mood=gentle flip=0'
+        ]
+      },
+      {
+        before: '宇佐见在两步开外稳稳刹住步子',
+        lines: [
+          'CG cg_16_north_gate_meet img="img/vn/cg/cg_16_north_gate_meet.png" trans=fade title="微光初遇 · 北门冬夜" caption="东山天狼星下，宇佐见递出旧素描本，两人第一次当面互报姓名。"'
+        ]
+      },
+      {
+        before: '从那晚以后，汤川纪念馆顶楼',
+        lines: [
+          'CG_HIDE trans=fade',
+          'SCENE kyoto_street_b trans=fade time="2026/12/20 20:15" place="鸭川矮堤 · 初雪夜行"',
+          'FX snow key=sn_end layer=front level=0.45 count=38 wind=0.2 color="#eef6ff"',
+          'CHAR renko_b slot=right pose=turn expr=soft mood=gentle flip=0',
+          'CHAR maribel_b slot=left pose=street expr=smile alpha=1 mood=gentle flip=0'
+        ]
+      },
+      {
+        before: '翌日晚间，宇佐见真把那顶留着褪色灰粉丝带',
+        lines: [
+          'FX_OFF sn_end fade=400',
+          'SCENE usami_room_b trans=fade time="2026/12/21 21:00" place="北门旧楼五楼 · 白色荷叶帽与登记表"',
+          'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="抽屉深处的白色荷叶帽" caption="与另一侧部室柜中那顶遥遥相望；社团登记表上落着「秘封俱乐部」。" pos=center'
+        ]
+      },
+      {
+        before: '同一顶白色荷叶帽',
+        lines: [
+          'HIDE_PROP',
+          'CJUMP b_trust GE 58 ch16_b_high_trust',
+          'JUMP ch16_b_normal_end',
+          '@ch16_b_high_trust:',
+          'SET_FLAG b_epilogue_bright',
+          '@ch16_b_normal_end:',
+          'SCENE clubroom_a trans=fade time="2026/12/21 23:52" place="秘封俱乐部 · 一静一动"',
           'FX_PRESET clubroom_sunset level=0.8',
-          'CHAR renko_a slot=left pose=idle expr=smile motion=enter',
-          'CHAR maribel_a slot=right pose=idle expr=soft motion=enter'
+          'CHAR renko_a slot=left pose=idle expr=smile motion=enter mood=gentle flip=0',
+          'CHAR maribel_a slot=right pose=idle expr=soft motion=enter mood=gentle flip=0'
         ]
       }
     ]

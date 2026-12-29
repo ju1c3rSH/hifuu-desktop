@@ -9,7 +9,10 @@ export const cmdApp = {
   h: 400,
 
   mount(body, arg, win) {
-    body.innerHTML = `<div class="cm-body"><div class="out"></div><div class="cm-input"><span class="ps">C:\\Documents and Settings\\usami&gt;</span><input spellcheck="false"></div></div>`;
+    const quickCmds = ['help', 'netstat -an', 'ping localhost', 'dir', 'cls'];
+    body.innerHTML = `<div class="toolbar cm-quick">${quickCmds.map(c =>
+      `<button type="button" class="tbtn2" data-qcmd="${c}">${c}</button>`
+    ).join('')}</div><div class="cm-body"><div class="out"></div><div class="cm-input"><span class="ps">C:\\Documents and Settings\\usami&gt;</span><input spellcheck="false"></div></div>`;
     const out = body.querySelector('.out');
     const input = body.querySelector('input');
     const cm = body.querySelector('.cm-body');
@@ -79,6 +82,13 @@ export const cmdApp = {
       }
     });
 
+    body.querySelectorAll('[data-qcmd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = btn.dataset.qcmd;
+        if (c) run(c);
+        input.focus();
+      });
+    });
     cm.addEventListener('click', () => input.focus());
     const t = setTimeout(() => input.focus(), 80);
     win.onDestroy(() => { alive = false; clearTimeout(t); });

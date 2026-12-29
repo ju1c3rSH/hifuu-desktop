@@ -6,6 +6,7 @@
  *         FX, BGM, SFX, SET, ADD, SET_FLAG, CLEAR_FLAG, JUMP, CJUMP, IF_FLAG, IF_NOT_FLAG,
  *         CHOICE_START..OPT..CHOICE_END, CHOICE (单行兼容), HOTSPOT, EXPLORE, DESKTOP, ENDING, END
  */
+import { isValidEmotion, EMOTION_ORDER } from './emotion.js';
 
 export function hashScript(src) {
   let h = 2166136261 >>> 0;
@@ -202,6 +203,7 @@ export function parseScript(sourceText) {
           fallbackImg: kv.fallbackImg || '',
           palette: kv.palette || 'warm',
           amb: kv.amb || 'none',
+          ambVol: kv.ambVol != null ? toNum(kv.ambVol, 0.35) : 0.35,
           horizon: kv.horizon != null ? toNum(kv.horizon, 0.45) : 0.45
         };
         continue;
@@ -331,6 +333,22 @@ export function parseScript(sourceText) {
         const charId = tokens[1] && tokens[1].value;
         if (!charId) { pushError(lineNo, 'CHAR 缺少 char_id'); break; }
         const kv = collectKv(tokens, 2);
+        const rawMood = kv.mood != null ? String(kv.mood).trim().toLowerCase() : null;
+        if (rawMood !== null && rawMood !== 'none' && !isValidEmotion(rawMood)) {
+          pushError(lineNo, `未知情绪枚举 mood=${rawMood}（合法值: ${EMOTION_ORDER.join('/')}/none）`);
+        }
+        let flip = null;
+        if (kv.flip != null) {
+          const rawFlip = String(kv.flip).trim().toLowerCase();
+          if (rawFlip === '1' || rawFlip === 'true') {
+            flip = true;
+          } else if (rawFlip === '0' || rawFlip === 'false') {
+            flip = false;
+          } else {
+            pushError(lineNo, `非法镜像字段 flip=${kv.flip}（合法值: 0/1/true/false）`);
+            flip = false;
+          }
+        }
         instructions.push({
           op: 'CHAR',
           charId,
@@ -339,6 +357,8 @@ export function parseScript(sourceText) {
           expr: kv.expr || 'neutral',
           motion: kv.motion || 'none',
           alpha: kv.alpha != null ? Math.max(0, Math.min(1, toNum(kv.alpha, 1))) : null,
+          mood: rawMood,
+          flip,
           line: lineNo
         });
         break;
@@ -366,6 +386,26 @@ export function parseScript(sourceText) {
       }
       case 'HIDE_PROP': {
         instructions.push({ op: 'HIDE_PROP', line: lineNo });
+        break;
+      }
+      case 'CG': {
+        const id = tokens[1] && tokens[1].value;
+        const kv = collectKv(tokens, 2);
+        if (!id) { pushError(lineNo, 'CG 缺少 id'); break; }
+        instructions.push({
+          op: 'CG',
+          id,
+          img: kv.img || `img/vn/cg/${id}.png`,
+          trans: kv.trans || 'fade',
+          title: kv.title || '',
+          caption: kv.caption || '',
+          line: lineNo
+        });
+        break;
+      }
+      case 'CG_HIDE': {
+        const kv = collectKv(tokens, 1);
+        instructions.push({ op: 'CG_HIDE', trans: kv.trans || 'fade', line: lineNo });
         break;
       }
       case 'FX': {
@@ -439,6 +479,18 @@ export function parseScript(sourceText) {
         const id = (tokens[1] && tokens[1].value) || 'stop';
         const kv = collectKv(tokens, 2);
         instructions.push({ op: 'BGM', id, vol: kv.vol != null ? toNum(kv.vol, 0.45) : 0.45, line: lineNo });
+        break;
+      }
+      case 'AMB': {
+        const id = (tokens[1] && tokens[1].value) || 'stop';
+        const kv = collectKv(tokens, 2);
+        instructions.push({
+          op: 'AMB',
+          id,
+          vol: kv.vol != null ? toNum(kv.vol, 0.35) : 0.35,
+          fade: kv.fade != null ? toNum(kv.fade, 900) : 900,
+          line: lineNo
+        });
         break;
       }
       case 'SFX': {
