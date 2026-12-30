@@ -156,12 +156,13 @@ export async function initVnMode() {
 
   const openChaptersModal = () => {
     modalBackdrop.classList.remove('is-live-preview');
-    modalTitle.textContent = '章节目录 · 全十六章';
+    modalTitle.textContent = '选择章节';
+    const worldLabel = w => (w === 'SEAM' ? '接缝' : `世界 ${w}`);
     modalBody.innerHTML = `<div class="vn-chapters-grid">${CHAPTER_CATALOG.map(ch => `
       <button type="button" class="vn-chapter-btn" data-chapter="${ch.id}" data-world="${ch.world}">
         <div class="vn-chapter-head">
-          <span class="vn-chapter-num">CH.${ch.num}</span>
-          <span class="vn-chapter-world" data-world="${ch.world}">${ch.world === 'SEAM' ? 'SEAM' : `WORLD ${ch.world}`}</span>
+          <span class="vn-chapter-num">${ch.num}</span>
+          <span class="vn-chapter-world" data-world="${ch.world}">${worldLabel(ch.world)}</span>
         </div>
         <div class="vn-chapter-title">${escapeHtml(ch.title)}</div>
         <div class="vn-chapter-sub">${escapeHtml(ch.sub)}</div>
@@ -183,16 +184,19 @@ export async function initVnMode() {
     const slots = (store.state && store.state.vnSlots) || {};
     modalBody.innerHTML = `<div class="vn-slots-grid">${[1, 2, 3, 4, 5, 6].map(n => {
       const s = slots[String(n)];
+      const empty = !s;
+      const disabledAttr = (mode === 'load' && empty) ? ' disabled' : '';
       const info = s
         ? `${escapeHtml(s.placeLabel || '未知场景')} · ${escapeHtml(s.timeStamp || '')}<br>${escapeHtml((s.currentText && s.currentText.text || '').slice(0, 26))}`
-        : '空槽位';
-      return `<button type="button" class="vn-slot-btn" data-slot="${n}">
-        <div class="vn-slot-title">SLOT 0${n}</div>
+        : (mode === 'save' ? '保存到此槽位' : '暂无存档');
+      return `<button type="button" class="vn-slot-btn" data-slot="${n}"${disabledAttr}>
+        <div class="vn-slot-title">存档位 ${n}</div>
         <div class="vn-slot-sub">${info}</div>
       </button>`;
     }).join('')}</div>`;
     modalBody.querySelectorAll('.vn-slot-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         const slot = btn.dataset.slot;
         audio.play('click');
         if (mode === 'save') {
@@ -207,46 +211,59 @@ export async function initVnMode() {
     modalBackdrop.classList.remove('hidden');
   };
 
+  const isDebugMode = new URLSearchParams(location.search).has('debug');
+
   const openSettings = (tab = 'general') => {
     const targetOverlay = getActiveFxTarget();
-    const isFxTab = tab === 'fx';
+    const isFxTab = isDebugMode && tab === 'fx';
     modalBackdrop.classList.toggle('is-live-preview', isFxTab);
-    modalTitle.textContent = isFxTab ? '特效工坊 · FX Studio' : '设置与透视校验';
+    modalTitle.textContent = isFxTab ? '画面特效' : '游戏设置';
 
-    const tabsHtml = `
+    const tabsHtml = isDebugMode ? `
       <div class="vn-tabs">
         <button type="button" class="vn-tab-btn${!isFxTab ? ' is-active' : ''}" data-tab="general">基础设置</button>
-        <button type="button" class="vn-tab-btn${isFxTab ? ' is-active' : ''}" data-tab="fx">特效工坊 FX</button>
-      </div>`;
+        <button type="button" class="vn-tab-btn${isFxTab ? ' is-active' : ''}" data-tab="fx">画面特效</button>
+      </div>` : '';
 
     if (!isFxTab) {
       const c = audio.getConfig();
       const guideOn = !vnRoot.querySelector('.vn-perspective-guide')?.classList.contains('hidden');
+      const pct = v => `${Math.round((Number(v) || 0) * 100)}%`;
+      const devRowsHtml = isDebugMode ? `
+        <div class="vn-set-group">调试辅助</div>
+        <label class="vn-set-row"><span>显示透视辅助线</span><input type="checkbox" data-s="guide" ${guideOn ? 'checked' : ''}></label>
+        <label class="vn-set-row"><span>显示白模调试属性</span><input type="checkbox" data-s="debugProps" ${renderer.showDebugProps ? 'checked' : ''}></label>` : '';
       modalBody.innerHTML = tabsHtml + `
-        <label class="vn-set-row"><span>主音量</span><input type="range" min="0" max="1" step="0.02" data-s="master" value="${c.master}"></label>
-        <label class="vn-set-row"><span>音乐音量</span><input type="range" min="0" max="1" step="0.02" data-s="music" value="${c.music}"></label>
-        <label class="vn-set-row"><span>环境音量</span><input type="range" min="0" max="1" step="0.02" data-s="amb" value="${c.amb}"></label>
-        <label class="vn-set-row"><span>音效音量</span><input type="range" min="0" max="1" step="0.02" data-s="sfx" value="${c.sfx}"></label>
-        <label class="vn-set-row"><span>文字显示间隔 (ms)</span><input type="range" min="10" max="70" step="2" data-s="textSpeed" value="${renderer.textSpeedMs}"></label>
-        <label class="vn-set-row"><span>特效总强度</span><input type="range" min="0" max="1.5" step="0.05" data-s="fxIntensity" value="${renderer.fxOverlay.globalIntensity}"></label>
-        <label class="vn-set-row"><span>启用粒子 / 屏幕叠加画布</span><input type="checkbox" data-s="fxEnabled" ${renderer.fxOverlay.enabled ? 'checked' : ''}></label>
-        <label class="vn-set-row"><span>启用 8-bit 角色情绪对话音（FC 合成器）</span><input type="checkbox" data-s="fcVoice" ${audio.voice.enabled ? 'checked' : ''}></label>
-        <label class="vn-set-row"><span>鼠标视差位移</span><input type="checkbox" data-s="parallax" ${renderer.parallaxEnabled ? 'checked' : ''}></label>
-        <label class="vn-set-row"><span>透视参考辅助线（地平线 + 站位净空区）</span><input type="checkbox" data-s="guide" ${guideOn ? 'checked' : ''}></label>
-        <label class="vn-set-row"><span>显示白模调试属性（缺失素材默认自动开启）</span><input type="checkbox" data-s="debugProps" ${renderer.showDebugProps ? 'checked' : ''}></label>
-        <div class="vn-set-row" style="color:rgba(220,214,200,0.62);font-size:12px;">
-          <span>操作说明：左键推进 · 右键隐藏界面 · 滚轮上滑看记录 · 选项卡支持悬停微倾</span>
-        </div>`;
+        <div class="vn-set-group">声音</div>
+        <label class="vn-set-row"><span>主音量</span><span class="vn-set-ctrl"><input type="range" min="0" max="1" step="0.02" data-s="master" value="${c.master}"><span class="vn-set-val">${pct(c.master)}</span></span></label>
+        <label class="vn-set-row"><span>音乐音量</span><span class="vn-set-ctrl"><input type="range" min="0" max="1" step="0.02" data-s="music" value="${c.music}"><span class="vn-set-val">${pct(c.music)}</span></span></label>
+        <label class="vn-set-row"><span>环境音量</span><span class="vn-set-ctrl"><input type="range" min="0" max="1" step="0.02" data-s="amb" value="${c.amb}"><span class="vn-set-val">${pct(c.amb)}</span></span></label>
+        <label class="vn-set-row"><span>音效音量</span><span class="vn-set-ctrl"><input type="range" min="0" max="1" step="0.02" data-s="sfx" value="${c.sfx}"><span class="vn-set-val">${pct(c.sfx)}</span></span></label>
+        <label class="vn-set-row"><span>开启角色对话音效</span><input type="checkbox" data-s="fcVoice" ${audio.voice.enabled ? 'checked' : ''}></label>
+        <div class="vn-set-group">画面与阅读</div>
+        <label class="vn-set-row"><span>文字显示速度</span><span class="vn-set-ctrl"><input type="range" min="10" max="70" step="2" data-s="textSpeed" value="${renderer.textSpeedMs}"><span class="vn-set-val">${renderer.textSpeedMs} ms</span></span></label>
+        <label class="vn-set-row"><span>画面特效强度</span><span class="vn-set-ctrl"><input type="range" min="0" max="1.5" step="0.05" data-s="fxIntensity" value="${renderer.fxOverlay.globalIntensity}"><span class="vn-set-val">${pct(renderer.fxOverlay.globalIntensity)}</span></span></label>
+        <label class="vn-set-row"><span>开启天气与光影粒子</span><input type="checkbox" data-s="fxEnabled" ${renderer.fxOverlay.enabled ? 'checked' : ''}></label>
+        <label class="vn-set-row"><span>画面随鼠标微动</span><input type="checkbox" data-s="parallax" ${renderer.parallaxEnabled ? 'checked' : ''}></label>
+        ${devRowsHtml}`;
 
       modalBody.querySelectorAll('input').forEach(inp => {
         inp.addEventListener('input', () => {
           const k = inp.dataset.s;
-          if (k === 'master' || k === 'music' || k === 'amb' || k === 'sfx') audio.setVolume(k, parseFloat(inp.value));
-          else if (k === 'textSpeed') renderer.setTextSpeed(parseInt(inp.value, 10));
-          else if (k === 'fxIntensity') {
+          const valEl = inp.parentElement?.querySelector('.vn-set-val');
+          if (k === 'master' || k === 'music' || k === 'amb' || k === 'sfx') {
+            const v = parseFloat(inp.value);
+            audio.setVolume(k, v);
+            if (valEl) valEl.textContent = pct(v);
+          } else if (k === 'textSpeed') {
+            const v = parseInt(inp.value, 10);
+            renderer.setTextSpeed(v);
+            if (valEl) valEl.textContent = `${v} ms`;
+          } else if (k === 'fxIntensity') {
             const v = parseFloat(inp.value);
             renderer.fxOverlay.setGlobalIntensity(v);
             sceneManager?.titleFx?.setGlobalIntensity(v);
+            if (valEl) valEl.textContent = pct(v);
           } else if (k === 'fxEnabled') {
             renderer.fxOverlay.setEnabled(inp.checked);
             sceneManager?.titleFx?.setEnabled(inp.checked);
@@ -491,6 +508,7 @@ export async function initVnMode() {
     scenes: Object.keys(compiled.scenes),
     chars: Object.keys(compiled.chars),
     sceneManager,
+    creditsPlayer: sceneManager.creditsPlayer,
     runner,
     renderer,
     voice: audio.voice

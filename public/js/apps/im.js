@@ -60,8 +60,8 @@ export const imApp = {
           <div class="im-stream"></div>
           <div class="im-drafts"></div>
           <div class="im-composer">
-            <input class="im-input" type="text" maxlength="200" placeholder="以莲子的视角留言，或点上方草稿（Enter 发送）">
-            <button class="xpbtn" data-a="send">留言</button>
+            <input class="im-input" type="text" maxlength="200" placeholder="输入消息，按 Enter 发送">
+            <button class="xpbtn" data-a="send">发送消息</button>
           </div>
         </div>
       </div>
@@ -94,27 +94,32 @@ export const imApp = {
       if (editingAlias) return;
       editingAlias = true;
       const box = document.createElement('div');
-      box.className = 'im-rename-pop';
+      box.className = 'im-top-rename-row';
       box.innerHTML = `
-        <div class="im-rename-title">重命名联系人</div>
-        <input class="im-rename-inp" maxlength="20" placeholder="写下她的名字" value="${escapeHtml(im.alias || '')}">
-        <div class="im-rename-btns">
-          <button class="xpbtn" data-r="ok">确定</button>
-          <button class="xpbtn" data-r="cancel">取消</button>
-        </div>`;
-      body.appendChild(box);
+        <input class="im-rename-inp" maxlength="20" placeholder="输入联系人名称" value="${escapeHtml(im.alias || '')}">
+        <button type="button" class="xpbtn" data-r="ok">保存</button>
+        <button type="button" class="xpbtn" data-r="cancel">取消</button>`;
+      const target = topEl.querySelector('#im-top-info');
+      if (target) {
+        target.innerHTML = '';
+        target.appendChild(box);
+      } else {
+        editingAlias = false;
+        return;
+      }
       const inp = box.querySelector('input');
       setTimeout(() => inp.focus(), 20);
 
-      const close = () => { editingAlias = false; box.remove(); };
+      const close = () => { editingAlias = false; render(); };
       const submit = async () => {
         const val = inp.value.trim();
-        close();
+        editingAlias = false;
         await store.act('im.rename', { alias: val });
         render();
       };
-      box.querySelector('[data-r="ok"]').addEventListener('click', submit);
-      box.querySelector('[data-r="cancel"]').addEventListener('click', close);
+      box.querySelector('[data-r="ok"]').addEventListener('click', e => { e.stopPropagation(); submit(); });
+      box.querySelector('[data-r="cancel"]').addEventListener('click', e => { e.stopPropagation(); close(); });
+      inp.addEventListener('click', e => e.stopPropagation());
       inp.addEventListener('keydown', e => {
         if (e.key === 'Enter') submit();
         if (e.key === 'Escape') close();
@@ -192,7 +197,7 @@ export const imApp = {
         for (let i = 0; i < Math.min(limit, seg.lines.length); i++) {
           const [t, who, text] = seg.lines[i];
           const isMe = who === 'r';
-          const sender = isMe ? '莲子' : labelM;
+          const sender = isMe ? (store.owner().imSelfName || '莲子') : labelM;
           const fadedCls = (!isMe && im.drift.faded && !seg.epilogue) ? ' faded' : '';
           const canRename = !isMe && (im.drift.nameBlank || !!im.alias);
           htmlParts.push(`
@@ -216,7 +221,7 @@ export const imApp = {
           htmlParts.push(`
             <div class="im-msg me sent-${escapeHtml(m.status)}">
               <div class="im-meta">
-                <span class="im-sender">莲子</span>
+                <span class="im-sender">${escapeHtml(store.owner().imSelfName || '莲子')}</span>
                 <span class="im-time">${escapeHtml(m.date)} ${escapeHtml(m.t)}</span>
               </div>
               <div class="im-bubble">${escapeHtml(m.text)}</div>
@@ -224,6 +229,14 @@ export const imApp = {
             </div>
             ${sysText ? `<div class="im-sys">${escapeHtml(sysText)}</div>` : ''}`);
         }
+      }
+
+      if (revealingDay != null) {
+        htmlParts.push(`
+          <div class="im-skel-msg" aria-hidden="true">
+            <span class="app-skeleton app-skeleton--xp im-skel-meta"></span>
+            <span class="app-skeleton app-skeleton--xp im-skel-bubble"></span>
+          </div>`);
       }
 
       streamEl.innerHTML = htmlParts.join('');
@@ -266,11 +279,11 @@ export const imApp = {
         modeBarEl.className = 'im-mode-bar ok';
         netEl.textContent = '在线';
       } else if (!im.drift.listed) {
-        modeBarEl.textContent = '联系人已从名录移除 · 仅可查看已恢复的历史记录（留言会被拒收，仍会保存在本机）';
+        modeBarEl.textContent = '对方已不在联系人名录中，发送的消息会被拒收并留存在本机。';
         modeBarEl.className = 'im-mode-bar warn';
         netEl.textContent = '未登记联系人';
       } else {
-        modeBarEl.textContent = '本地缓存逐段恢复中 · 对方当前离线（留言将在上线后送达，无需等待回复）';
+        modeBarEl.textContent = '对方当前离线，发送的消息将在上线后送达。';
         modeBarEl.className = 'im-mode-bar';
         netEl.textContent = '离线';
       }
@@ -290,16 +303,18 @@ export const imApp = {
               <div class="im-csub">${isEp ? '在线' : '离线'}</div>
             </div>
           </div>`;
+        contactsEl.querySelector('.im-contact')?.addEventListener('click', () => inputEl.focus());
+        const canRename = !!(im.drift.nameBlank || im.alias);
         topEl.innerHTML = `
           <div class="im-avatar sm${greyCls}">${MERRY_AVATAR_SVG}</div>
-          <div>
-            <div class="im-top-title${(im.drift.nameBlank || im.alias) ? ' renameable' : ''}" id="im-top-name">${escapeHtml(labelM)}</div>
-            <div class="im-top-sub">${escapeHtml(statusLine)}${im.drift.nameBlank ? ' · 单击空白名牌可临时写下名字' : ''}</div>
+          <div class="im-top-info${canRename ? ' is-renameable' : ''}" id="im-top-info">
+            <div class="im-top-title${canRename ? ' renameable' : ''}" id="im-top-name">${escapeHtml(labelM)}</div>
+            <div class="im-top-sub">${escapeHtml(statusLine)}${im.drift.nameBlank ? ' · 点击填写名称' : ''}</div>
           </div>`;
-        const topName = topEl.querySelector('#im-top-name');
-        if (topName && (im.drift.nameBlank || im.alias)) {
-          topName.addEventListener('click', () => openRenamePrompt(im));
-          topName.addEventListener('contextmenu', e => { e.preventDefault(); openRenamePrompt(im); });
+        const topInfo = topEl.querySelector('#im-top-info');
+        if (topInfo && canRename) {
+          topInfo.addEventListener('click', () => openRenamePrompt(im));
+          topInfo.addEventListener('contextmenu', e => { e.preventDefault(); openRenamePrompt(im); });
         }
       }
 
@@ -315,7 +330,7 @@ export const imApp = {
         store.act('im.seen', { day: epSeg.day });
       }
 
-      stEl.textContent = `已恢复 ${(im.segments || []).filter(s => !s.epilogue).length} 段本地记录（你的身份：宇佐见莲子）`;
+      stEl.textContent = `已恢复 ${(im.segments || []).filter(s => !s.epilogue).length} 段本地记录`;
       renderDrafts(im);
       renderStream(true);
     }

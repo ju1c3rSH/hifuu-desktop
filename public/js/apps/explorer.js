@@ -22,19 +22,20 @@ export const explorerApp = {
     let path = arg.path || '我的电脑';
     const history = [path];
     let hi = 0;
+    let pendingRestore = null;
 
     body.innerHTML = `
       <div class="toolbar">
-        <button class="tbtn2" data-nav="back">◀ 后退</button>
-        <button class="tbtn2" data-nav="up">▲ 向上</button>
+        <button class="tbtn2" data-nav="back">◀ 返回</button>
+        <button class="tbtn2" data-nav="up">▲ 上一级</button>
         <div class="tsep"></div>
-        <button class="tbtn2" data-nav="restore" disabled>还原</button>
+        <button class="tbtn2" data-nav="restore" disabled>还原所选文件</button>
         <div class="tsep"></div>
         <div class="addrbar"><label>地址</label><input readonly value=""></div>
       </div>
       <div class="ex-wrap">
         <div class="ex-side">
-          <div class="panel-title"><img src="${icon('computer')}" style="width:16px;height:16px"> 文件夹</div>
+          <div class="panel-title"><img src="${icon('computer')}" width="16" height="16" alt=""> 文件夹</div>
           <div class="ex-tree"></div>
         </div>
         <div class="ex-main"></div>
@@ -70,7 +71,7 @@ export const explorerApp = {
         const el = document.createElement('div');
         el.className = 'tnode' + (n.path === path ? ' on' : '');
         el.style.paddingLeft = n.sub ? '22px' : '4px';
-        el.innerHTML = `<img src="${icon(n.icon)}"><span></span>`;
+        el.innerHTML = `<img src="${icon(n.icon)}" width="16" height="16" alt=""><span></span>`;
         el.querySelector('span').textContent = n.label;
         el.addEventListener('click', () => go(n.path));
         treeEl.appendChild(el);
@@ -79,6 +80,7 @@ export const explorerApp = {
 
     function go(p, push = true) {
       path = p;
+      pendingRestore = null;
       if (push) {
         history.splice(hi + 1);
         history.push(p);
@@ -118,14 +120,39 @@ export const explorerApp = {
       renderTree();
       const { dirs, files } = items();
       mainEl.innerHTML = '';
+      if (path === '回收站' && pendingRestore) {
+        const bar = document.createElement('div');
+        bar.className = 'ex-inline-confirm';
+        bar.innerHTML = `
+          <span class="ex-cf-txt">将「${escapeHtml(pendingRestore.name)}」还原到原位置：${escapeHtml(pendingRestore.trashFrom || '未知')}</span>
+          <button type="button" class="xpbtn" data-cf="ok">还原到原位置</button>
+          <button type="button" class="xpbtn" data-cf="cancel">取消</button>`;
+        bar.querySelector('[data-cf="ok"]').addEventListener('click', async () => {
+          const target = pendingRestore;
+          pendingRestore = null;
+          await store.act('restore', { id: target.id });
+          overlays.toast('系统', `已还原「${target.name}」。`);
+          renderDesktop();
+          render();
+        });
+        bar.querySelector('[data-cf="cancel"]').addEventListener('click', () => {
+          pendingRestore = null;
+          render();
+        });
+        mainEl.appendChild(bar);
+      }
       const grid = document.createElement('div');
       grid.className = 'ex-grid';
 
       dirs.forEach(d => {
         const el = document.createElement('div');
         el.className = 'gitem';
-        el.innerHTML = `<img src="${icon(d.drive ? 'computer' : 'folder')}"><span></span>`;
+        el.innerHTML = `<img src="${icon(d.drive ? 'computer' : 'folder')}" width="32" height="32" alt=""><span></span>`;
         el.querySelector('span').textContent = d.name;
+        el.addEventListener('click', () => {
+          grid.querySelectorAll('.gitem.sel').forEach(x => x.classList.remove('sel'));
+          el.classList.add('sel');
+        });
         el.addEventListener('dblclick', () => go(d.path));
         grid.appendChild(el);
       });
@@ -133,10 +160,15 @@ export const explorerApp = {
       files.forEach(f => {
         const el = document.createElement('div');
         const isNew = !f._trash && f.day === store.day() && !(store.state.read && store.state.read[f.id]);
-        el.className = 'gitem' + (isNew ? ' new' : '');
-        el.innerHTML = `<img src="${nodeIcon({ file: f })}"><span></span>`;
+        el.className = 'gitem' + (isNew ? ' new' : '') + (pendingRestore && pendingRestore.id === f.id ? ' sel' : '');
+        el.innerHTML = `<img src="${nodeIcon({ file: f })}" width="32" height="32" alt=""><span></span>`;
         el.querySelector('span').textContent = f.name;
         el.title = f.name + (f.mtime ? '\n' + f.mtime : '');
+        el.addEventListener('click', () => {
+          grid.querySelectorAll('.gitem.sel').forEach(x => x.classList.remove('sel'));
+          el.classList.add('sel');
+          if (f._trash) openTrashItem(f);
+        });
         el.addEventListener('dblclick', () => {
           if (f._trash) openTrashItem(f);
           else if (f.kind === 'folder') go(f.path);
@@ -159,18 +191,9 @@ export const explorerApp = {
       btnRestore.disabled = !(path === '回收站' && n > 0);
     }
 
-    async function openTrashItem(f) {
-      const yes = await overlays.dialog({
-        title: '回收站',
-        text: `将「${f.name}」还原到原位置？\n\n原位置：${f.trashFrom || '未知'}`,
-        buttons: [{ label: '还原', value: true }, { label: '取消', value: false }]
-      });
-      if (yes) {
-        await store.act('restore', { id: f.id });
-        overlays.toast('系统', '已还原 1 个项目。');
-        renderDesktop();
-        render();
-      }
+    function openTrashItem(f) {
+      pendingRestore = f;
+      render();
     }
 
     body.querySelector('[data-nav="back"]').addEventListener('click', () => {

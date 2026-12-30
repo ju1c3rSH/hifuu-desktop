@@ -191,19 +191,21 @@ export const viewerApp = {
         <button class="tbtn2" data-a="prev">◀ 上一张</button>
         <button class="tbtn2" data-a="next">下一张 ▶</button>
         <div class="tsep"></div>
-        ${isPdf ? '' : '<button class="tbtn2" data-a="measure">📏 测量刻痕</button>'}
-        <button class="tbtn2" data-a="uv">${isPdf ? '紫外灯' : '增强对比'}</button>
-        <button class="tbtn2" data-a="shot">截图</button>
+        ${isPdf ? '' : '<button class="tbtn2" data-a="measure">打开刻痕卡尺</button>'}
+        <button class="tbtn2" data-a="uv">${isPdf ? '切换紫外光' : '切换高对比'}</button>
+        <button class="tbtn2" data-a="shot">保存异常残影</button>
         <div class="tsep"></div>
         <span class="small" style="margin-left:6px" data-a="fname">${escapeHtml(file.name)}</span>
       </div>
       <div class="vw-body">
         <div class="vw-canvas"><div class="vw-stage"></div></div>
+        <aside class="vw-measure-dock hidden" aria-label="刻痕测量面板"></aside>
       </div>
       <div class="statusbar"><div class="st">就绪</div><div style="margin-left:auto">${file.size ? Math.round(file.size / 1024) + ' KB' : ''}</div></div>`;
 
     const stage = body.querySelector('.vw-stage');
     const canvas = body.querySelector('.vw-canvas');
+    const dockEl = body.querySelector('.vw-measure-dock');
     const st = body.querySelector('.st');
     const fnameEl = body.querySelector('[data-a="fname"]');
     const measureBtn = body.querySelector('[data-a="measure"]');
@@ -250,9 +252,26 @@ export const viewerApp = {
         stage.classList.add('pdf-mode');
       } else {
         stage.classList.remove('pdf-mode');
-        stage.innerHTML = c.photo
-          ? `<img class="vw-photo" src="img/${escapeHtml(c.photo)}" alt="">`
-          : (ART[c.kind] || objectArt)(c, c.seed || 1);
+        if (c.photo) {
+          stage.innerHTML = `
+            <div class="vw-img-skel" aria-hidden="true">
+              <div class="app-skeleton app-skeleton--xp app-skel-art"></div>
+              <div class="app-skeleton app-skeleton--xp app-skel-cap"></div>
+            </div>
+            <img class="vw-photo is-loading" src="img/${escapeHtml(c.photo)}" alt="">`;
+          const pImg = stage.querySelector('.vw-photo');
+          const pSkel = stage.querySelector('.vw-img-skel');
+          if (pImg) {
+            const done = () => {
+              pImg.classList.remove('is-loading');
+              pSkel?.classList.add('is-hidden');
+            };
+            if (pImg.complete && pImg.naturalWidth > 0) done();
+            else pImg.addEventListener('load', done, { once: true });
+          }
+        } else {
+          stage.innerHTML = (ART[c.kind] || objectArt)(c, c.seed || 1);
+        }
         stage.style.position = 'relative';
         fit();
         const cap = document.createElement('div');
@@ -411,19 +430,20 @@ export const viewerApp = {
         }
       };
 
-      const panel = document.createElement('div');
-      panel.className = 'vw-measure';
-      panel.innerHTML = `<b>比对刻痕间距</b>
-        <div class="small">点击刻痕或拖动 A/B 握柄夹住两道主刻痕（靠近自动吸附，Enter 记录）。</div>
+      const panel = dockEl;
+      panel.innerHTML = `
+        <div class="small">点击或拖动 A / B 标尺对准两道刻痕，按 Enter 保存。</div>
         <div class="read">—</div>
         <div class="vw-mini-wrap">${miniCurveSvg()}</div>
         <div style="display:flex;gap:6px">
-          <button class="xpbtn" data-m="rec" style="flex:1">记录</button>
-          <button class="xpbtn" data-m="cancel">收起</button>
+          <button class="xpbtn" data-m="rec" style="flex:1">保存测量</button>
+          <button class="xpbtn" data-m="cancel">关闭卡尺</button>
         </div>
-        <div class="small" data-m="hint" style="margin-top:6px"></div>
-        <div data-m="nextwrap" style="margin-top:6px"></div>`;
-      stage.appendChild(panel);
+        <div class="small" data-m="hint"></div>
+        <div data-m="nextwrap"></div>`;
+      panel.classList.remove('hidden');
+      if (measureBtn) measureBtn.textContent = '关闭卡尺';
+      setTimeout(fit, 0);
 
       const readEl = panel.querySelector('.read');
       const recBtn = panel.querySelector('[data-m="rec"]');
@@ -580,9 +600,13 @@ export const viewerApp = {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
         window.removeEventListener('keydown', key);
-        g1.remove(); g2.remove(); spanEl.remove(); panel.remove();
+        g1.remove(); g2.remove(); spanEl.remove();
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        if (measureBtn) measureBtn.textContent = '打开刻痕卡尺';
         measuring = false;
         measureCleanup = null;
+        setTimeout(fit, 0);
       }
       measureCleanup = cleanup;
 

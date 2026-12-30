@@ -406,14 +406,14 @@ function applyMusic(name, opts = {}) {
 
   if (musicState && musicState.name === name) {
     musicState.baseVol = volume;
-    musicState.el.loop = loop;
+    musicState.el.loop = !!loop;
     musicState.cancelFade = fadeElement(musicState.el, effectiveMusicVol(volume), fade);
     return;
   }
 
   if (musicState) {
     const prev = musicState;
-    prev.cancelFade = fadeElement(prev.el, 0, Math.min(fade, 900), () => {
+    prev.cancelFade = fadeElement(prev.el, 0, Math.min(fade, 1600), () => {
       try { prev.el.pause(); prev.el.src = ''; } catch (e) {}
     });
   }
@@ -697,6 +697,17 @@ export const audio = {
       return;
     }
     applyMusic(name, opts);
+  },
+
+  getCurrentMusic() {
+    if (!musicState || !musicState.el) return null;
+    return {
+      name: musicState.name,
+      baseVol: musicState.baseVol,
+      loop: !!musicState.el.loop,
+      currentTime: Number(musicState.el.currentTime) || 0,
+      paused: !!musicState.el.paused
+    };
   },
 
   ambience(name, opts = {}) {

@@ -75,7 +75,7 @@ a { color: #0638b5; }
 #login .ustat { color: #bcd0e8; font-size: 11px; }
 #login .login-bar { height: 62px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
   background: linear-gradient(180deg, #2b4f80, #16283f); border-top: 1px solid #6f95c4; color: #dbe6f6; font-size: 12px; }
-#login .login-bar .left { padding: 4px 10px; border-left: 2px solid #ff9d1e; }
+#login .login-bar .left { padding: 4px 10px; }
 
 /* ============ 桌面 ============ */
 #desktop { position: fixed; inset: 0; overflow: hidden; background: #1d2c42; }
@@ -105,10 +105,9 @@ a { color: #0638b5; }
 .dicon:active { filter: brightness(.92); }
 .dicon.faded { opacity: .35; filter: blur(1.2px); }
 .dicon.new::after, .gitem.new::after {
-  content: "新"; position: absolute; top: 1px; right: 6px; padding: 0 4px;
-  font: bold 9px/14px Tahoma, "Microsoft YaHei", sans-serif;
-  color: #3a2b00; background: #ffe566; border: 1px solid #b59200; border-radius: 3px;
-  box-shadow: 0 1px 2px rgba(0,0,0,.35); pointer-events: none;
+  content: ""; position: absolute; top: 5px; right: 9px; width: 7px; height: 7px;
+  background: #4b8fe8; border: 1px solid #fff; border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0,0,0,.3); pointer-events: none;
 }
 .gitem { position: relative; }
 .drag-ghost {
@@ -228,43 +227,93 @@ a { color: #0638b5; }
 .sm-foot { height: 36px; background: linear-gradient(180deg, #1a63d8, #0d47b5); display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; }
 .sm-foot .sm-item { color: #fff; font-weight: bold; }
 
-/* ============ 窗口 ============ */
+/* ============ Windows XP (Luna) 布局与 XP.css 集成覆盖 ============ */
+#desktop {
+  font-family: Tahoma, "Microsoft YaHei", "宋体", sans-serif;
+  font-size: 12px;
+  color: #1a1a1a;
+}
+#desktop button, #desktop input, #desktop textarea, #desktop select {
+  font-family: Tahoma, "Microsoft YaHei", "宋体", sans-serif;
+}
+#desktop[data-owner="usami"] #wallpaper {
+  filter: saturate(0.52) hue-rotate(14deg) brightness(0.84);
+}
+#desktop[data-owner="usami"] #taskbar {
+  filter: saturate(0.76) hue-rotate(-6deg);
+}
+
+/* 窗口（由开源 XP.css .window / .title-bar / .title-bar-controls 提供像素级 Luna 外观） */
 #windows { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
-.win { position: absolute; pointer-events: auto; display: flex; flex-direction: column;
-  background: #ece9d8; border: 1px solid #0831d9; border-radius: 8px 8px 0 0;
-  box-shadow: 2px 3px 12px rgba(0,0,0,.4); min-width: 260px; min-height: 140px; overflow: hidden; }
+#desktop .win.window {
+  position: absolute; pointer-events: auto; display: flex; flex-direction: column;
+  min-width: 260px; min-height: 140px; overflow: hidden; padding: 0;
+  box-shadow: 2px 4px 14px rgba(0,0,0,.38);
+}
 .win.closing { opacity: 0; transform: scale(.96); transition: opacity 120ms ease-in, transform 120ms ease-in; pointer-events: none; }
-.win-title { height: 29px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 3px 0 6px;
-  background: linear-gradient(180deg, #0f8cf5 0%, #0562e8 8%, #0454de 42%, #0450d6 88%, #1540b8 100%);
-  color: #fff; font: bold 12px/1 Tahoma, "Microsoft YaHei", sans-serif;
-  text-shadow: 1px 1px 1px rgba(0,0,0,.55); cursor: default; border-radius: 7px 7px 0 0; }
-.win.inactive .win-title { background: linear-gradient(180deg, #9db9e8 0%, #7f9ed6 40%, #6b8ecb 100%); }
-.win-title img { width: 16px; height: 16px; }
-.win-title .tt { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.win-btns { display: flex; gap: 2px; }
-.wbtn { width: 22px; height: 21px; border: 1px solid #fff; border-radius: 3px; color: #fff; font: bold 11px/1 Tahoma;
-  display: grid; place-items: center; cursor: pointer;
-  background: linear-gradient(180deg, #6a9ef0, #2a63d8 45%, #1c4fc0);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); text-shadow: 0 1px 1px rgba(0,0,0,.4); }
-.wbtn:hover { filter: brightness(1.15); }
-.wbtn.close { background: linear-gradient(180deg, #f0a08a, #d4442a 45%, #a8200f); }
-.win-body { flex: 1; overflow: hidden; display: flex; flex-direction: column; background: #ece9d8; min-height: 0; }
-.win-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+#desktop .win > .title-bar {
+  flex: none; min-height: 28px; cursor: default;
+}
+#desktop .win > .title-bar .win-tt-wrap {
+  display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#desktop .win > .title-bar .win-tt-wrap img { width: 16px; height: 16px; flex-shrink: 0; }
+#desktop .win > .title-bar .tt {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: bold 12px/1.2 Tahoma, "Microsoft YaHei", sans-serif;
+}
+#desktop .win > .title-bar .title-bar-controls button {
+  min-width: 21px; min-height: 21px; padding: 0; box-sizing: border-box;
+}
+#desktop .win.inactive > .title-bar {
+  background: linear-gradient(180deg,#7697e6,#7e9ee3 3%,#94afe8 6%,#97b4e9 8%,#82a5e4 14%,#7c9fe2 17%,#7996de 25%,#7b99e1 56%,#82a9e9 81%,#80a5e7 89%,#7b96e1 94%,#7a93df 97%,#abbae3);
+}
+#desktop .win.inactive > .title-bar .title-bar-text { color: #d8e4f8; text-shadow: none; }
+#desktop .win.inactive > .title-bar .title-bar-controls button { opacity: .68; }
+#desktop .win-body.window-body {
+  flex: 1; margin: 0 3px 3px 3px; overflow: hidden; display: flex; flex-direction: column;
+  background: #ece9d8; min-height: 0;
+}
+.win-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; z-index: 4; }
+
+/* 防止 XP.css 默认 button min-width/background 撑坏非标准功能按钮 */
+#desktop .ql-btn,
+#desktop .tbtn2,
+#desktop .toast-x,
+#desktop .lg-chk,
+#desktop .im-draft,
+#desktop .cmp-chip,
+#desktop .lg-chip,
+#desktop .rt-quiet-btn,
+#desktop .rt-reach,
+#desktop #day-btn,
+#desktop .dlg .title-bar-controls button {
+  min-width: 0; min-height: 0; box-shadow: none;
+}
+#desktop .dlg.window {
+  padding: 0; box-shadow: 3px 5px 18px rgba(0,0,0,.42);
+}
+#desktop .dlg.window > .window-body { margin: 0 3px 3px 3px; }
+#desktop .dlg.window > .title-bar .title-bar-controls button {
+  min-width: 21px; min-height: 21px; padding: 0;
+}
 
 /* 通用工具条 / 状态栏 */
 .toolbar { flex: none; display: flex; align-items: center; gap: 4px; padding: 3px 5px;
   background: linear-gradient(180deg, #fdfdfd, #ece9d8 55%, #ded9c5); border-bottom: 1px solid #aca899; }
 .toolbar .tsep { width: 1px; height: 18px; background: #c8c4b4; margin: 0 3px; }
-.tbtn2 { display: flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid transparent; border-radius: 3px;
-  background: none; font-size: 12px; cursor: pointer; color: #1a1a1a; }
-.tbtn2:hover { border-color: #98b4e0; background: linear-gradient(180deg, #fff, #dce7f8); }
-.tbtn2:active { background: #cfe0f8; }
-.tbtn2 img { width: 16px; height: 16px; }
+#desktop .tbtn2 { display: flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid transparent; border-radius: 3px;
+  background: none; font-size: 12px; cursor: pointer; color: #1a1a1a; white-space: nowrap; }
+#desktop .tbtn2:hover:not(:disabled) { border-color: #98b4e0; background: linear-gradient(180deg, #fff, #dce7f8); }
+#desktop .tbtn2:active:not(:disabled) { background: #cfe0f8; }
+#desktop .tbtn2:disabled { color: #8c887a; cursor: default; }
+.tbtn2 img { width: 16px; height: 16px; flex-shrink: 0; }
 .addrbar { flex: 1; display: flex; align-items: center; gap: 5px; }
 .addrbar input { flex: 1; height: 22px; border: 1px solid #7f9db9; padding: 0 4px; font: 12px Tahoma, "Microsoft YaHei";
   background: #fff; user-select: text; }
 .statusbar { flex: none; height: 22px; display: flex; align-items: stretch; font-size: 11px; color: #2a2a2a;
-  background: #ece9d8; border-top: 1px solid #aca899; }
+  background: #ece9d8; border-top: 1px solid #aca899; box-shadow: inset 0 1px 0 #fff; }
 .statusbar div { padding: 3px 8px; border-right: 1px solid #c9c5b5; display: flex; align-items: center; }
 .statusbar div:last-child { border-right: 0; }
 
@@ -281,8 +330,8 @@ a { color: #0638b5; }
 .tnode.on { background: #316ac5; color: #fff; }
 .ex-main { flex: 1; min-width: 0; background: #fff; overflow: auto; padding: 6px; }
 .ex-grid { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px; }
-.gitem { width: 96px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: default; border: 1px dotted transparent; }
-.gitem img { width: 32px; height: 32px; }
+.gitem { width: 96px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; border: 1px dotted transparent; }
+.gitem img { width: 32px; height: 32px; flex-shrink: 0; }
 .gitem span { font-size: 11px; text-align: center; color: #1a1a1a; line-height: 1.25; word-break: break-all; }
 .gitem.sel { background: #316ac5; }
 .gitem.sel span { color: #fff; }
@@ -341,7 +390,8 @@ a { color: #0638b5; }
 .ml-folder .n { margin-left: auto; color: #b03a2e; font-weight: bold; }
 .ml-folder.on .n { color: #ffd; }
 .ml-list { width: 300px; flex: none; background: #fff; border-right: 1px solid #aca899; overflow: auto; }
-.ml-row { padding: 5px 8px; border-bottom: 1px solid #e8e4d6; cursor: default; font-size: 11px; }
+.ml-row { padding: 6px 9px; border-bottom: 1px solid #e8e4d6; cursor: pointer; font-size: 11px; outline: none; }
+.ml-row:focus-visible { outline: 1px dotted #316ac5; outline-offset: -1px; }
 .ml-row .s { font-weight: bold; color: #1a1a1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ml-row .f { color: #555; display: flex; justify-content: space-between; margin-top: 2px; }
 .ml-row:hover { background: #eef4fd; }
@@ -360,7 +410,12 @@ a { color: #0638b5; }
 .br-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .br-frame { flex: 1; border: 1px solid #7f9db9; margin: 2px; background: #fff; position: relative; }
 .br-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
-.br-loading { position: absolute; inset: 0; background: #fff; display: grid; place-items: center; color: #555; font-size: 12px; }
+.br-loading { position: absolute; inset: 0; background: #fff; padding: 26px 32px; display: flex; flex-direction: column; gap: 14px; z-index: 4; }
+.br-loading .app-skel-title { width: 42%; height: 22px; }
+.br-loading .app-skel-rule { width: 100%; height: 2px; opacity: 0.7; }
+.br-loading .app-skel-row { width: 100%; height: 14px; }
+.br-loading .app-skel-row.short { width: 68%; }
+.br-loading .app-skel-row.mid { width: 84%; }
 .br-links { flex: none; display: flex; flex-wrap: nowrap; gap: 8px; height: 24px; padding: 4px 8px;
   background: #f3f1e6; border-top: 1px solid #d6d2c2; font-size: 11px; overflow-x: auto; overflow-y: hidden; }
 .br-links a { color: #0638b5; text-decoration: underline; cursor: pointer; white-space: nowrap; }
@@ -397,13 +452,15 @@ a { color: #0638b5; }
 .lg-concl { padding: 10px 14px; font: 13px/1.8 "宋体"; color: #6b1616; border-bottom: 1px solid #d5cdb8; }
 .lg-concl b { font-size: 16px; }
 
-/* ============ 控制面板 / 系统 ============ */
-.sy-body { flex: 1; padding: 14px 18px; background: #ece9d8; overflow: auto; }
-.sy-tabs { display: flex; gap: 2px; margin-bottom: -1px; }
-.sy-tab { padding: 5px 14px; font-size: 12px; border: 1px solid #a0a090; border-bottom: 0;
-  background: #dcd8c8; border-radius: 3px 3px 0 0; cursor: pointer; }
-.sy-tab.on { background: #ece9d8; font-weight: bold; }
-.sy-panel { border: 1px solid #a0a090; background: #ece9d8; padding: 16px; min-height: 190px; }
+/* ============ 控制面板 / 系统（复用 XP.css 原生 tablist/tabpanel） ============ */
+.sy-body { flex: 1; padding: 12px 14px; background: #ece9d8; overflow: auto; }
+#desktop .sy-tabs[role="tablist"] { margin: 0 0 -2px 2px; padding: 0; display: flex; gap: 2px; }
+#desktop .sy-tabs[role="tablist"] button[role="tab"] {
+  min-width: 68px; padding: 5px 12px; font-size: 12px; cursor: pointer;
+}
+#desktop .sy-panel[role="tabpanel"] {
+  padding: 16px; min-height: 210px;
+}
 .sy-row { display: flex; gap: 10px; font-size: 12px; line-height: 2.0; }
 .sy-row b { width: 96px; color: #4a463a; font-weight: normal; }
 .sy-logo { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
@@ -499,17 +556,17 @@ input, textarea { user-select: text; }
 .dlg-body { padding: 18px 18px 10px; font-size: 12px; line-height: 1.85; color: #1a1a1a; }
 .dlg-btns { padding: 6px 14px 14px; display: flex; justify-content: flex-end; gap: 8px; }
 
-/* 写信面板 */
-.ml-compose { position: absolute; right: 10px; bottom: 26px; width: 500px; background: #ece9d8;
-  border: 1px solid #0831d9; border-radius: 8px 8px 2px 2px; box-shadow: 3px 4px 18px rgba(0,0,0,.45); z-index: 20; }
-.cmp-title { height: 26px; padding: 0 10px; display: flex; align-items: center; color: #fff; font-weight: bold;
-  background: linear-gradient(180deg, #0f8cf5, #0454de 45%, #1540b8); }
-.cmp-row { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-bottom: 1px solid #d5d0bd; }
-.cmp-row label { width: 44px; color: #4a463a; }
-.cmp-row input { flex: 1; height: 20px; border: 1px solid #7f9db9; padding: 0 4px; font: 12px Tahoma, "Microsoft YaHei"; }
-.ml-compose textarea { width: calc(100% - 20px); height: 130px; margin: 8px 10px; border: 1px solid #7f9db9;
-  padding: 6px; font: 12px/1.7 "宋体"; resize: none; user-select: text; }
-.cmp-foot { display: flex; align-items: center; gap: 8px; padding: 0 10px 10px; }
+/* 内联撰写邮件视图（替换悬浮弹窗） */
+.ml-compose-inline { flex: 1; display: flex; flex-direction: column; background: #f8f7f2; min-height: 0; }
+.ml-compose-inline .cmp-title { height: 30px; flex: none; padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+  color: #1f2e4a; font-weight: bold; background: #e8edf5; border-bottom: 1px solid #c5cedc; }
+.ml-compose-inline .cmp-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #e0dcd0; background: #fff; }
+.ml-compose-inline .cmp-row label { width: 44px; color: #4a463a; flex: none; }
+.ml-compose-inline .cmp-row input { flex: 1; height: 24px; border: 1px solid #7f9db9; padding: 0 6px; font: 12px Tahoma, "Microsoft YaHei"; }
+.ml-compose-inline textarea { flex: 1; min-height: 120px; width: 100%; border: 0; border-bottom: 1px solid #d5d0bd; background: #fff;
+  padding: 12px 14px; font: 12.5px/1.75 "宋体", "Microsoft YaHei", sans-serif; resize: none; user-select: text; outline: none; }
+.ml-compose-inline .cmp-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #ece9d8; }
+.ml-compose-inline .block-hint { color: #8b1a1a; font-size: 11px; margin-left: auto; }
 
 /* 仪式 */
 .rt-left .rt-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.9); }
@@ -529,7 +586,8 @@ input, textarea { user-select: text; }
 
 .ctx { position: absolute; z-index: 1200; min-width: 168px; padding: 3px; background: #fff;
   border: 1px solid #7a7668; box-shadow: 3px 3px 10px rgba(0,0,0,.35); }
-.ctx-item { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 8px; font-size: 12px; cursor: default; }
+.ctx-item { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 8px; font-size: 12px; cursor: pointer; }
+.ctx-item img { width: 16px; height: 16px; flex-shrink: 0; }
 .ctx-item:hover { background: #316ac5; color: #fff; }
 .ctx-item.disabled { color: #aaa; }
 .ctx-item.disabled:hover { background: #fff; color: #aaa; }
@@ -607,7 +665,7 @@ input, textarea { user-select: text; }
 .im-side-head { height: 28px; display: flex; align-items: center; padding: 0 10px; font-size: 11px; color: #36507a; font-weight: bold;
   background: linear-gradient(180deg, #e7eef9, #d5e2f5); border-bottom: 1px solid #b5c4dc; }
 .im-contacts { flex: 1; overflow: auto; padding: 4px; }
-.im-contact { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 3px; cursor: default; }
+.im-contact { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 3px; cursor: pointer; }
 .im-contact.active { background: #dce8fa; border: 1px solid #a9c3e8; }
 .im-avatar { width: 38px; height: 38px; flex: none; border-radius: 4px; overflow: hidden; border: 1px solid #b9aeca; }
 .im-avatar.sm { width: 30px; height: 30px; }
@@ -644,14 +702,13 @@ input, textarea { user-select: text; }
 .im-sys { align-self: center; font-size: 10px; color: #8b8f99; margin: 2px 0 4px; }
 .im-composer { flex: none; display: flex; gap: 6px; padding: 8px 10px; background: #ece9d8; border-top: 1px solid #b8b3a2; }
 .im-input { flex: 1; height: 28px; border: 1px solid #7f9db9; padding: 0 8px; font: 12px Tahoma, "Microsoft YaHei", sans-serif; background: #fff; }
-.im-rename-pop {
-  position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); z-index: 30;
-  width: 240px; background: #ece9d8; border: 1px solid #0831d9; border-radius: 6px;
-  box-shadow: 2px 4px 16px rgba(0,0,0,.35); padding: 10px;
-}
-.im-rename-title { font-size: 12px; font-weight: bold; margin-bottom: 6px; color: #1a2a48; }
-.im-rename-inp { width: 100%; height: 24px; border: 1px solid #7f9db9; padding: 0 6px; margin-bottom: 8px; }
-.im-rename-btns { display: flex; justify-content: flex-end; gap: 6px; }
+.im-top-rename-row { display: flex; align-items: center; gap: 6px; }
+.im-top-rename-row .im-rename-inp { width: 148px; height: 24px; border: 1px solid #7f9db9; padding: 0 6px; margin: 0; font-size: 12px; }
+.im-top-info.is-renameable { cursor: pointer; padding: 2px 6px; border-radius: 3px; }
+.im-top-info.is-renameable:hover { background: rgba(49,106,197,.08); }
+.im-skel-msg { display: flex; flex-direction: column; gap: 5px; max-width: 58%; align-self: flex-start; padding: 4px 0; }
+.im-skel-meta { width: 88px; height: 10px; }
+.im-skel-bubble { width: 210px; height: 32px; border-radius: 6px; }
 
 /* XP 托盘气泡增强 */
 #toasts { position: fixed; right: 12px; bottom: 44px; z-index: 8000; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
@@ -910,7 +967,30 @@ input, textarea { user-select: text; }
   font-size: 11px; color: #d5c5a2; letter-spacing: 1px;
 }
 .lg-checklist { flex: 1; overflow: auto; padding: 2px 10px 6px; display: flex; flex-direction: column; gap: 5px; }
-.lg-chk { display: flex; gap: 6px; align-items: flex-start; font-size: 10px; line-height: 1.45; color: #a79a86; }
+/* 回收站内联确认条 & 系统/便签/仪式内联二次确认 */
+.ex-inline-confirm, .sy-inline-confirm {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; margin-bottom: 8px;
+  background: #fff9e6; border: 1px solid #d4c082; border-radius: 3px; font-size: 12px; color: #3a3014;
+}
+.ex-inline-confirm .ex-cf-txt, .sy-inline-confirm .sy-cf-txt { flex: 1; min-width: 160px; line-height: 1.5; }
+.nt-inline-confirm {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; width: 100%; font-size: 11px; color: #5c3a14;
+}
+.nt-inline-confirm span { flex: 1; min-width: 90px; }
+.rt-inline-confirm {
+  display: flex; flex-direction: column; gap: 6px; width: 100%;
+  padding: 8px 10px; border: 1px solid #494238; background: #14161c; font-size: 13px; color: #dcd6c6;
+}
+.rt-inline-confirm .rt-cf-btns { display: flex; gap: 10px; }
+
+/* 观测日志整行可点击清单 */
+.lg-chk {
+  appearance: none; width: 100%; border: 0; background: transparent; text-align: left;
+  display: flex; gap: 6px; align-items: flex-start; padding: 5px 6px; border-radius: 3px;
+  font: 10.5px/1.45 Tahoma, "Microsoft YaHei", sans-serif; color: #a79a86; cursor: pointer;
+}
+.lg-chk:hover { background: rgba(255,255,255,.08); }
 .lg-chk .mk { width: 12px; flex: none; text-align: center; color: #8c7f6c; }
 .lg-chk .tx b { display: block; color: #dfd4bd; font-weight: normal; }
 .lg-chk .tx span { display: block; color: #8d806e; }
@@ -957,6 +1037,51 @@ input, textarea { user-select: text; }
   background: rgba(14,18,22,.85); color: #ffe88a; font: bold 11px/1.3 "Courier New", monospace;
 }
 .vw-span.locked .vw-span-lb { color: #8aff9f; border: 1px solid rgba(70,224,101,.55); }
+/* 查看器停靠式测量侧栏与统一照片骨架屏 */
+.vw-measure-dock {
+  width: 236px; flex: none; background: #ece9d8; border-left: 1px solid #aca899;
+  padding: 12px; font-size: 11.5px; color: #1a1a1a; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;
+}
+.vw-measure-dock.hidden { display: none !important; }
+.vw-measure-dock .read { font: 12.5px/1.5 "Courier New", monospace; background: #fff; border: 1px solid #7f9db9; padding: 6px 8px; }
+.vw-img-skel { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 14px; z-index: 2; }
+.vw-img-skel.is-hidden { display: none; }
+.vw-img-skel .app-skel-art { flex: 1; width: 100%; border-radius: 4px; }
+.vw-img-skel .app-skel-cap { width: 64%; height: 14px; border-radius: 3px; }
+.vw-photo { transition: opacity 0.25s ease; }
+.vw-photo.is-loading { opacity: 0; }
+/* 系统属性底部微弱 AI 声明 */
+.sy-ai-note { margin-top: 6px; font-size: 10.5px; color: #6e695c; }
+#desktop .lg-chk { background: transparent; border: 0; }
+#desktop .lg-chk:hover { background: rgba(255,255,255,.08); }
+#desktop .ql-btn { background: transparent; border: 1px solid transparent; color: #eef5ff; }
+#desktop .ql-btn:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.32); }
+#desktop .rt-quiet-btn { background: none; border: 0; color: #8c8576; padding: 4px 0; }
+#desktop .rt-quiet-btn:hover { color: #dfd7c2; text-decoration: underline; }
+#desktop .rt-reach {
+  background: rgba(18,16,12,.68); border: 1px solid rgba(255,244,205,.85); color: #fff8df;
+  padding: 12px 26px; font: 20px/1.2 var(--hand); letter-spacing: 3px;
+}
+#desktop #day-btn {
+  background: linear-gradient(180deg, #5da4f5, #2b6cd4 55%, #2054b0);
+  border: 1px solid #164096; color: #fff; padding: 0 11px; height: 26px;
+}
+#desktop #day-btn.urgent {
+  border-color: #7d3606;
+  background: linear-gradient(180deg, #ffb65c, #e67e1c 55%, #b8530b);
+}
+#desktop .im-draft {
+  background: #fff; border: 1px solid #b5c4db; color: #233b61; border-radius: 10px; padding: 3px 8px;
+}
+#desktop .cmp-chip {
+  background: #fff; border: 1px solid #c2bba6; color: #2b2a26; border-radius: 3px; padding: 2px 7px;
+}
+#desktop .lg-chip {
+  background: #fbf8ee; border: 1px solid #c4bca6; color: #3d3528; border-radius: 3px; padding: 2px 8px;
+}
+#desktop .toast-x { background: transparent; border: 0; color: #7a7668; padding: 0; width: 16px; height: 16px; }
+#desktop .toast-x:hover { background: #e6dfb8; color: #222; }
+#desktop .xpbtn { min-width: 64px; min-height: 23px; }
 .vw-measure { width: 214px; z-index: 6; }
 .vw-measure .read { font-size: 12px; line-height: 1.5; }
 .vw-est { color: #1f7a1f; font-weight: bold; }

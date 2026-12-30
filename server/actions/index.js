@@ -14,7 +14,12 @@ function dispatch(state, type, payload) {
   if (!handler) return { ok: false, msg: '未知操作: ' + type };
 
   const worldBefore = buildWorld(state);
-  const out = handler({ state, world: worldBefore, payload: payload || {}, findSite }) || {};
+  const out = handler({
+    state,
+    world: worldBefore,
+    payload: payload || {},
+    findSite: url => findSite(url, state.owner)
+  }) || {};
   if (out.ok === false) return out;
 
   const worldAfter = buildWorld(state);

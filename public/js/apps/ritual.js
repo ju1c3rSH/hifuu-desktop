@@ -310,29 +310,39 @@ export const ritualApp = {
       finish();
     });
 
-    leaveBtn.addEventListener('click', async () => {
-      if (finishing) return;
+    const leaveFoot = body.querySelector('.rt-foot');
+    leaveBtn.addEventListener('click', () => {
+      if (finishing || leaveFoot.querySelector('.rt-inline-confirm')) return;
       paused = true;
-      const ok = await overlays.dialog({
-        title: '03:17',
-        text: '把手收回来，靠着石壁一直坐到天亮。\n\n确定不再伸手吗？',
-        buttons: [{ label: '就这样坐到天亮', value: true }, { label: '再试一次', value: false }]
-      });
-      if (!ok) {
+      leaveBtn.classList.add('hidden');
+      const box = document.createElement('div');
+      box.className = 'rt-inline-confirm';
+      box.innerHTML = `
+        <span>确定收回手，靠着石壁坐到天亮？</span>
+        <div class="rt-cf-btns">
+          <button type="button" class="rt-quiet-btn" data-cf="ok">确认坐到天亮</button>
+          <button type="button" class="rt-quiet-btn" data-cf="cancel">继续尝试</button>
+        </div>`;
+      leaveFoot.appendChild(box);
+      box.querySelector('[data-cf="cancel"]').addEventListener('click', () => {
+        box.remove();
+        leaveBtn.classList.remove('hidden');
         paused = false;
-        return;
-      }
-      // 2 秒快进至 06:17
-      const fromMin = elapsedMin;
-      const steps = 20;
-      for (let i = 1; i <= steps; i++) {
-        const m = Math.round(fromMin + (180 - fromMin) * (i / steps));
-        clock.setOverride(new Date(startMs + m * 60000));
-        dawnEl.style.opacity = String(Math.min(0.45, (m / 180) * 0.45));
-        await new Promise(r => setTimeout(r, 100));
-      }
-      await store.act('ritual.choice', { choice: 'leave' });
-      finish();
+      });
+      box.querySelector('[data-cf="ok"]').addEventListener('click', async () => {
+        box.remove();
+        // 2 秒快进至 06:17
+        const fromMin = elapsedMin;
+        const steps = 20;
+        for (let i = 1; i <= steps; i++) {
+          const m = Math.round(fromMin + (180 - fromMin) * (i / steps));
+          clock.setOverride(new Date(startMs + m * 60000));
+          dawnEl.style.opacity = String(Math.min(0.45, (m / 180) * 0.45));
+          await new Promise(r => setTimeout(r, 100));
+        }
+        await store.act('ritual.choice', { choice: 'leave' });
+        finish();
+      });
     });
 
     win.onDestroy(() => {

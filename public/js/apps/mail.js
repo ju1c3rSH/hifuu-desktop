@@ -37,23 +37,22 @@ export const mailApp = {
   mount(body, arg, win) {
     let folder = 'in';
     let cur = null;
+    let composing = false;
 
     body.innerHTML = `
       <div class="toolbar">
-        <button class="tbtn2" data-a="new"><img src="${icon('mail')}">新邮件</button>
-        <button class="tbtn2" data-a="reply" disabled>回复</button>
-        <button class="tbtn2" data-a="forward" disabled>转发</button>
+        <button class="tbtn2" data-a="new"><img src="${icon('mail')}" width="16" height="16" alt="">写邮件</button>
+        <button class="tbtn2" data-a="reply" disabled>回复发件人</button>
+        <button class="tbtn2" data-a="forward" disabled>转发邮件</button>
         <div class="tsep"></div>
-        <button class="tbtn2" data-a="refresh">发送/接收</button>
-        <div class="tsep"></div>
-        <span class="small" style="color:#555">当前账户：usami@kyoto-u.example（宇佐见莲子）</span>
+        <button class="tbtn2" data-a="refresh">查收新邮件</button>
       </div>
       <div class="ml-body">
         <div class="ml-folders"></div>
         <div class="ml-list"></div>
-        <div class="ml-view"><div style="padding:20px" class="small">选择一封邮件阅读。</div></div>
+        <div class="ml-view"><div style="padding:20px" class="small">未选择邮件</div></div>
       </div>
-      <div class="statusbar"><div class="st">就绪</div><div style="margin-left:auto" data-s="count"></div></div>`;
+      <div class="statusbar"><div class="st">账户：${escapeHtml(store.owner().email)}</div><div style="margin-left:auto" data-s="count"></div></div>`;
 
     const foldersEl = body.querySelector('.ml-folders');
     const listEl = body.querySelector('.ml-list');
@@ -89,14 +88,15 @@ export const mailApp = {
       ];
       foldersEl.innerHTML = data.map(d =>
         `<div class="ml-folder ${folder === d.id ? 'on' : ''}" data-f="${d.id}">
-           <img src="${icon(d.icon)}"><span>${escapeHtml(d.name)}</span>${d.n ? `<span class="n${d.warn ? '' : ' muted'}">(${d.n})</span>` : ''}
+           <img src="${icon(d.icon)}" width="16" height="16" alt=""><span>${escapeHtml(d.name)}</span>${d.n ? `<span class="n${d.warn ? '' : ' muted'}">(${d.n})</span>` : ''}
          </div>`).join('');
       foldersEl.querySelectorAll('[data-f]').forEach(el => {
         el.addEventListener('click', () => {
           folder = el.dataset.f;
           cur = null;
+          composing = false;
           syncActionBtns();
-          viewEl.innerHTML = '<div style="padding:20px" class="small">选择一封邮件阅读。</div>';
+          viewEl.innerHTML = '<div style="padding:20px" class="small">未选择邮件</div>';
           render();
         });
       });
@@ -116,12 +116,20 @@ export const mailApp = {
         const spans = el.querySelectorAll('.f span');
         spans[0].textContent = label;
         spans[1].textContent = (m.date || '').slice(5);
+        el.setAttribute('tabindex', '0');
         el.addEventListener('click', () => open(m));
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            open(m);
+          }
+        });
         listEl.appendChild(el);
       });
     }
 
     async function open(m) {
+      composing = false;
       cur = m;
       syncActionBtns();
       viewEl.innerHTML = `<div class="ml-head">
@@ -147,9 +155,7 @@ export const mailApp = {
     }
 
     function compose(replyTo, isForward = false) {
-      const oldPane = body.querySelector('.ml-compose');
-      if (oldPane) oldPane.remove();
-
+      composing = true;
       const isNamingBlock = !!(replyTo && !isForward && replyTo.draftDeleted);
       let defaultTo = '';
       if (isForward) {
@@ -165,21 +171,24 @@ export const mailApp = {
         ? ((isForward ? 'Fwd: ' : 'Re: ') + (replyTo.subject || ''))
         : '';
 
-      const pane = document.createElement('div');
-      pane.className = 'ml-compose';
       const drafts = isForward ? [] : quickDraftsForMail(replyTo, defaultTo);
+      const pane = document.createElement('div');
+      pane.className = 'ml-compose-inline';
       pane.innerHTML = `
-        <div class="cmp-title">${isForward ? '转发' : (replyTo ? '回复' : '新邮件')}${replyTo ? '：' + escapeHtml(replyTo.subject || '') : ''}</div>
+        <div class="cmp-title">
+          <span>${isForward ? '转发邮件' : (replyTo ? '回复发件人' : '写新邮件')}</span>
+          <button type="button" class="xpbtn" data-a="close">放弃并返回</button>
+        </div>
         <div class="cmp-row"><label>收件人</label><input class="to" value="${escapeHtml(defaultTo)}" placeholder="例如 merry@hifuu.example"></div>
         <div class="cmp-row"><label>主题</label><input class="subj" value="${escapeHtml(defaultSubj)}"></div>
-        ${drafts.length ? `<div class="cmp-drafts"><span>草稿参考：</span>${drafts.map((d, i) => `<button type="button" class="cmp-chip" data-d="${i}">${escapeHtml(d)}</button>`).join('')}</div>` : ''}
-        <textarea class="body" placeholder="${isNamingBlock ? '输入那个名字……' : '以莲子的口吻写下想说的话…'}"></textarea>
+        ${drafts.length ? `<div class="cmp-drafts"><span>快捷填入：</span>${drafts.map((d, i) => `<button type="button" class="cmp-chip" data-d="${i}">${escapeHtml(d)}</button>`).join('')}</div>` : ''}
+        <textarea class="body" placeholder="${isNamingBlock ? '输入那个名字…' : '输入邮件正文'}"></textarea>
         <div class="cmp-foot">
-          <button class="xpbtn" data-a="send">发送</button>
-          <button class="xpbtn" data-a="close">取消</button>
-          <span class="small block-hint" data-s="auto" style="margin-left:auto"></span>
+          <button type="button" class="xpbtn" data-a="send">发送邮件</button>
+          <span class="small block-hint" data-s="auto"></span>
         </div>`;
-      body.appendChild(pane);
+      viewEl.innerHTML = '';
+      viewEl.appendChild(pane);
 
       const to = pane.querySelector('.to');
       const subj = pane.querySelector('.subj');
@@ -231,7 +240,11 @@ export const mailApp = {
         if (!isNamingBlock) autoEl.textContent = '';
       });
 
-      pane.querySelector('[data-a="close"]').addEventListener('click', () => pane.remove());
+      pane.querySelector('[data-a="close"]').addEventListener('click', () => {
+        composing = false;
+        if (cur) open(cur);
+        else viewEl.innerHTML = '<div style="padding:20px" class="small">未选择邮件</div>';
+      });
       pane.querySelector('[data-a="send"]').addEventListener('click', async () => {
         const toVal = to.value.trim();
         if (!toVal) {
@@ -245,17 +258,19 @@ export const mailApp = {
           body: ta.value,
           replyToId: replyTo ? replyTo.id : null
         });
-        pane.remove();
+        composing = false;
         const bounced = j.result && j.result.bounced;
         if (bounced) {
           folder = 'in';
           cur = null;
+          viewEl.innerHTML = '<div style="padding:20px" class="small">邮件已发出，等待服务器回执…</div>';
           render();
           overlays.toast('邮件', '邮件已发出，等待服务器回执。');
           setTimeout(() => overlays.notify('新邮件', '1 封未送达报告', 'notify', { open: 'mail' }), 1400);
         } else {
           folder = 'sent';
           cur = null;
+          viewEl.innerHTML = '<div style="padding:20px" class="small">邮件已发送并保存至「已发送邮件」。</div>';
           render();
           overlays.toast('邮件', '邮件已发送，保存在「已发送邮件」中。');
         }

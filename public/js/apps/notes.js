@@ -17,13 +17,15 @@ export const notesApp = {
     body.innerHTML = `<div style="flex:1;display:flex;flex-direction:column;background:#fff8b8">
         <textarea spellcheck="false" style="flex:1;border:0;outline:0;background:transparent;resize:none;padding:14px;
           font:14px/1.7 'Segoe UI','Microsoft YaHei',sans-serif;color:#4a3d0c;user-select:text"></textarea>
-        <div style="padding:6px 10px;display:flex;align-items:center;gap:6px;background:#f7ec93;border-top:1px solid #e6d878">
+        <div class="nt-foot" style="padding:6px 10px;display:flex;align-items:center;gap:6px;background:#f7ec93;border-top:1px solid #e6d878">
           <span class="small" style="color:#8a7a3a">${escapeHtml(store.state.clock)}</span>
-          <button class="xpbtn" data-a="save" style="margin-left:auto">保存</button>
-          <button class="xpbtn" data-a="del">撕掉</button>
+          <button class="xpbtn" data-a="save" style="margin-left:auto">贴回桌面</button>
+          <button class="xpbtn" data-a="del">撕掉便签</button>
         </div>
       </div>`;
     const ta = body.querySelector('textarea');
+    const foot = body.querySelector('.nt-foot');
+    const defaultFootHtml = foot.innerHTML;
     ta.value = text;
     ta.addEventListener('keydown', e => { if (e.ctrlKey && e.key === 's') { e.preventDefault(); save(); } });
 
@@ -32,19 +34,30 @@ export const notesApp = {
       overlays.toast('便签', '已贴回桌面。');
     }
 
-    body.querySelector('[data-a="save"]').addEventListener('click', save);
-    body.querySelector('[data-a="del"]').addEventListener('click', async () => {
-      if (/她存在/.test(ta.value)) {
-        const ok = await overlays.dialog({
-          title: '便签',
-          text: '撕掉这张便签以后，如果再发生遗忘，墙上就没有记号了。\n\n确定撕掉吗？',
-          buttons: [{ label: '撕掉', value: true }, { label: '留下', value: false }]
-        });
-        if (!ok) return;
-      }
-      await store.act('note.del', { i });
-      wm.close(win);
-    });
+    function bindDefaultFoot() {
+      foot.innerHTML = defaultFootHtml;
+      foot.querySelector('[data-a="save"]').addEventListener('click', save);
+      foot.querySelector('[data-a="del"]').addEventListener('click', async () => {
+        if (/她存在/.test(ta.value)) {
+          foot.innerHTML = `
+            <div class="nt-inline-confirm">
+              <span>撕掉后将失去记号</span>
+              <button type="button" class="xpbtn" data-a="del-ok">确认撕掉</button>
+              <button type="button" class="xpbtn" data-a="del-cancel">保留便签</button>
+            </div>`;
+          foot.querySelector('[data-a="del-ok"]').addEventListener('click', async () => {
+            await store.act('note.del', { i });
+            wm.close(win);
+          });
+          foot.querySelector('[data-a="del-cancel"]').addEventListener('click', bindDefaultFoot);
+          return;
+        }
+        await store.act('note.del', { i });
+        wm.close(win);
+      });
+    }
+
+    bindDefaultFoot();
     setTimeout(() => ta.focus(), 60);
   }
 };

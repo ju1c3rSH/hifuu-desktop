@@ -1,4 +1,4 @@
-/* submenus.js — 东方风格子菜单弹窗：Music Room 音乐鉴赏 / Manual 操作说明与致谢 */
+/* submenus.js — 音乐鉴赏 / 操作说明与致谢（无重复说明、整行可点、无左侧装饰色条） */
 import { audio } from '../ui/audio.js';
 import { CREDITS } from '../data/credits.js';
 import { SHELL_CONFIG } from './shellConfig.js';
@@ -15,25 +15,25 @@ let activeTrackId = 'gymnopedie1';
 
 export function openMusicRoomModal({ modalBackdrop, modalTitle, modalBody }) {
   modalBackdrop.classList.remove('is-live-preview');
-  modalTitle.textContent = '音乐鉴赏 · Music Room';
+  modalTitle.textContent = '音乐鉴赏';
 
   const render = () => {
     const rowsHtml = SHELL_CONFIG.BGM_CATALOG.map(t => {
       const playing = activeTrackId === t.id;
       return `
         <button type="button" class="th-music-row${playing ? ' is-playing' : ''}" data-bgm-id="${escapeHtml(t.id)}">
-          <span class="th-music-num">No.${escapeHtml(t.num)}</span>
+          <span class="th-music-num">${escapeHtml(t.num)}</span>
           <span class="th-music-info">
             <span class="th-music-title">${escapeHtml(t.title)}</span>
             <span class="th-music-sub">${escapeHtml(t.zh)} · ${escapeHtml(t.mood)}</span>
           </span>
-          <span class="th-music-state">${playing ? '<i></i><i></i><i></i> PLAYING' : 'PLAY'}</span>
+          <span class="th-music-state">${playing ? '<i></i><i></i><i></i> 播放中' : ''}</span>
         </button>`;
     }).join('');
 
     modalBody.innerHTML = `
       <div class="th-music-header">
-        <span class="th-music-note">点击曲目即时试听 · 原声均为 Kevin MacLeod (CC-BY 4.0)</span>
+        <span class="th-music-note">原声：Kevin MacLeod (CC-BY 4.0)</span>
         <div class="th-music-actions">
           <button type="button" class="th-btn" data-bgm-act="restore">恢复标题曲</button>
           <button type="button" class="th-btn" data-bgm-act="stop">停止播放</button>
@@ -72,7 +72,7 @@ export function openMusicRoomModal({ modalBackdrop, modalTitle, modalBody }) {
 
 export function openManualModal({ modalBackdrop, modalTitle, modalBody }) {
   modalBackdrop.classList.remove('is-live-preview');
-  modalTitle.textContent = '操作说明 · Manual';
+  modalTitle.textContent = '操作说明';
 
   const sectionsHtml = SHELL_CONFIG.MANUAL_SECTIONS.map(sec => `
     <div class="th-manual-sec">
@@ -89,20 +89,16 @@ export function openManualModal({ modalBackdrop, modalTitle, modalBody }) {
   const creditsHtml = CREDITS.map(c => `
     <div class="th-credit-row">
       <span class="th-credit-cat">${escapeHtml(c.category)}</span>
-      <span class="th-credit-main">${escapeHtml(c.title)} — ${escapeHtml(c.author)}</span>
-      <span class="th-credit-lic">${escapeHtml(c.license)}</span>
+      <span class="th-credit-main">${escapeHtml(c.title)}${c.author ? ` · ${escapeHtml(c.author)}` : ''}</span>
     </div>`).join('');
 
   modalBody.innerHTML = `
     <div class="th-manual-wrap">
       ${sectionsHtml}
       <div class="th-manual-sec">
-        <div class="th-manual-sec-title">自定义界面槽位 · public/img/ui/</div>
-        <p class="th-manual-tip">将 <code>intro_bg</code> / <code>title_bg</code> (1920×1080)、<code>title_char</code> (1024×1536 PNG 透明底)、<code>title_logo</code> (840×320 PNG 透明底) 放入 <code>public/img/ui/</code> 即可自动替换白模占位并参与预缓存。</p>
-      </div>
-      <div class="th-manual-sec">
-        <div class="th-manual-sec-title">素材鸣谢 · Credits</div>
+        <div class="th-manual-sec-title">STAFF</div>
         <div class="th-credits-list">${creditsHtml}</div>
+        <div class="th-ai-note">本作品使用生成式人工智能辅助创作</div>
       </div>
     </div>`;
 

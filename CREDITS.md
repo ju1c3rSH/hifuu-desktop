@@ -1,6 +1,12 @@
 # 素材署名与许可（CREDITS）
 
-本项目《秘封·平行世界：残留》（`hifuu-desktop`）使用的第三方开源素材与生成素材清单如下。
+本项目《秘封俱乐部：〇》（Touhou Project Fan Work，`hifuu-desktop`）的制作与第三方开源素材许可归档如下。
+
+## STAFF
+
+- 文案：太玄
+- 程序：芙芷汀兰
+- 原作：上海爱丽丝幻乐团（Touhou Project Fan Work）
 
 ## 音乐（CC-BY 4.0）
 
@@ -14,6 +20,8 @@
   - 用途：E-NORMAL 结局（`public/audio/bgm/heartbreaking.mp3`）
 - "Peaceful Desolation" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/
   - 用途：E-BAD 结局（`public/audio/bgm/desolation.mp3`）
+- 《少女秘封倶楽部》同人编曲版（原曲：上海アリス幻樂団 / ZUN）
+  - 用途：第十六章「新秘封俱乐部」成立及真结局黑屏升华 / 片尾滚动字幕（`public/audio/bgm/hifuu_finale.mp3`）
 
 ## 环境音（CC0 / Public Domain / CC-BY / CC BY-SA）
 
@@ -84,3 +92,16 @@
 
 - `public/img/gen/*.jpg`：按 `docs/素材边界-v1.0.md` 规范生成的 2003 卡片机风格场景与物件照片（含 v1.2 补全的 `room_chairs_single.jpg`、`bike_hand_d10.jpg`、`bike_hand_d12.jpg` 及重绘的 `sketch.jpg` / 修正两椅版的 `room_chairs.jpg`）。
 - 桌面与系统图标：手绘内联 SVG（`public/js/ui/icons.js`）。
+
+## 创作声明
+
+- 本作品使用生成式人工智能辅助创作。
+
+## 界面样式库（MIT）
+
+- `@frutiger.js/core` v1.14.1 by Biagio Scaglia (https://github.com/biagio-scaglia/frutiger-js), MIT License.
+  - 用途：Init 序幕与主页面的 Frutiger Aero 玻璃与光泽组件样式（`public/vendor/frutiger/frutiger-core.css`，许可文本见 `public/vendor/frutiger/LICENSE`）
+- `XP.css` v0.2.6 by botoxparty / Adam Hammad (https://github.com/botoxparty/XP.css), MIT License.
+  - 用途：电脑桌面模式的 Windows XP (Luna) 窗口、标题栏、按钮、标签页、输入框与状态栏样式（`public/vendor/xp-css/XP.css`，许可文本见 `public/vendor/xp-css/LICENSE`）
+
+

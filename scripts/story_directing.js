@@ -106,6 +106,14 @@ const CHAPTERS = [
         lines: ['CHAR renko_a pose=talk expr=serious mood=focused flip=0']
       },
       {
+        before: '嘴上虽这样争辩，笔尖落回草稿纸时还是滞住了',
+        lines: ['CG cg_cu_01_cosmological_317 img="img/vn/cg/cg_cu_01_cosmological_317.png" trans=fade title="残余常数 3.17" caption="圆起来的那个小数，是她卡了三天也消不掉的余量。"']
+      },
+      {
+        before: '秘封俱乐部是京都大学最古怪的社团',
+        lines: ['CG_HIDE trans=fade']
+      },
+      {
         after: '那是你上次没点安全弹出',
         lines: [
           'HIDE_PROP',
@@ -306,6 +314,7 @@ const CHAPTERS = [
         before: '坠落里没有上下之分',
         lines: [
           'AMB rain vol=0.35 fade=400',
+          'CG_HIDE trans=fade',
           'CG cg_vortex_tunnel img="img/vn/cg/cg_vortex_tunnel.png" trans=iris title="坠入时空涡流" caption="紫黑与青白光带拧作无边漩涡，风将呼喊撕得粉碎。"',
           'FX_PRESET vortex_fall level=1',
           'FX shake level=0.55'
@@ -363,8 +372,15 @@ const CHAPTERS = [
         ]
       },
       {
+        before: '踏出公寓面对早高峰街道的一刻，梅莉的脚步缓缓僵住了',
+        lines: ['CG cg_cu_03_seamless_eyes_ache img="img/vn/cg/cg_cu_03_seamless_eyes_ache.png" trans=fade title="严丝合缝的清晨" caption="楼宇与天空之间那层接缝，消失得无影无踪。"']
+      },
+      {
         before: '沿着熟悉的街巷快步走向京都大学',
-        lines: ['SCENE clubroom_b trans=fade time="2026/11/30 09:20" place="文化系馆三楼 · 储物间"']
+        lines: [
+          'CG_HIDE trans=fade',
+          'SCENE clubroom_b trans=fade time="2026/11/30 09:20" place="文化系馆三楼 · 储物间"'
+        ]
       },
       {
         before: '果然，推开纪念馆一楼玻璃门',
@@ -543,6 +559,14 @@ const CHAPTERS = [
       {
         before: '矮桌塑料袋散着淡淡热气',
         lines: ['CG_HIDE trans=fade', 'CHAR maribel_b pose=sketch expr=soft alpha=0.60 mood=hollow flip=0']
+      },
+      {
+        before: '轻手轻脚将牛皮纸素描本送回床底',
+        lines: ['CG cg_cu_05_isolated_diagnosis img="img/vn/cg/cg_cu_05_isolated_diagnosis.png" trans=fade title="无人应答的素描本" caption="擦掉一半的光缝、没拆的信封、扣着的手机——没有一条消息会来。"']
+      },
+      {
+        before: '梅莉心中微凛，却没敢在此刻多留',
+        lines: ['CG_HIDE trans=fade']
       }
     ]
   },
@@ -807,6 +831,14 @@ const CHAPTERS = [
         lines: ['HIDE_PROP', 'CHAR renko_a pose=pc expr=focus mood=focused flip=0']
       },
       {
+        before: '莲子伏在暖炉微弱的热圈里，试着对这组寒酸数据做了一次简单的粗略拟合',
+        lines: ['CG cg_cu_08_rough_fit_graph img="img/vn/cg/cg_cu_08_rough_fit_graph.png" trans=fade title="粗略拟合 · 低可信度" caption="在严谨物理学眼里，这套拟合根本算不上证据。"']
+      },
+      {
+        before: '笔尖定在纸页末端，脊背悄无声息渗出一层薄凉',
+        lines: ['CG_HIDE trans=fade']
+      },
+      {
         before: '抓过黑色硬壳记录本翻过扉页',
         lines: ['SHOW_PROP prop_obs_log_black img="img/vn/props/prop_obs_log_black.png" title="黑色硬壳观测日志" caption="落款永远写着：可信度：无法判定。" pos=center']
       },
@@ -1059,6 +1091,14 @@ const CHAPTERS = [
         lines: ['SHOW_PROP prop_raking_blank_page img="img/vn/props/prop_raking_blank_page.png" title="低侧光下的卷四压痕" caption="关掉顶灯，手电贴纸面压出低角度侧光，二十二页无墨楷书悄然显影。" pos=center']
       },
       {
+        before: '手指微微发颤，继续把低角度侧光移向后半册',
+        lines: ['CG cg_cu_12_raking_eye_price img="img/vn/cg/cg_cu_12_raking_eye_price.png" trans=fade title="抽目中之隙" caption="纯物理的纸面阴影，把一行没有墨的古字逼了出来。"']
+      },
+      {
+        before: '铝壳手电差一点从指间滑落',
+        lines: ['CG_HIDE trans=fade']
+      },
+      {
         before: '擦干眼角合上旧抄本按下顶灯',
         lines: ['HIDE_PROP', 'CHAR renko_a pose=idle expr=sad mood=depressed flip=0']
       },
@@ -1275,8 +1315,13 @@ const CHAPTERS = [
         ]
       },
       {
+        before: '紧接着，那堵原本漆黑实心的花岗岩东壁竟骤然像广重号扎进暗夜隧道时的车窗玻璃一样变得半透半映',
+        lines: ['CG cg_cu_14_dark_mirror_frost_crack img="img/vn/cg/cg_cu_14_dark_mirror_frost_crack.png" trans=split-world title="暗镜霜裂 · 03:17" caption="竖直窄缝化作一扇夜车窗，霜裂从一点放射开来。"']
+      },
+      {
         before: '弯腰拾起帽檐微卷的白帽',
         lines: [
+          'CG_HIDE trans=fade',
           'CG cg_14_seam_hat_float img="img/vn/cg/cg_14_seam_hat_float.png" trans=fade title="渡界的白色荷叶帽" caption="浸过古井寒气的白帽飘过冻裂暗镜，两侧的学者隔着冰缝郑重颔首。"'
         ]
       },
@@ -1350,6 +1395,14 @@ const CHAPTERS = [
         ]
       },
       {
+        before: '不需要任何古书口诀提醒。宇佐见抛下一切迟疑',
+        lines: ['CG cg_cu_15_wrist_caught_full img="img/vn/cg/cg_cu_15_wrist_caught_full.png" trans=flash title="重归掌心" caption="从未有一只手抓得这样死，仿佛整座石室塌下来也不会先松开半分。"']
+      },
+      {
+        before: '别怕，我记着你',
+        lines: ['CG_HIDE trans=fade']
+      },
+      {
         before: '蹲下身把深蓝布脊观察本与灰色硬纸板手稿',
         lines: [
           'CG cg_15_usami_sign_name img="img/vn/cg/cg_15_usami_sign_name.png" trans=fade title="亲笔立据 · 玛艾露贝莉·赫恩" caption="两黑发两金发，宇佐见划去占位符，亲笔写下完整真名并署名见证。"'
@@ -1378,6 +1431,14 @@ const CHAPTERS = [
           'CG_HIDE trans=fade',
           'SHOW_PROP prop_ribbon_frost_knot img="img/vn/props/prop_ribbon_frost_knot.png" title="霜白线头小结" caption="广重号那夜飘向顶灯的水珠化成的残丝，死死系回了灰粉丝带末端。" pos=center'
         ]
+      },
+      {
+        before: '话音轻落，梅莉指尖轻轻拈向自己眉眼间那缕唯有自己能看见的霜白细丝',
+        lines: ['CG cg_cu_15_draw_eye_thread img="img/vn/cg/cg_cu_15_draw_eye_thread.png" trans=fade title="也许不是今天" caption="最后一缕银紫微丝离开睫毛，她的眼瞳沉回温柔的人间色泽。"']
+      },
+      {
+        before: '最后一道尖锐啸叫戛然而止',
+        lines: ['CG_HIDE trans=fade']
       },
       {
         before: '如合拢一本厚重旧书',
@@ -1551,6 +1612,14 @@ const CHAPTERS = [
         ]
       },
       {
+        before: '深夜九点过后，宇佐见照常启动终端重新核算那套基于宇宙学观测参数的私有模型',
+        lines: ['CG cg_cu_16_zero_convergence_witness img="img/vn/cg/cg_cu_16_zero_convergence_witness.png" trans=fade title="归零与见证" caption="进度条尽头跳出的 0.000000，世界线彻底收束。"']
+      },
+      {
+        before: '从纯粹物理意义上讲，这篇卡了两年多的手稿再无发表价值',
+        lines: ['CG_HIDE trans=fade']
+      },
+      {
         before: '披上黑色大衣携带那本厚实素描本',
         lines: [
           'HIDE_PROP',
@@ -1587,12 +1656,19 @@ const CHAPTERS = [
         lines: [
           'FX_OFF sn_end fade=400',
           'SCENE usami_room_b trans=fade time="2026/12/21 21:00" place="北门旧楼五楼 · 白色荷叶帽与登记表"',
+          'AMB stop fade=2200',
+          'BGM finale vol=0.52 fade=4200 loop=1',
           'SHOW_PROP prop_hat_white img="img/vn/props/prop_hat_white.png" title="抽屉深处的白色荷叶帽" caption="与另一侧部室柜中那顶遥遥相望；社团登记表上落着「秘封俱乐部」。" pos=center'
         ]
       },
       {
+        before: '远处高架上恰有一列夜行电车隆隆驶向暗沉天际',
+        lines: ['CG cg_cu_16_snow_hat_new_hifuu img="img/vn/cg/cg_cu_16_snow_hat_new_hifuu.png" trans=fade title="新秘封俱乐部 · 启程" caption="属于她们的冒险，才刚刚开始。"']
+      },
+      {
         before: '同一顶白色荷叶帽',
         lines: [
+          'CG_HIDE trans=fade',
           'HIDE_PROP',
           'CJUMP b_trust GE 58 ch16_b_high_trust',
           'JUMP ch16_b_normal_end',
@@ -1600,6 +1676,7 @@ const CHAPTERS = [
           'SET_FLAG b_epilogue_bright',
           '@ch16_b_normal_end:',
           'SCENE clubroom_a trans=fade time="2026/12/21 23:52" place="秘封俱乐部 · 一静一动"',
+          'AMB stop fade=1200',
           'FX_PRESET clubroom_sunset level=0.8',
           'CHAR renko_a slot=left pose=idle expr=smile motion=enter mood=gentle flip=0',
           'CHAR maribel_a slot=right pose=idle expr=soft motion=enter mood=gentle flip=0'

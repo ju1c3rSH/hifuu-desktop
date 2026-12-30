@@ -47,6 +47,25 @@ export const store = {
     return this.state ? this.state.day : 0;
   },
 
+  owner() {
+    return (this.world && this.world.owner) || {
+      id: 'renko',
+      name: '莲子',
+      fullName: '宇佐见莲子',
+      loginName: '宇佐见',
+      avatarChar: '宇',
+      account: 'usami',
+      email: 'usami@kyoto-u.example',
+      computerName: 'USAMI-PC',
+      workgroup: 'KYOTO-U',
+      homePath: 'C:\\Documents and Settings\\usami',
+      imSelfName: '莲子',
+      logTitle: '观测日志',
+      logAuthor: '宇佐见莲子　2026.11.30—',
+      availableOwners: ['renko', 'usami']
+    };
+  },
+
   async init() {
     const r = await fetch('/api/state');
     const j = await r.json();

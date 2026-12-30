@@ -185,7 +185,49 @@ async function runTests() {
   assert.ok(scriptSrc.includes('cg_vortex_tunnel.png'), 'Expected cg_vortex_tunnel.png to be wired in Ch.02');
   assert.ok(scriptSrc.includes('cg_15_usami_sign_name.png'), 'Expected cg_15_usami_sign_name.png to be wired in Ch.15');
   assert.ok(scriptSrc.includes('cg_16_north_gate_meet.png'), 'Expected cg_16_north_gate_meet.png to be wired in Ch.16');
-  console.log('PASS: anti-AI-cliche & v3.0 CG wiring scan clean');
+
+  // v3.1 特写 CG：10 张必须全部接线且图片文件存在
+  const V31_CGS = [
+    ['cg_cu_01_cosmological_317', 'ch01'],
+    ['cg_cu_03_seamless_eyes_ache', 'ch03'],
+    ['cg_cu_05_isolated_diagnosis', 'ch05'],
+    ['cg_cu_08_rough_fit_graph', 'ch08'],
+    ['cg_cu_12_raking_eye_price', 'ch12'],
+    ['cg_cu_14_dark_mirror_frost_crack', 'ch14'],
+    ['cg_cu_15_wrist_caught_full', 'ch15'],
+    ['cg_cu_15_draw_eye_thread', 'ch15'],
+    ['cg_cu_16_zero_convergence_witness', 'ch16'],
+    ['cg_cu_16_snow_hat_new_hifuu', 'ch16']
+  ];
+  const cgImgDir = path.join(__dirname, '..', 'public', 'img', 'vn', 'cg');
+  const cgInsByChapter = new Map();
+  let curStage = null;
+  for (const ins of compiled.instructions) {
+    if (ins.op === 'STAGE') curStage = ins.id;
+    if (ins.op !== 'CG') continue;
+    if (!cgInsByChapter.has(curStage)) cgInsByChapter.set(curStage, []);
+    cgInsByChapter.get(curStage).push(ins.id);
+  }
+  for (const [cgId, chId] of V31_CGS) {
+    assert.ok(scriptSrc.includes(`${cgId}.png`), `Expected v3.1 close-up CG to be wired: ${cgId}.png`);
+    const cgFile = path.join(cgImgDir, `${cgId}.png`);
+    assert.ok(fs.existsSync(cgFile), `Missing v3.1 close-up CG image: ${cgFile}`);
+    const inChapter = (cgInsByChapter.get(chId) || []).includes(cgId);
+    assert.ok(inChapter, `Expected v3.1 close-up CG ${cgId} inside ${chId}`);
+  }
+
+  // CG 排他性：任何时刻只能有一张 CG 在屏，每张 CG 必须被 CG_HIDE 收掉
+  let liveCg = null;
+  for (const ins of compiled.instructions) {
+    if (ins.op === 'CG') {
+      assert.ok(liveCg === null, `CG ${ins.id} shown while ${liveCg} is still on screen (L${ins.line})`);
+      liveCg = ins.id;
+    } else if (ins.op === 'CG_HIDE') {
+      liveCg = null;
+    }
+  }
+  assert.ok(liveCg === null, `CG ${liveCg} is never hidden`);
+  console.log('PASS: anti-AI-cliche & v3.0/v3.1 CG wiring scan clean');
 
   // 2a. 全部 29 场景环境音与脚本内 AMB/SFX 音频资产完整性校验
   const ambDir = path.join(__dirname, '..', 'public', 'audio', 'amb');
@@ -213,6 +255,45 @@ async function runTests() {
     }
   }
   console.log(`PASS: all 25 scenes bound to valid ambient MP3s & all AMB/SFX references exist`);
+
+  // 2a2. 片尾曲 hifuu_finale.mp3、@credits 清单与 AI 声明合规校验
+  const finaleMp3Path = path.join(__dirname, '..', 'public', 'audio', 'bgm', 'hifuu_finale.mp3');
+  assert.ok(fs.existsSync(finaleMp3Path), `Missing finale BGM: ${finaleMp3Path}`);
+  assert.ok(fs.statSync(finaleMp3Path).size > 1024 * 1024, 'hifuu_finale.mp3 must be > 1MB');
+  assert.strictEqual(compiled.bgms.finale, 'hifuu_finale', 'Expected @bgm finale "hifuu_finale"');
+  assert.ok(compiled.credits && compiled.credits.truth_finale, 'Expected @credits truth_finale declaration');
+  assert.strictEqual(compiled.credits.truth_finale.src, 'stories/parallel_world.credits.json');
+  assert.ok(
+    compiled.instructions.some(i => i.op === 'BGM' && i.id === 'finale' && i.fade === 4200 && i.loop === true),
+    'Expected ch16 finale BGM fade-in instruction (fade=4200, loop=1)'
+  );
+  const creditsJsonPath = path.join(__dirname, '..', 'public', 'stories', 'parallel_world.credits.json');
+  const creditsJsonRaw = fs.readFileSync(creditsJsonPath, 'utf8');
+  const creditsManifest = JSON.parse(creditsJsonRaw);
+  assert.ok(creditsManifest.sublimation && Array.isArray(creditsManifest.sublimation.slides) && creditsManifest.sublimation.slides.length >= 3, 'Expected >= 3 post-black sublimation slides');
+  assert.ok(creditsManifest.rolling && Array.isArray(creditsManifest.rolling.sections) && creditsManifest.rolling.sections.length === 2, 'Expected 2 rolling credits sections (STAFF & 原作)');
+  assert.strictEqual(creditsManifest.rolling.hero.title, '秘封俱乐部：〇');
+  assert.strictEqual(creditsManifest.rolling.hero.sub, 'Touhou Project Fan Work');
+  const staffItems = creditsManifest.rolling.sections[0].items || [];
+  assert.deepStrictEqual(staffItems, [
+    { role: '文案', name: '太玄' },
+    { role: '程序', name: '芙芷汀兰' }
+  ]);
+  const origItems = creditsManifest.rolling.sections[1].items || [];
+  assert.deepStrictEqual(origItems, [
+    { role: '原作', name: '上海爱丽丝幻乐团' }
+  ]);
+  assert.strictEqual(creditsManifest.returnPrompt && creditsManifest.returnPrompt.text, 'Press any button to return main page');
+  assert.strictEqual(creditsManifest.rolling.notice && creditsManifest.rolling.notice.text, '本作品使用生成式人工智能辅助创作');
+  const forbiddenAiNames = ['Nano Banana', 'NanoBanana', 'Gemini', 'Claude', 'OpenAI', 'ChatGPT', 'Midjourney', 'Stable Diffusion', 'Anthropic', 'DeepMind'];
+  const creditsJsRaw = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'data', 'credits.js'), 'utf8');
+  const creditsMdRaw = fs.readFileSync(path.join(__dirname, '..', 'CREDITS.md'), 'utf8');
+  for (const name of forbiddenAiNames) {
+    assert.ok(!creditsJsonRaw.includes(name), `Detailed AI name forbidden in parallel_world.credits.json: ${name}`);
+    assert.ok(!creditsJsRaw.includes(name), `Detailed AI name forbidden in credits.js: ${name}`);
+    assert.ok(!creditsMdRaw.includes(name), `Detailed AI name forbidden in CREDITS.md: ${name}`);
+  }
+  console.log('PASS: finale BGM, reusable credits manifest & strict AI disclosure rule');
 
   // 2b. 可插拔 FX + CG + AMB DSL 扩展指令解析与序列化测试
   const fxDemo = parseScript(`
@@ -269,6 +350,28 @@ END
   assert.strictEqual(fxRunner.activeCg, null);
   assert.ok(afterEvs.some(e => e.type === 'fx_off' && e.key === 'sn1'));
   console.log('PASS: pluggable FX + CG + AMB DSL');
+
+  // 2b1. BGM fade/loop/offset 与独立 CREDITS 指令 (WAIT_CREDITS -> finishCredits()) 测试
+  const creditsDemo = parseScript(`
+#! id=credits_demo
+@bgm fin "hifuu_finale"
+@credits c1 src="stories/parallel_world.credits.json" bgm="fin" vol=0.56
+@start:
+BGM fin vol=0.52 fade=4200 loop=1 offset=1.5
+CREDITS c1
+END
+`);
+  assert.strictEqual(creditsDemo.errors.length, 0, `Credits DSL errors: ${JSON.stringify(creditsDemo.errors)}`);
+  const crRunner = new StoryRunner(creditsDemo);
+  crRunner.proceed();
+  const crEvs = crRunner.drainEvents();
+  const bgmEv = crEvs.find(e => e.type === 'bgm');
+  assert.ok(bgmEv && bgmEv.track === 'hifuu_finale' && bgmEv.vol === 0.52 && bgmEv.fade === 4200 && bgmEv.loop === true && bgmEv.offset === 1.5, 'BGM fade/loop/offset event mismatch');
+  assert.strictEqual(crRunner.state, 'WAIT_CREDITS');
+  assert.strictEqual(crRunner.pendingCredits.id, 'c1');
+  assert.strictEqual(crRunner.pendingCredits.bgm, 'hifuu_finale');
+  assert.strictEqual(crRunner.finishCredits(), 'END');
+  console.log('PASS: BGM fade/loop/offset & standalone CREDITS WAIT_CREDITS flow');
 
   // 2b2. CHAR flip=0|1 解析、继承、重置、存档与非法值校验测试
   const flipDemo = parseScript(`
@@ -427,6 +530,10 @@ END
 
   assert.strictEqual(r1.state, 'ENDING');
   assert.strictEqual(r1.endingInfo.id, 'E-TRUTH');
+  assert.strictEqual(r1.endingInfo.creditsId, 'truth_finale');
+  assert.strictEqual(r1.endingInfo.creditsSrc, 'stories/parallel_world.credits.json');
+  assert.strictEqual(r1.endingInfo.creditsBgm, 'hifuu_finale');
+  assert.strictEqual(r1.currentBgm, 'hifuu_finale', 'Finale BGM must remain active entering E-TRUTH credits');
   assert.ok(r1.flags.b_epilogue_bright, 'High b_trust route should trigger b_epilogue_bright');
   assert.strictEqual(seen1.stages.size, 16, `Expected all 16 chapters, got ${[...seen1.stages].join(',')}`);
   assert.strictEqual(seen1.scenes.size, 29, `Expected all 29 scenes, got ${seen1.scenes.size}: ${[...seen1.scenes].join(',')}`);
@@ -537,15 +644,37 @@ END
     assert.strictEqual((await cli.act('vn.load', { slot: '1' })).result.snapshot.currentScene, snap.currentScene);
     assert.strictEqual((await cli.act('vn.syncDesktop', { day: 5 })).result.day, 5);
     assert.strictEqual((await cli.act('vn.syncDesktop', { day: 2 })).result.day, 5);
+    // owner 双视角数据结构与状态隔离校验
+    const ownerDefault = await cli.state();
+    assert.strictEqual(ownerDefault.world.owner.id, 'renko', 'Default owner must be renko');
+    assert.strictEqual(ownerDefault.world.owner.computerName, 'USAMI-PC');
+    await cli.act('log.add', { text: 'renko-only-entry', conf: 'unknown' });
+    const switchedUsami = await cli.act('desktop.setOwner', { owner: 'usami' });
+    assert.strictEqual(switchedUsami.ok, true);
+    assert.strictEqual(switchedUsami.world.owner.id, 'usami');
+    assert.strictEqual(switchedUsami.world.owner.computerName, 'KYODAI-PHYS-04');
+    assert.strictEqual(switchedUsami.state.day, 0, 'usami desktop day must be isolated from renko');
+    assert.strictEqual(switchedUsami.state.logs.length, 0, 'usami desktop logs must be isolated from renko');
+    assert.ok(switchedUsami.world.files.some(f => f.id === 'usami_memo_00'), 'usami starter file missing');
+    await cli.act('log.add', { text: 'usami-only-entry', conf: 'known' });
+    const backRenko = await cli.act('desktop.setOwner', { owner: 'renko' });
+    assert.strictEqual(backRenko.world.owner.id, 'renko');
+    assert.strictEqual(backRenko.state.day, 5, 'renko day must be preserved after switching back');
+    assert.ok(backRenko.state.logs.some(l => l.text === 'renko-only-entry'));
+    assert.ok(!backRenko.state.logs.some(l => l.text === 'usami-only-entry'));
     assert.strictEqual((await cli.act('vn.reset', { resetDesktop: false })).ok, true);
     assert.strictEqual((await cli.act('vn.load', { slot: 'auto' })).result.snapshot, null);
-    for (const p of ['/audio/amb/train_rail.mp3', '/audio/sfx/train_tunnel.mp3']) {
+    for (const p of ['/audio/amb/train_rail.mp3', '/audio/sfx/train_tunnel.mp3', '/audio/bgm/hifuu_finale.mp3']) {
       const fullRes = await fetch(`${BASE}${p}`);
       assert.strictEqual(fullRes.status, 200, `Expected HTTP 200 for ${p}, got ${fullRes.status}`);
       const rangeRes = await fetch(`${BASE}${p}`, { headers: { Range: 'bytes=0-99' } });
       assert.strictEqual(rangeRes.status, 206, `Expected HTTP 206 Range for ${p}, got ${rangeRes.status}`);
       assert.strictEqual((await rangeRes.arrayBuffer()).byteLength, 100);
     }
+    const manifestRes = await fetch(`${BASE}/stories/parallel_world.credits.json`);
+    assert.strictEqual(manifestRes.status, 200, `Expected HTTP 200 for credits manifest, got ${manifestRes.status}`);
+    const manifestBody = await manifestRes.json();
+    assert.strictEqual(manifestBody.id, 'truth_finale');
     console.log('PASS: server vn.save/vn.load/vn.syncDesktop/vn.reset API + audio Range 206');
   } finally {
     server.close();

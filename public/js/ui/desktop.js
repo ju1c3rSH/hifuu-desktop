@@ -182,7 +182,7 @@ export function renderDesktop() {
     const isMerryAnchor = it.file && /别忘|hat|梦_/.test(it.file.name);
     const label = (fogOn && isMerryAnchor) ? '＿＿＿' : it.name;
     if (fogOn && isMerryAnchor) el.classList.add('faded');
-    el.innerHTML = `<img src="${icon(it.icon)}" alt=""><span></span>`;
+    el.innerHTML = `<img src="${icon(it.icon)}" width="32" height="32" alt=""><span></span>`;
     el.querySelector('span').textContent = label;
     el.dataset.origName = it.name;
 

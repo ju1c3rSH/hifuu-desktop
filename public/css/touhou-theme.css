@@ -127,13 +127,11 @@
   font-family: var(--th-font-ui);
   font-size: 13px;
   color: var(--th-ink);
-  border-left: 2.5px solid transparent;
   border-bottom: 1px solid rgba(255, 250, 238, 0.08);
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 .th-option-row:hover {
-  background: linear-gradient(90deg, rgba(94, 194, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 65%, transparent 100%);
-  border-left-color: var(--th-cyan);
+  background: rgba(94, 194, 255, 0.12);
   color: var(--th-cyan-hi);
 }
 
@@ -210,4 +208,42 @@
   border: 1px solid rgba(154, 206, 248, 0.48);
   border-bottom-width: 2px;
   box-shadow: 0 2px 0 rgba(4, 7, 14, 0.85);
+}
+
+/* ── 全站唯一骨架屏原语（沿用 Frutiger.js 光泽扫光语言） ── */
+.app-skeleton {
+  --skel-base: rgba(214, 239, 255, 0.42);
+  --skel-shine: rgba(255, 255, 255, 0.82);
+  background: linear-gradient(
+    90deg,
+    var(--skel-base) 0%,
+    var(--skel-shine) 50%,
+    var(--skel-base) 100%
+  );
+  background-size: 200% 100%;
+  animation: appSkelShimmer 1.6s linear infinite;
+  border-radius: 6px;
+}
+.app-skeleton--dark {
+  --skel-base: rgba(255, 255, 255, 0.07);
+  --skel-shine: rgba(255, 255, 255, 0.16);
+}
+.app-skeleton--xp {
+  --skel-base: #e6e3d8;
+  --skel-shine: #f7f6f1;
+}
+.app-skel-line {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+}
+@keyframes appSkelShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-skeleton {
+    animation: none !important;
+    background: var(--skel-base);
+  }
 }

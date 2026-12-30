@@ -120,7 +120,7 @@ export function initContextMenu({ onRenderDesktop }) {
     menu.style.top = Math.min(e.clientY, window.innerHeight - 30 - items.length * 28) + 'px';
     menu.innerHTML = items.map((it, idx) => it.sep
       ? '<div class="ctx-sep"></div>'
-      : `<div class="ctx-item" data-i="${idx}"><img src="${icon(it.icon)}"><span>${escapeHtml(it.label)}</span></div>`).join('');
+      : `<div class="ctx-item" data-i="${idx}"><img src="${icon(it.icon)}" width="16" height="16" alt=""><span>${escapeHtml(it.label)}</span></div>`).join('');
 
     document.getElementById('desktop').appendChild(menu);
     menu.querySelectorAll('.ctx-item').forEach(row => {

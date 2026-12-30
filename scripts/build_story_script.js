@@ -369,10 +369,10 @@ function buildChapter(ch, isFirstChapter) {
   // 章节结束动作
   if (ch.id === 'ch16') {
     lines.push('IF_FLAG b_epilogue_bright ending_truth_bright');
-    lines.push('ENDING E-TRUTH title="在册" subtitle="同一顶帽子，两个抽屉——她没有被抹除，只是被重新记上了账。"');
+    lines.push('ENDING E-TRUTH title="在册" subtitle="同一顶帽子，两个抽屉——她没有被抹除，只是被重新记上了账。" credits="truth_finale"');
     lines.push('END');
     lines.push('@ending_truth_bright:');
-    lines.push('ENDING E-TRUTH title="在册 · 微光初遇" subtitle="那声初唤的「梅莉」与开篇遥遥闭环——属于她们的秘封俱乐部，冒险才刚刚开始。"');
+    lines.push('ENDING E-TRUTH title="在册 · 微光初遇" subtitle="那声初唤的「梅莉」与开篇遥遥闭环——属于她们的秘封俱乐部，冒险才刚刚开始。" credits="truth_finale"');
     lines.push('END');
   }
 
@@ -446,6 +446,9 @@ async function main() {
     '@bgm tender  "dreamer"',
     '@bgm ache    "heartbreaking"',
     '@bgm cold    "desolation"',
+    '@bgm finale  "hifuu_finale"',
+    '',
+    '@credits truth_finale src="stories/parallel_world.credits.json" bgm="finale" vol=0.56',
     '',
     '@start:',
     'JUMP ch01'

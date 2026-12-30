@@ -9,10 +9,12 @@ export const cmdApp = {
   h: 400,
 
   mount(body, arg, win) {
+    const owner = store.owner();
+    const promptPath = owner.homePath || 'C:\\Documents and Settings\\usami';
     const quickCmds = ['help', 'netstat -an', 'ping localhost', 'dir', 'cls'];
     body.innerHTML = `<div class="toolbar cm-quick">${quickCmds.map(c =>
       `<button type="button" class="tbtn2" data-qcmd="${c}">${c}</button>`
-    ).join('')}</div><div class="cm-body"><div class="out"></div><div class="cm-input"><span class="ps">C:\\Documents and Settings\\usami&gt;</span><input spellcheck="false"></div></div>`;
+    ).join('')}</div><div class="cm-body"><div class="out"></div><div class="cm-input"><span class="ps">${promptPath}&gt;</span><input spellcheck="false"></div></div>`;
     const out = body.querySelector('.out');
     const input = body.querySelector('input');
     const cm = body.querySelector('.cm-body');
@@ -20,7 +22,7 @@ export const cmdApp = {
     let hi = -1;
     let alive = true;
 
-    const P = 'C:\\Documents and Settings\\usami>';
+    const P = promptPath + '>';
     function line(text, cls) {
       const d = document.createElement('div');
       d.className = 'ln ' + (cls || '');
@@ -50,7 +52,6 @@ export const cmdApp = {
 
     line('Microsoft Windows XP [版本 5.1.2600]');
     line('(C) 版权所有 1985-2001 Microsoft Corp.');
-    line('（输入 help 查看可用命令，如 ping / netstat / dir / type）');
     line('');
 
     async function run(cmd) {

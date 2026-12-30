@@ -86,19 +86,21 @@ export const wm = {
     y = Math.max(4, Math.min(y, maxY - 40));
 
     const el = document.createElement('div');
-    el.className = 'win opening';
+    el.className = 'win window opening';
     el.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
     el.innerHTML = `
-      <div class="win-title">
-        <img src="${icon(app.icon || 'app')}" alt="">
-        <div class="tt"></div>
-        <div class="win-btns">
-          <button class="wbtn min" title="最小化">_</button>
-          <button class="wbtn max" title="最大化">□</button>
-          <button class="wbtn close" title="关闭">×</button>
+      <div class="win-title title-bar">
+        <div class="title-bar-text win-tt-wrap">
+          <img src="${icon(app.icon || 'app')}" width="16" height="16" alt="">
+          <span class="tt"></span>
+        </div>
+        <div class="win-btns title-bar-controls">
+          <button type="button" class="min" aria-label="Minimize" title="最小化"></button>
+          <button type="button" class="max" aria-label="Maximize" title="最大化"></button>
+          <button type="button" class="close" aria-label="Close" title="关闭"></button>
         </div>
       </div>
-      <div class="win-body"></div>
+      <div class="win-body window-body"></div>
       <div class="win-resize"></div>`;
     layer().appendChild(el);
     audio.play('open');
@@ -135,7 +137,7 @@ export const wm = {
     // Pointer 拖动（超过 3px 才开始）
     const bar = el.querySelector('.win-title');
     bar.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || e.target.closest('.wbtn') || el.dataset.max === '1') return;
+      if (e.button !== 0 || e.target.closest('.title-bar-controls') || el.dataset.max === '1') return;
       const sx = e.clientX, sy = e.clientY;
       const ox = parseInt(el.style.left, 10) || 0;
       const oy = parseInt(el.style.top, 10) || 0;
@@ -161,7 +163,7 @@ export const wm = {
       bar.addEventListener('pointerup', onUp);
       bar.addEventListener('pointercancel', onUp);
     });
-    bar.addEventListener('dblclick', e => { if (!e.target.closest('.wbtn')) this.toggleMax(win); });
+    bar.addEventListener('dblclick', e => { if (!e.target.closest('.title-bar-controls')) this.toggleMax(win); });
 
     // Pointer 缩放
     const handle = el.querySelector('.win-resize');
@@ -295,12 +297,14 @@ export const wm = {
     if (!win || win.closed) return;
     const el = win.el;
     audio.play('maximize');
+    const maxBtn = el.querySelector('.title-bar-controls .max');
     if (el.dataset.max === '1') {
       const r = JSON.parse(el.dataset.prev || '{"l":40,"t":30,"w":640,"h":440}');
       el.style.left = r.l + 'px'; el.style.top = r.t + 'px';
       el.style.width = r.w + 'px'; el.style.height = r.h + 'px';
       el.dataset.max = '0';
-      el.style.borderRadius = '8px 8px 0 0';
+      el.style.borderRadius = '';
+      if (maxBtn) { maxBtn.setAttribute('aria-label', 'Maximize'); maxBtn.title = '最大化'; }
     } else {
       el.dataset.prev = JSON.stringify({
         l: parseInt(el.style.left, 10) || 0,
@@ -313,6 +317,7 @@ export const wm = {
       el.style.height = (window.innerHeight - 34) + 'px';
       el.dataset.max = '1';
       el.style.borderRadius = '0';
+      if (maxBtn) { maxBtn.setAttribute('aria-label', 'Restore'); maxBtn.title = '还原'; }
     }
   },
 
@@ -320,7 +325,7 @@ export const wm = {
     const b = document.createElement('div');
     b.className = 'tbtn active';
     b.dataset.win = win.id;
-    b.innerHTML = `<img src="${icon(win.app.icon || 'app')}"><span></span>`;
+    b.innerHTML = `<img src="${icon(win.app.icon || 'app')}" width="16" height="16" alt=""><span></span>`;
     b.querySelector('span').textContent = win.app.title || win.app.id;
     b.addEventListener('click', () => {
       if (win.closed) return;

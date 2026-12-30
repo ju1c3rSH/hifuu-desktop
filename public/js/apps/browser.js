@@ -8,15 +8,14 @@ const HOME = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
   .wrap{width:720px;margin:26px auto}
   h1{font:normal 20px/1.4 "宋体";border-bottom:2px solid #2a4f8f;padding-bottom:6px;color:#2a4f8f}
   .tip{color:#777;font-size:11px}
-  ul{list-style:none;padding:0}
-  li{padding:5px 0;border-bottom:1px dashed #d5cdb8}
-  a{color:#0638b5}
-  .meta{color:#8a8272;font-size:11px;margin-left:8px}
+  ul{list-style:none;padding:0;margin:0}
+  li{border-bottom:1px dashed #d5cdb8}
+  a.home-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 8px;color:#0638b5;text-decoration:none;cursor:pointer}
+  a.home-row:hover{background:#ebe6d4}
+  .meta{color:#8a8272;font-size:11px}
 </style></head><body><div class="wrap">
   <h1>本机起始页</h1>
-  <p class="tip">收藏夹中已保存的页面如下。也可在上方地址栏直接输入本地或校内网址。</p>
   <ul>__LIST__</ul>
-  <p class="tip">—— 最后更新：无法确定 ——</p>
 </div></body></html>`;
 
 export const browserApp = {
@@ -44,7 +43,14 @@ export const browserApp = {
       <div class="br-body">
         <div class="br-frame">
           <iframe sandbox="allow-same-origin" title="page"></iframe>
-          <div class="br-loading hidden">正在打开网页…</div>
+          <div class="br-loading hidden" aria-hidden="true">
+            <div class="app-skeleton app-skeleton--xp app-skel-title"></div>
+            <div class="app-skeleton app-skeleton--xp app-skel-rule"></div>
+            <div class="app-skeleton app-skeleton--xp app-skel-row"></div>
+            <div class="app-skeleton app-skeleton--xp app-skel-row mid"></div>
+            <div class="app-skeleton app-skeleton--xp app-skel-row"></div>
+            <div class="app-skeleton app-skeleton--xp app-skel-row short"></div>
+          </div>
         </div>
         <div class="br-links"></div>
       </div>
@@ -59,8 +65,8 @@ export const browserApp = {
     function homeHtml() {
       const sites = (store.world && store.world.sites) || [];
       const list = sites.map(s =>
-        `<li><a href="#" data-href="${escapeHtml(s.url)}">${escapeHtml(s.title || s.url)}</a><span class="meta">${escapeHtml(s.url)}</span></li>`).join('')
-        || '<li class="meta">（没有保存的页面）</li>';
+        `<li><a class="home-row" href="#" data-href="${escapeHtml(s.url)}"><span>${escapeHtml(s.title || s.url)}</span><span class="meta">${escapeHtml(s.url)}</span></a></li>`).join('')
+        || '<li class="meta" style="padding:10px 0">没有保存的页面</li>';
       return HOME.replace('__LIST__', list);
     }
 

@@ -1,30 +1,39 @@
-/* titleMenuScene.js — 东方虹龙洞（TH18）风格主菜单与 Default 白模槽位层 */
+/* titleMenuScene.js — 去 AI 味梦核主页面（无框排印 + 通高 Aero 轻磨砂玻璃侧栏 + 预留图位骨架屏） */
 import { audio } from '../ui/audio.js';
-import { SHELL_CONFIG, renderOutlinedHtml } from './shellConfig.js';
+import {
+  SHELL_CONFIG,
+  drawDreamcoreSky,
+  drawAeroBubble,
+  createWaterRippleController
+} from './shellConfig.js';
 
 export class TitleMenuScene {
   constructor() {
     this.container = null;
     this.canvas = null;
     this.ctx = null;
+    this.ripple = null;
     this.width = 1280;
     this.height = 720;
     this.dpr = 1;
     this.raf = null;
     this.active = false;
     this.startTime = 0;
+    this.lastFrameTime = 0;
     this.reducedMotion = false;
 
     this.slots = { introBg: null, titleBg: null, titleChar: null, titleLogo: null };
     this.onAction = () => {};
     this.isModalOpen = () => false;
 
+    this.bubbles = [];
     this.menuEls = [];
     this.activeIndex = 0;
     this.confirming = false;
-    this.showGuides = true;
+    this.hasAutoSave = false;
 
     this._resizeHandler = null;
+    this._rippleHandler = null;
     this._keyHandler = null;
   }
 
@@ -38,105 +47,164 @@ export class TitleMenuScene {
     this.onAction = onAction;
     this.isModalOpen = isModalOpen;
     this.reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this._renderDom();
+    this._bindGlobalListeners();
+    this._resize();
+  }
 
-    const hasAnyWhitebox = !this.slots.titleBg || !this.slots.titleChar || !this.slots.titleLogo;
+  _buildArtHtml() {
+    if (this.slots.titleChar) {
+      return `
+        <div class="th-char-frame is-single" data-char-frame="1">
+          <div class="th-char-skeleton app-skeleton" aria-hidden="true">
+            <span class="app-skel-circle"></span>
+            <span class="app-skel-block"></span>
+          </div>
+          <img class="th-title-char-img is-loading" src="${escapeHtml(this.slots.titleChar)}" alt="主视觉立绘" decoding="async">
+        </div>`;
+    }
+    return SHELL_CONFIG.defaultTitleChars.map(ch => `
+      <div class="th-char-frame ${escapeHtml(ch.cls)}" data-char-frame="1">
+        <div class="th-char-skeleton app-skeleton" aria-hidden="true">
+          <span class="app-skel-circle"></span>
+          <span class="app-skel-block"></span>
+        </div>
+        <img class="th-title-char-img is-loading" src="${escapeHtml(ch.src)}" alt="${escapeHtml(ch.alt)}" decoding="async">
+      </div>`).join('');
+  }
 
+  _buildBrandHtml() {
+    if (this.slots.titleLogo) {
+      return `
+        <div class="th-brand-logo-wrap">
+          <div class="th-logo-skeleton app-skeleton" aria-hidden="true"></div>
+          <img class="th-title-logo-img is-loading" src="${escapeHtml(this.slots.titleLogo)}" alt="秘封俱乐部：〇" decoding="async">
+        </div>`;
+    }
+    return `
+      <div class="th-brand-open">
+        <h1 class="th-brand-title">秘封俱乐部：<span class="th-brand-zero">〇</span></h1>
+        <div class="th-brand-fan">${escapeHtml(SHELL_CONFIG.fanWork)}</div>
+      </div>`;
+  }
+
+  _buildMenuHtml() {
+    const primaryHtml = this.hasAutoSave
+      ? `
+        <button type="button" class="th-primary-btn fj-button fj-button--primary" data-title-act="continue">继续上次进度</button>
+        <button type="button" class="th-nav-row" data-title-act="new">开始新旅程</button>`
+      : `
+        <button type="button" class="th-primary-btn fj-button fj-button--primary" data-title-act="new">开始新旅程</button>`;
+
+    const navHtml = SHELL_CONFIG.navItems.map(item => `
+      <button type="button" class="th-nav-row" data-title-act="${escapeHtml(item.id)}">${escapeHtml(item.label)}</button>`).join('');
+
+    const toolHtml = SHELL_CONFIG.toolItems.map(item => `
+      <button type="button" class="th-nav-row th-nav-row--sub" data-title-act="${escapeHtml(item.id)}">${escapeHtml(item.label)}</button>`).join('');
+
+    return `
+      <div class="th-menu-primary">${primaryHtml}</div>
+      <div class="th-menu-list">${navHtml}</div>
+      <div class="th-menu-divider" aria-hidden="true"></div>
+      <div class="th-menu-list">${toolHtml}</div>`;
+  }
+
+  _renderDom() {
     const bgHtml = this.slots.titleBg
       ? `<img class="th-title-bg-img" src="${escapeHtml(this.slots.titleBg)}" alt="">`
       : '';
-
-    const charHtml = this.slots.titleChar
-      ? `<img class="th-title-char-img" src="${escapeHtml(this.slots.titleChar)}" alt="主视觉立绘">`
-      : `
-        <div class="th-wb-char" aria-label="人物立绘白模占位">
-          <div class="th-wb-char-ring" aria-hidden="true"></div>
-          <div class="th-wb-char-silhouette" aria-hidden="true">
-            <span class="th-wb-char-hat"></span>
-            <span class="th-wb-char-head"></span>
-            <span class="th-wb-char-torso"></span>
-          </div>
-          <div class="th-wb-guide th-wb-char-spec">
-            <b>${escapeHtml(SHELL_CONFIG.whiteboxSlots.titleChar.label)}</b>
-            <span>${escapeHtml(SHELL_CONFIG.whiteboxSlots.titleChar.spec)}</span>
-            <small>${escapeHtml(SHELL_CONFIG.whiteboxSlots.titleChar.path)}</small>
-          </div>
-        </div>`;
-
-    const logoHtml = this.slots.titleLogo
-      ? `<img class="th-title-logo-img" src="${escapeHtml(this.slots.titleLogo)}" alt="秘封·平行世界：残留">`
-      : `
-        <div class="th-wb-logo" aria-label="秘封·平行世界：残留">
-          <div class="th-wb-logo-row">
-            <span class="th-wb-logo-prefix">
-              ${renderOutlinedHtml('秘封', 'logo')}
-            </span>
-            <span class="th-wb-logo-main">
-              ${renderOutlinedHtml('平行', 'accent')}${renderOutlinedHtml('世界', 'logo')}
-            </span>
-            <span class="th-wb-logo-seal" aria-hidden="true">残留</span>
-          </div>
-          <div class="th-wb-logo-sub-bar">
-            <span class="th-wb-logo-sub">Parallel World : Residue</span>
-          </div>
-          <div class="th-wb-guide th-wb-logo-spec">
-            ${escapeHtml(SHELL_CONFIG.whiteboxSlots.titleLogo.label)} · ${escapeHtml(SHELL_CONFIG.whiteboxSlots.titleLogo.spec)}
-          </div>
-        </div>`;
-
-    const menuHtml = SHELL_CONFIG.menuItems.map((item, idx) => `
-      <button type="button" class="th-menu-item" data-title-act="${escapeHtml(item.id)}" data-idx="${idx}" aria-label="${escapeHtml(item.zh)} (${escapeHtml(item.en)})">
-        <span class="th-menu-zh">${escapeHtml(item.zh)}</span>
-        <span class="th-menu-label">
-          <span class="th-menu-layer-normal">${renderOutlinedHtml(item.en, 'normal')}</span>
-          <span class="th-menu-layer-active">${renderOutlinedHtml(item.en, 'active')}</span>
-          <span class="th-menu-layer-disabled">${renderOutlinedHtml(item.en, 'disabled')}</span>
-        </span>
-      </button>`).join('');
 
     this.container.innerHTML = `
       ${bgHtml}
       <canvas class="th-title-canvas" aria-hidden="true"></canvas>
       <div class="vn-title-fx-host" aria-hidden="true"></div>
-      <div class="th-title-char-slot">${charHtml}</div>
-      <div class="th-title-logo-slot">${logoHtml}</div>
-      <nav class="th-title-menu" aria-label="主菜单">${menuHtml}</nav>
-      <div class="th-title-footer">
-        <div class="th-title-version">${renderOutlinedHtml(SHELL_CONFIG.version, 'logo')}</div>
-        <div class="th-title-copy">${escapeHtml(SHELL_CONFIG.copyright)}</div>
-      </div>
-      ${hasAnyWhitebox ? `
-        <div class="th-wb-controls">
-          ${!this.slots.titleBg ? `<span class="th-wb-pill th-wb-guide">TITLE_BG · 1920×1080 白模</span>` : ''}
-          <button type="button" class="th-btn th-wb-toggle" data-wb-toggle="1">隐藏白模标尺</button>
-        </div>` : ''}`;
+      <div class="th-title-ripple-host" aria-hidden="true"></div>
+
+      <div class="th-init-layout">
+        <div class="th-init-visual">
+          <div class="th-title-brand">${this._buildBrandHtml()}</div>
+          <div class="th-title-chars">${this._buildArtHtml()}</div>
+        </div>
+
+        <aside class="th-init-sidebar fj-glass" aria-label="主菜单">
+          <nav class="th-sidebar-nav">${this._buildMenuHtml()}</nav>
+          <footer class="th-sidebar-foot">
+            <div>${escapeHtml(SHELL_CONFIG.original)}</div>
+            <div class="th-sidebar-ver">${escapeHtml(SHELL_CONFIG.fanWork)} · ${escapeHtml(SHELL_CONFIG.version)}</div>
+          </footer>
+        </aside>
+      </div>`;
 
     this.canvas = this.container.querySelector('.th-title-canvas');
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
-    this.menuEls = Array.from(this.container.querySelectorAll('.th-menu-item'));
+    this.ripple?.destroy();
+    this.ripple = createWaterRippleController(
+      this.container.querySelector('.th-title-ripple-host'),
+      { reducedMotion: this.reducedMotion }
+    );
 
+    this._wireAsyncImages();
+    this._wireMenuButtons();
+    this._seedBubbles();
+  }
+
+  _wireAsyncImages() {
+    this.container.querySelectorAll('.th-title-char-img, .th-title-logo-img').forEach(img => {
+      const done = () => {
+        img.classList.remove('is-loading');
+        img.classList.add('is-ready');
+        const skel = img.parentElement?.querySelector('.app-skeleton');
+        if (skel) skel.classList.add('is-hidden');
+      };
+      if (img.complete && img.naturalWidth > 0) done();
+      else {
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', () => {
+          const skel = img.parentElement?.querySelector('.app-skeleton');
+          if (skel) skel.classList.add('is-hidden');
+          img.style.display = 'none';
+        }, { once: true });
+      }
+    });
+  }
+
+  _wireMenuButtons() {
+    this.menuEls = Array.from(this.container.querySelectorAll('[data-title-act]'));
     this.menuEls.forEach((btn, idx) => {
       btn.addEventListener('pointerenter', () => {
-        if (this.confirming || btn.classList.contains('is-disabled')) return;
+        if (this.confirming) return;
         this._setActiveIndex(idx, { playSound: this.activeIndex !== idx });
       });
       btn.addEventListener('click', () => {
-        if (this.confirming || btn.classList.contains('is-disabled')) return;
+        if (this.confirming) return;
         this._setActiveIndex(idx, { playSound: false });
         this._confirmActive();
       });
     });
+  }
 
-    const wbBtn = this.container.querySelector('[data-wb-toggle]');
-    wbBtn?.addEventListener('click', e => {
-      e.stopPropagation();
-      audio.play('toggle');
-      this.setWhiteboxGuides(!this.showGuides);
-    });
+  _refreshMenuDom() {
+    const nav = this.container?.querySelector('.th-sidebar-nav');
+    if (!nav) return;
+    nav.innerHTML = this._buildMenuHtml();
+    this._wireMenuButtons();
+  }
 
-    this._resizeHandler = () => this._resize();
+  _bindGlobalListeners() {
+    this._resizeHandler = () => {
+      this._resize();
+      this.ripple?.resize();
+    };
     window.addEventListener('resize', this._resizeHandler);
 
-    this._keyHandler = (e) => {
+    this._rippleHandler = e => {
+      if (!this.active) return;
+      if (e.target.closest('button') || e.target.closest('.th-init-sidebar')) return;
+      this.ripple?.spawn(e.clientX, e.clientY);
+    };
+    this.container.addEventListener('pointerdown', this._rippleHandler);
+
+    this._keyHandler = e => {
       if (!this.active || this.confirming) return;
       if (this.isModalOpen && this.isModalOpen()) return;
       const tag = e.target && e.target.tagName;
@@ -151,60 +219,42 @@ export class TitleMenuScene {
       } else if (e.code === 'Enter' || e.code === 'KeyZ' || e.code === 'Space') {
         e.preventDefault();
         this._confirmActive();
-      } else if (e.code === 'Escape' || e.code === 'KeyX') {
-        e.preventDefault();
-        const lastIdx = this._findLastEnabledIndex();
-        if (lastIdx >= 0 && lastIdx !== this.activeIndex) {
-          audio.play('close');
-          this._setActiveIndex(lastIdx, { playSound: false });
-        }
       }
     };
     window.addEventListener('keydown', this._keyHandler);
+  }
 
-    this._resize();
+  _seedBubbles() {
+    this.bubbles = [];
+    for (let i = 0; i < 9; i++) {
+      this.bubbles.push({
+        x: Math.random() * this.width * 0.78,
+        y: Math.random() * this.height,
+        r: 8 + Math.random() * 26,
+        vy: 6 + Math.random() * 12,
+        swayAmp: 6 + Math.random() * 12,
+        swayFreq: 0.3 + Math.random() * 0.4,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.22 + Math.random() * 0.30
+      });
+    }
   }
 
   getFxHost() {
     return this.container ? this.container.querySelector('.vn-title-fx-host') : null;
   }
 
-  setWhiteboxGuides(on) {
-    this.showGuides = !!on;
-    this.container?.classList.toggle('hide-wb-guides', !this.showGuides);
-    const btn = this.container?.querySelector('[data-wb-toggle]');
-    if (btn) btn.textContent = this.showGuides ? '隐藏白模标尺' : '显示白模标尺';
-  }
-
   show({ hasAutoSave = false } = {}) {
     if (!this.container) return;
+    this.hasAutoSave = !!hasAutoSave;
+    this._refreshMenuDom();
     this.active = true;
     this.confirming = false;
     this.startTime = performance.now();
+    this.lastFrameTime = this.startTime;
     this.container.classList.remove('hidden');
 
-    // 更新 Continue 禁用状态
-    this.menuEls.forEach((btn, idx) => {
-      const item = SHELL_CONFIG.menuItems[idx];
-      const disabled = Boolean(item.requiresAutoSave && !hasAutoSave);
-      btn.classList.toggle('is-disabled', disabled);
-      btn.disabled = disabled;
-      btn.classList.remove('is-entered', 'is-confirming', 'is-shake');
-    });
-
-    // 恢复或重置高亮到首个可用项（Game Start）
-    const defaultIdx = this.menuEls.findIndex(b => !b.classList.contains('is-disabled'));
-    this._setActiveIndex(defaultIdx >= 0 ? defaultIdx : 0, { playSound: false, skipShake: true });
-
-    // 仿 TH18 右侧逐项交错滑入
-    this.menuEls.forEach((btn, idx) => {
-      setTimeout(() => {
-        if (this.active && this.container?.contains(btn)) {
-          btn.classList.add('is-entered');
-        }
-      }, 60 + idx * 52);
-    });
-
+    this._setActiveIndex(0, { playSound: false });
     this._resize();
     if (this.raf) cancelAnimationFrame(this.raf);
     this._renderLoop(performance.now());
@@ -220,45 +270,25 @@ export class TitleMenuScene {
     this.container?.classList.add('hidden');
   }
 
-  _findLastEnabledIndex() {
-    for (let i = this.menuEls.length - 1; i >= 0; i--) {
-      if (!this.menuEls[i].classList.contains('is-disabled')) return i;
-    }
-    return -1;
-  }
-
   _moveSelection(delta) {
     const n = this.menuEls.length;
     if (!n) return;
-    let idx = this.activeIndex;
-    for (let step = 0; step < n; step++) {
-      idx = (idx + delta + n) % n;
-      if (!this.menuEls[idx].classList.contains('is-disabled')) {
-        this._setActiveIndex(idx, { playSound: true });
-        return;
-      }
-    }
+    const next = (this.activeIndex + delta + n) % n;
+    this._setActiveIndex(next, { playSound: true });
   }
 
-  _setActiveIndex(idx, { playSound = false, skipShake = false } = {}) {
-    if (!this.menuEls[idx] || this.menuEls[idx].classList.contains('is-disabled')) return;
+  _setActiveIndex(idx, { playSound = false } = {}) {
+    if (!this.menuEls[idx]) return;
     this.activeIndex = idx;
     this.menuEls.forEach((btn, i) => {
-      const isAct = i === idx;
-      btn.classList.toggle('is-active', isAct);
-      btn.classList.remove('is-shake');
+      btn.classList.toggle('is-active', i === idx);
     });
-    if (!skipShake) {
-      const target = this.menuEls[idx];
-      void target.offsetWidth;
-      target.classList.add('is-shake');
-    }
     if (playSound) audio.play('select');
   }
 
   _confirmActive() {
     const btn = this.menuEls[this.activeIndex];
-    if (!btn || btn.classList.contains('is-disabled') || this.confirming) return;
+    if (!btn || this.confirming) return;
     const act = btn.dataset.titleAct;
     this.confirming = true;
     audio.play('click');
@@ -267,7 +297,7 @@ export class TitleMenuScene {
       btn.classList.remove('is-confirming');
       this.confirming = false;
       this.onAction(act);
-    }, 200);
+    }, 120);
   }
 
   _resize() {
@@ -283,107 +313,33 @@ export class TitleMenuScene {
     }
   }
 
-  _drawDefaultBg(ctx, w, h, t) {
-    // 仿 TH18 主菜单棱镜彩虹雾光底（低明度对比区域保护右侧白字）
-    const base = ctx.createLinearGradient(0, 0, w, h);
-    base.addColorStop(0, '#4f3a6e');
-    base.addColorStop(0.32, '#2d5c7c');
-    base.addColorStop(0.65, '#3b7376');
-    base.addColorStop(1, '#4c4666');
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, w, h);
-
-    const wave = this.reducedMotion ? 0 : Math.sin(t * 0.45) * 28;
-    const auroras = [
-      { x: w * 0.14 + wave, y: h * 0.28, r: w * 0.42, c: 'rgba(255, 118, 212, 0.44)' },
-      { x: w * 0.56 - wave, y: h * 0.34, r: w * 0.40, c: 'rgba(72, 245, 208, 0.36)' },
-      { x: w * 0.88, y: h * 0.16 + wave * 0.5, r: w * 0.34, c: 'rgba(244, 232, 128, 0.34)' },
-      { x: w * 0.12, y: h * 0.84, r: w * 0.36, c: 'rgba(130, 152, 255, 0.32)' },
-      { x: w * 0.78 - wave * 0.6, y: h * 0.78, r: w * 0.36, c: 'rgba(156, 235, 148, 0.28)' }
-    ];
-    for (const a of auroras) {
-      const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, a.r);
-      g.addColorStop(0, a.c);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    // 柔和暗化遮罩（保证秘封夜间气质 + 右侧菜单清晰可读）
-    const veil = ctx.createLinearGradient(0, 0, w, 0);
-    veil.addColorStop(0, 'rgba(10, 12, 24, 0.24)');
-    veil.addColorStop(0.55, 'rgba(8, 12, 22, 0.16)');
-    veil.addColorStop(1, 'rgba(8, 12, 22, 0.46)');
-    ctx.fillStyle = veil;
-    ctx.fillRect(0, 0, w, h);
-
-    // 纤细星轨与树枝剪影（静态轻描）
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255, 248, 238, 0.16)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.04, h * 0.92);
-    ctx.quadraticCurveTo(w * 0.16, h * 0.42, w * 0.28, h * 0.06);
-    ctx.moveTo(w * 0.94, h * 0.94);
-    ctx.quadraticCurveTo(w * 0.80, h * 0.46, w * 0.70, h * 0.02);
-    ctx.stroke();
-
-    // 中央淡淡 03:17 接缝竖线
-    const seamGrad = ctx.createLinearGradient(0, 0, 0, h);
-    seamGrad.addColorStop(0, 'rgba(255,255,255,0)');
-    seamGrad.addColorStop(0.5, 'rgba(255, 246, 222, 0.26)');
-    seamGrad.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.strokeStyle = seamGrad;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.5, 0);
-    ctx.lineTo(w * 0.5, h);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  _drawPaperStreamers(ctx, w, h, t) {
-    // 仿 TH18 右侧主菜单后方的飘动纸垂 / 彩带
-    ctx.save();
-    const sway = this.reducedMotion ? 0 : Math.sin(t * 0.9) * 14;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.84, h * 0.14);
-    ctx.bezierCurveTo(w * 0.92 + sway, h * 0.30, w * 0.76 - sway * 0.5, h * 0.50, w * 0.91 + sway * 0.8, h * 0.68);
-    ctx.bezierCurveTo(w * 0.95 + sway, h * 0.74, w * 0.80, h * 0.84, w * 0.68, h * 0.88);
-    ctx.lineTo(w * 0.66, h * 0.85);
-    ctx.bezierCurveTo(w * 0.78, h * 0.80, w * 0.90 + sway * 0.6, h * 0.72, w * 0.87 + sway * 0.7, h * 0.66);
-    ctx.bezierCurveTo(w * 0.72 - sway * 0.5, h * 0.48, w * 0.88 + sway, h * 0.28, w * 0.80, h * 0.14);
-    ctx.closePath();
-
-    const grad = ctx.createLinearGradient(w * 0.68, h * 0.14, w * 0.94, h * 0.88);
-    grad.addColorStop(0, 'rgba(240, 250, 255, 0.72)');
-    grad.addColorStop(0.5, 'rgba(208, 226, 255, 0.56)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0.68)');
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(28, 36, 56, 0.55)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // 第二条较细纸带
-    ctx.beginPath();
-    ctx.moveTo(w * 0.78, h * 0.26);
-    ctx.quadraticCurveTo(w * 0.95 - sway * 0.7, h * 0.46, w * 0.86 + sway * 0.5, h * 0.76);
-    ctx.strokeStyle = 'rgba(232, 244, 255, 0.55)';
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.restore();
-  }
-
   _renderLoop(now) {
     if (!this.active || !this.ctx) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrameTime) / 1000));
+    this.lastFrameTime = now;
     const t = (now - this.startTime) / 1000;
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.width, this.height);
 
+    ctx.clearRect(0, 0, this.width, this.height);
     if (!this.slots.titleBg) {
-      this._drawDefaultBg(ctx, this.width, this.height, t);
+      drawDreamcoreSky(ctx, this.width, this.height, t, {
+        reducedMotion: this.reducedMotion,
+        mode: 'title'
+      });
     }
-    this._drawPaperStreamers(ctx, this.width, this.height, t);
+
+    for (let i = 0; i < this.bubbles.length; i++) {
+      const b = this.bubbles[i];
+      if (!this.reducedMotion) {
+        b.y -= b.vy * dt;
+        if (b.y + b.r < -24) {
+          b.y = this.height + b.r + 16;
+          b.x = Math.random() * this.width * 0.78;
+        }
+      }
+      const bx = b.x + Math.sin(t * b.swayFreq + b.phase) * b.swayAmp;
+      drawAeroBubble(ctx, bx, b.y, b.r, b.alpha);
+    }
 
     if (!this.reducedMotion) {
       this.raf = requestAnimationFrame(n => this._renderLoop(n));
@@ -396,10 +352,16 @@ export class TitleMenuScene {
       window.removeEventListener('resize', this._resizeHandler);
       this._resizeHandler = null;
     }
+    if (this._rippleHandler) {
+      this.container?.removeEventListener('pointerdown', this._rippleHandler);
+      this._rippleHandler = null;
+    }
     if (this._keyHandler) {
       window.removeEventListener('keydown', this._keyHandler);
       this._keyHandler = null;
     }
+    this.ripple?.destroy();
+    this.ripple = null;
     if (this.container) {
       this.container.innerHTML = '';
     }

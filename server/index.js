@@ -278,7 +278,7 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   server.listen(PORT, () => {
     console.log('');
-    console.log('  秘封·平行世界：残留');
+    console.log('  秘封俱乐部：〇');
     console.log('  http://localhost:' + PORT + '/');
     console.log('');
   });

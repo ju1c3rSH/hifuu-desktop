@@ -2,6 +2,8 @@
 import { store } from '../core/store.js';
 import { escapeHtml } from '../core/vfs.js';
 import { overlays } from '../ui/overlays.js';
+import { wm } from '../ui/wm.js';
+import { openFile } from '../ui/desktop.js';
 
 function buildPresets(st, world) {
   const f = st.flags || {};
@@ -36,28 +38,30 @@ export const logApp = {
     let fittedValues = null;
     let animateNextChart = false;
 
+    const owner = store.owner();
+    win.title.textContent = owner.logTitle || '观测日志';
     body.innerHTML = `
       <div class="lg-body">
         <div class="lg-left">
-          <div class="lg-title">观测日志</div>
-          <div class="lg-sub">宇佐见莲子　2026.11.30—</div>
+          <div class="lg-title">${escapeHtml(owner.logTitle || '观测日志')}</div>
+          <div class="lg-sub">${escapeHtml(owner.logAuthor || '宇佐见莲子　2026.11.30—')}</div>
           <div class="lg-tools">
-            <button class="xpbtn" data-a="extra">外推周期终点</button>
-            <button class="xpbtn" data-a="recalc">重算曲线</button>
+            <button class="xpbtn" data-a="extra">计算周期终点</button>
+            <button class="xpbtn" data-a="recalc">重新绘制曲线</button>
           </div>
           <div class="lg-check-title">核验清单</div>
           <div class="lg-checklist" data-s="checklist"></div>
-          <div class="lg-note">落款永远写：可信度无法判定。<br>—— 承认算不出依据，比假装不存在更接近科学。</div>
+          <div class="lg-note">落款永远写：可信度无法判定。</div>
         </div>
         <div class="lg-main">
           <div class="lg-list"></div>
           <div class="lg-add">
             <div class="lg-presets" data-s="presets"></div>
-            <textarea placeholder="以莲子的语气记录日期、异常现象或交叉验证结果…"></textarea>
+            <textarea placeholder="写下新的观测记录…"></textarea>
             <div class="row">
               <label><input type="radio" name="conf" value="unknown" checked> 可信度：无法判定</label>
               <label><input type="radio" name="conf" value="known"> 可判定</label>
-              <button class="xpbtn" data-a="add" style="margin-left:auto">归档记录</button>
+              <button class="xpbtn" data-a="add" style="margin-left:auto">保存这条记录</button>
             </div>
           </div>
         </div>
@@ -104,35 +108,42 @@ export const logApp = {
       const bounces = (world.mails || []).filter(m => m.kind === 'bounce');
       const nBounceRead = bounces.filter(m => st.read[m.id]).length;
 
+      const findFile = id => (world.files || []).concat(world.trash || []).find(x => x.id === id);
       const rows = [
-        { done: !!f.ev_curve, label: `刻痕周期（${nMeas}/13）`, hint: '在「我的文档/刻痕」用查看器标尺测量' },
-        { done: !!f.ev_rec, label: '现场录音', hint: '听完「我的音乐/1130_1739.wav」' },
-        { done: !!f.ev_bounce, label: `退信记录（${Math.min(3, nBounceRead)}/3）`, hint: '打开邮件收件箱阅读未送达报告' }
+        { done: !!f.ev_curve, label: `刻痕周期（${nMeas}/13）`, hint: '在「我的文档/刻痕」用查看器标尺测量', action: () => { const fl = findFile('p01'); if (fl) openFile(fl); else wm.open('explorer', { path: 'C:/我的文档/刻痕' }); } },
+        { done: !!f.ev_rec, label: '现场录音', hint: '听完「我的音乐/1130_1739.wav」', action: () => { const fl = findFile('rec1130'); if (fl) openFile(fl); else wm.open('explorer', { path: 'C:/我的音乐' }); } },
+        { done: !!f.ev_bounce, label: `退信记录（${Math.min(3, nBounceRead)}/3）`, hint: '打开收件箱阅读未送达报告', action: () => wm.open('mail', {}) }
       ];
       if (d >= 6 || f.ev_sketch) {
-        rows.push({ done: !!f.ev_sketch, label: '异常残影', hint: '查看照片时留意闪现画面并点「截图」' });
+        rows.push({ done: !!f.ev_sketch, label: '异常残影', hint: '查看照片时留意闪现画面并保存', action: () => { const fl = findFile('d06_poster') || findFile('p01'); if (fl) openFile(fl); } });
       }
       if (d >= 7 || f.ev_page3170) {
-        rows.push({ done: !!f.ev_page3170, label: '本机异常端口', hint: '在命令提示符查 ping / netstat' });
+        rows.push({ done: !!f.ev_page3170, label: '本机异常端口', hint: '在命令行查 ping / netstat', action: () => wm.open('cmd', {}) });
       }
       if (f.ev_page3170 || f.cert_title) {
-        rows.push({ done: !!f.cert_title, label: '手稿扉页', hint: '继续点开 localhost:3170 的第二页' });
+        rows.push({ done: !!f.cert_title, label: '手稿扉页', hint: '打开 localhost:3170 的第二页', action: () => wm.open('browser', { url: 'http://localhost:3170/' }) });
       }
       if (d >= 10 || f.cert_roster) {
-        rows.push({ done: !!f.cert_roster, label: '莲台野名录', hint: '查看浏览器收藏夹里的名录页' });
+        rows.push({ done: !!f.cert_roster, label: '莲台野名录', hint: '查看浏览器收藏夹里的名录页', action: () => wm.open('browser', { url: 'http://www.kyoto-u.ac.jp/~rendaino/meibo' }) });
       }
       if (d >= 11 || f.read_blank) {
-        rows.push({ done: !!f.read_blank, label: '卷四空白页', hint: '在查看器打开燕石_卷四.pdf 点「紫外灯」' });
+        rows.push({ done: !!f.read_blank, label: '卷四空白页', hint: '用紫外光查看燕石_卷四.pdf', action: () => { const fl = findFile('book4'); if (fl) openFile(fl); else wm.open('explorer', { path: 'C:/我的文档' }); } });
       }
 
-      checkEl.innerHTML = rows.map(r => `
-        <div class="lg-chk ${r.done ? 'done' : ''}">
+      checkEl.innerHTML = rows.map((r, i) => `
+        <button type="button" class="lg-chk ${r.done ? 'done' : ''}" data-chk="${i}">
           <span class="mk">${r.done ? '✓' : '○'}</span>
           <div class="tx">
             <b>${escapeHtml(r.label)}</b>
             ${r.done ? '' : `<span>${escapeHtml(r.hint)}</span>`}
           </div>
-        </div>`).join('');
+        </button>`).join('');
+      checkEl.querySelectorAll('[data-chk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = rows[Number(btn.dataset.chk)];
+          if (item && typeof item.action === 'function') item.action();
+        });
+      });
     }
 
     function renderPresets(st, world) {
@@ -166,7 +177,7 @@ export const logApp = {
           窗口持续约三小时，至 06:17 晨光前收拢。</div>`;
       }
 
-      listEl.innerHTML = head + (logs.length ? '' : '<div class="empty-hint">还没有归档记录。可以直接点下方「快捷归档」，或按莲子的口吻自己写一条。</div>');
+      listEl.innerHTML = head + (logs.length ? '' : '<div class="empty-hint">暂无观测记录</div>');
       logs.forEach(l => {
         const el = document.createElement('div');
         el.className = 'lg-entry';

@@ -196,7 +196,7 @@ function countTodaySent() {
   return mails + ims;
 }
 
-async function handleNextDay() {
+async function handleNextDay({ skipConfirm = false } = {}) {
   closePopovers();
   if (store.state && store.state.epilogueActive) {
     overlays.toast('系统', '这一夜已经结束了。可以从「控制面板 → 关于本机」开始新的周目。');
@@ -206,14 +206,16 @@ async function handleNextDay() {
     await enterRitual();
     return;
   }
-  const unreadN = countTodayUnread();
-  const extraLine = unreadN > 0 ? `\n\n还有 ${unreadN} 个今天出现的项目没有打开。` : '';
-  const ok = await overlays.dialog({
-    title: '结束这一天',
-    text: `现在是 ${store.state.clock}。\n\n关掉屏幕，明天还会有新的东西出现在桌面上。${extraLine}`,
-    buttons: [{ label: '结束这一天', value: true }, { label: '取消', value: false }]
-  });
-  if (!ok) return;
+  if (!skipConfirm) {
+    const unreadN = countTodayUnread();
+    const extraLine = unreadN > 0 ? `\n\n还有 ${unreadN} 个今天出现的项目没有打开。` : '';
+    const ok = await overlays.dialog({
+      title: '结束今天，进入明天',
+      text: `现在是 ${store.state.clock}。\n\n关掉屏幕，明天还会有新的东西出现在桌面上。${extraLine}`,
+      buttons: [{ label: '结束今天', value: true }, { label: '取消', value: false }]
+    });
+    if (!ok) return;
+  }
 
   const curDate = (store.state.clock || '').slice(0, 10);
   const il = store.world.interlude || { stamp: '23:59', lines: ['你关掉了屏幕。'] };
@@ -253,17 +255,17 @@ async function handleShutdown() {
     return;
   }
   const day = store.day();
-  const label = day >= 13 ? '进入 03:17' : '结束这一天';
+  const label = day >= 13 ? '前往 03:17 石室' : '结束今天，进入明天';
   const ok = await overlays.dialog({
     title: '关闭计算机',
     text: day >= 13
       ? '今天是 12/13。\n\n03:17 就在今晚。'
-      : `现在是 ${store.state.clock}。\n\n要结束这一天吗？明天还会有新的东西出现在桌面上。`,
+      : `现在是 ${store.state.clock}。\n\n要结束今天，直接进入明天吗？`,
     buttons: [{ label, value: 'yes' }, { label: '取消', value: false }]
   });
   if (!ok) return;
   if (day >= 13) await enterRitual();
-  else handleNextDay();
+  else handleNextDay({ skipConfirm: true });
 }
 
 startmenu.querySelectorAll('.sm-item').forEach(item => {
@@ -313,11 +315,11 @@ function syncTaskbarControls() {
       items.push(
         { app: 'browser', icon: 'ie', label: '网页', badge: '', title: 'Internet Explorer' },
         { app: 'log', icon: 'log', label: '日志', badge: '', title: `观测日志（异常线索 ${st.evCount || 0}/5）` },
-        { app: 'cmd', icon: 'cmd', label: 'CMD', badge: '', title: '命令提示符' }
+        { app: 'cmd', icon: 'cmd', label: '命令行', badge: '', title: '命令提示符' }
       );
       quickLaunch.innerHTML = items.map(it =>
         `<button class="ql-btn" data-ql="${it.app}" title="${it.title}">
-          <img src="${icon(it.icon)}" alt="">
+          <img src="${icon(it.icon)}" width="15" height="15" alt="">
           <span>${it.label}</span>
           ${it.badge ? `<i class="ql-badge">${it.badge}</i>` : ''}
         </button>`
@@ -336,7 +338,7 @@ function syncTaskbarControls() {
     if (!isEp) {
       const isLast = store.day() >= 13;
       const unreadN = countTodayUnread();
-      dayBtn.textContent = isLast ? '进入 03:17' : '结束这一天';
+      dayBtn.textContent = isLast ? '前往 03:17 石室' : '结束今天，进入明天';
       dayBtn.classList.toggle('urgent', isLast);
       dayBtn.title = isLast
         ? '12/13 今晚 03:17'
@@ -350,8 +352,24 @@ dayBtn?.addEventListener('click', () => handleNextDay());
 store.on('request:nextday', handleNextDay);
 store.on('request:ritual', enterRitual);
 store.on('toast', ({ title, text }) => overlays.toast(title, text));
+function syncOwnerUi() {
+  const o = store.owner();
+  if (desktop) desktop.dataset.owner = o.id || 'renko';
+  const loginName = document.querySelector('#login .uname');
+  if (loginName) loginName.textContent = o.loginName || '宇佐见';
+  const loginAv = document.querySelector('#login .avatar span');
+  if (loginAv) loginAv.textContent = o.avatarChar || '宇';
+  const loginBarRight = document.querySelector('#login .login-bar .right');
+  if (loginBarRight) loginBarRight.innerHTML = `登录到 &nbsp;${o.computerName || 'USAMI-PC'}`;
+  const smName = document.querySelector('#startmenu .sm-name');
+  if (smName) smName.textContent = o.loginName || '宇佐见';
+  const smAv = document.querySelector('#startmenu .sm-avatar');
+  if (smAv) smAv.textContent = o.avatarChar || '宇';
+}
+
 store.on('update', ({ type } = {}) => {
-  if (type === 'read' || type === 'im.seen' || type === 'mail.read') {
+  if (type === 'read' || type === 'im.seen' || type === 'mail.read' || type === 'desktop.setOwner') {
+    syncOwnerUi();
     renderDesktop();
   }
   syncTaskbarControls();
@@ -409,7 +427,7 @@ if (clockEl && clockPop) {
       btn.classList.add('hidden');
     } else {
       btn.classList.remove('hidden');
-      btn.textContent = store.day() >= 13 ? '进入 03:17' : '结束这一天';
+      btn.textContent = store.day() >= 13 ? '前往 03:17 石室' : '结束今天，进入明天';
     }
     clockPop.classList.remove('hidden');
   });
@@ -431,7 +449,28 @@ window.addEventListener('DOMContentLoaded', async () => {
   const directDesktop = q.get('mode') === 'desktop' || q.has('fast') || q.has('open') || q.has('openfile') || q.has('url') || q.has('dev');
 
   await store.init();
+  const reqOwner = q.get('owner');
+  if (reqOwner && (reqOwner === 'renko' || reqOwner === 'usami') && store.owner().id !== reqOwner) {
+    await store.act('desktop.setOwner', { owner: reqOwner });
+  }
+  syncOwnerUi();
   updateLoginUnread();
+
+  window.__HIFUU_DESKTOP__ = {
+    getOwner: () => store.owner(),
+    async setOwner(owner) {
+      const res = await store.act('desktop.setOwner', { owner });
+      if (res && res.ok) {
+        wm.closeAll();
+        clock.sync();
+        syncOwnerUi();
+        renderDesktop();
+        syncTaskbarControls();
+        store.emit('day');
+      }
+      return res;
+    }
+  };
   clock.start();
   fogController.init();
   initContextMenu({ onRenderDesktop: renderDesktop });

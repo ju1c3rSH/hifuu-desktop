@@ -1,0 +1,317 @@
+/* credits.css — 静谧电影感纯黑片尾滚动样式（对齐第十三天桌面版 ending rolling） */
+
+.vn-credits-root {
+  --cr-font: var(--hand, "LXGW WenKai Screen", "KaiTi", "Songti SC", serif);
+  --cr-accent: #e6dcc2;
+  --cr-sub-accent: #9c9484;
+  --cr-ink: #f0ead8;
+  --cr-ink-dim: rgba(207, 198, 178, 0.72);
+
+  position: fixed;
+  inset: 0;
+  z-index: 8200;
+  overflow: hidden;
+  background: #000000;
+  color: var(--cr-ink);
+  font-family: var(--cr-font);
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transition: opacity 0.85s ease;
+  user-select: none;
+  cursor: pointer;
+}
+
+.vn-credits-root.is-visible {
+  opacity: 1;
+}
+
+.vn-credits-root.is-leaving {
+  opacity: 0;
+  transition-duration: 0.65s;
+}
+
+.cr-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #000000;
+}
+
+.cr-soft-text {
+  font-family: var(--cr-font);
+  font-weight: normal;
+}
+
+/* ── 阶段一：后黑桥段 ── */
+.cr-sublimation-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6vh 8vw;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.cr-sublimation-stage.is-active {
+  opacity: 1;
+}
+
+.cr-slide {
+  max-width: min(760px, 86vw);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.95s ease, transform 0.95s ease;
+}
+
+.cr-slide.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.cr-slide.is-fading {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.cr-slide-line {
+  font-size: clamp(18px, 2vw, 25px);
+  line-height: 1.85;
+  letter-spacing: 0.08em;
+  color: var(--cr-ink);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.85s ease, transform 0.85s ease;
+}
+
+.cr-slide-line.is-accent {
+  color: var(--cr-accent);
+}
+
+.cr-slide-line.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── 阶段二：纯黑垂直滚动字幕（与第十三天桌面片尾一致） ── */
+.cr-roll-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+}
+
+.cr-roll-viewport.is-active {
+  opacity: 1;
+}
+
+.cr-roll-track {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(560px, 88vw);
+  transform: translate3d(-50%, 100vh, 0);
+  will-change: transform;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 14vh;
+}
+
+.cr-hero {
+  margin: 6vh 0 11vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.cr-hero-sub {
+  font-family: "Courier New", Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  color: var(--cr-sub-accent);
+  text-transform: uppercase;
+}
+
+.cr-hero-title {
+  margin: 0;
+  font-family: var(--cr-font);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: normal;
+  letter-spacing: 0.16em;
+  color: #f6f0de;
+}
+
+.cr-section {
+  width: 100%;
+  margin: 0 0 8vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.cr-section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.cr-section-title {
+  font-size: 12px;
+  letter-spacing: 0.26em;
+  color: var(--cr-sub-accent);
+}
+
+.cr-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.cr-role {
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  color: #8f8778;
+}
+
+.cr-name {
+  font-size: 19px;
+  line-height: 1.5;
+  color: #e8e1cd;
+  letter-spacing: 0.12em;
+}
+
+.cr-detail {
+  font-size: 12px;
+  color: var(--cr-ink-dim);
+  letter-spacing: 0.06em;
+}
+
+.cr-notice {
+  margin: 4vh 0 2vh;
+  font-family: var(--th-font-ui, sans-serif);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: rgba(207, 198, 178, 0.56);
+}
+
+.cr-fin-block {
+  margin: 9vh 0 4vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.cr-fin-quote {
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  color: #cfc6b2;
+  margin: 0;
+}
+
+.cr-fin-thanks {
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: #8f8778;
+}
+
+/* ── 阶段三：定格后居中显示 Press any button ── */
+.cr-final-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 6vh 6vw;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.85s ease;
+}
+
+.cr-final-stage.is-active {
+  opacity: 1;
+}
+
+.cr-press-any {
+  margin-top: 28px;
+  font-family: "Courier New", Consolas, monospace;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  color: rgba(235, 228, 212, 0.85);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.cr-press-any.is-shown {
+  opacity: 1;
+  animation: crBreath 2.8s ease-in-out infinite;
+}
+
+@keyframes crBreath {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 0.92; }
+}
+
+.cr-hint {
+  position: absolute;
+  top: 22px;
+  right: 28px;
+  font-family: var(--th-font-ui, sans-serif);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(220, 212, 198, 0.42);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.cr-hint.is-shown {
+  opacity: 1;
+}
+
+.cr-speed-badge {
+  position: absolute;
+  bottom: 24px;
+  right: 30px;
+  font-family: "Courier New", Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #b8ae96;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.cr-speed-badge.is-fast {
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-press-any.is-shown {
+    animation: none;
+  }
+  .cr-slide,
+  .cr-slide-line,
+  .vn-credits-root {
+    transition-duration: 0.08s;
+  }
+}

@@ -113,8 +113,7 @@ export class ShellDirector {
     if (this.titleFx) {
       this.titleFx.start();
       this.titleFx.setState([
-        { id: 'dust', layer: 'front', params: { level: 0.65, count: 28, color: '#eef8ff' } },
-        { id: 'vignette', layer: 'screen', params: { level: 0.26, color: '#070a12' } }
+        { id: 'dust', layer: 'front', params: { level: 0.45, count: 22, color: '#ffffff' } }
       ]);
     }
 

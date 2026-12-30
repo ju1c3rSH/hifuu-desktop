@@ -117,6 +117,7 @@ export function parseScript(sourceText) {
   const scenes = {};
   const chars = {};
   const bgms = {};
+  const credits = {};
   const instructions = [];
   const labels = {};
   const errors = [];
@@ -228,6 +229,18 @@ export function parseScript(sourceText) {
         const track = tokens[2] && tokens[2].value;
         if (!id || !track) { pushError(lineNo, '@bgm 需提供 id 与音轨名'); continue; }
         bgms[id] = track;
+        continue;
+      }
+      if (dir === 'credits') {
+        const id = tokens[1] && tokens[1].value;
+        if (!id) { pushError(lineNo, '@credits 缺少 id'); continue; }
+        const kv = collectKv(tokens, 2);
+        credits[id] = {
+          id,
+          src: kv.src || '',
+          bgm: kv.bgm || '',
+          vol: kv.vol != null ? toNum(kv.vol, 0.52) : null
+        };
         continue;
       }
       pushError(lineNo, `未知声明指令: ${head.value}`);
@@ -478,7 +491,15 @@ export function parseScript(sourceText) {
       case 'BGM': {
         const id = (tokens[1] && tokens[1].value) || 'stop';
         const kv = collectKv(tokens, 2);
-        instructions.push({ op: 'BGM', id, vol: kv.vol != null ? toNum(kv.vol, 0.45) : 0.45, line: lineNo });
+        instructions.push({
+          op: 'BGM',
+          id,
+          vol: kv.vol != null ? toNum(kv.vol, 0.45) : 0.45,
+          fade: kv.fade != null ? toNum(kv.fade, 1200) : null,
+          loop: kv.loop == null ? true : (kv.loop !== '0' && kv.loop !== 'false'),
+          offset: kv.offset != null ? toNum(kv.offset, 0) : 0,
+          line: lineNo
+        });
         break;
       }
       case 'AMB': {
@@ -609,6 +630,24 @@ export function parseScript(sourceText) {
           id,
           title: kv.title || id,
           subtitle: kv.subtitle || '',
+          credits: kv.credits || '',
+          creditsSrc: kv.creditsSrc || '',
+          line: lineNo
+        });
+        break;
+      }
+      case 'CREDITS': {
+        const id = tokens[1] && tokens[1].value;
+        if (!id) { pushError(lineNo, 'CREDITS 缺少 id'); break; }
+        const kv = collectKv(tokens, 2);
+        instructions.push({
+          op: 'CREDITS',
+          id,
+          src: kv.src || '',
+          bgm: kv.bgm || '',
+          vol: kv.vol != null ? toNum(kv.vol, 0.52) : null,
+          fade: kv.fade != null ? toNum(kv.fade, 1800) : 1800,
+          keepBgm: kv.keepBgm == null ? true : (kv.keepBgm !== '0' && kv.keepBgm !== 'false'),
           line: lineNo
         });
         break;
@@ -645,6 +684,10 @@ export function parseScript(sourceText) {
       pushError(ins.line, `未声明的角色: ${ins.charId}`);
     } else if (ins.op === 'BGM' && ins.id !== 'stop' && !bgms[ins.id]) {
       pushError(ins.line, `未声明的 BGM: ${ins.id}`);
+    } else if (ins.op === 'ENDING' && ins.credits && !credits[ins.credits] && !ins.creditsSrc) {
+      pushError(ins.line, `未声明的 CREDITS 配置: ${ins.credits}`);
+    } else if (ins.op === 'CREDITS' && !credits[ins.id] && !ins.src) {
+      pushError(ins.line, `未声明的 CREDITS 配置: ${ins.id}`);
     }
   }
 
@@ -657,6 +700,7 @@ export function parseScript(sourceText) {
     scenes,
     chars,
     bgms,
+    credits,
     instructions,
     labels,
     errors

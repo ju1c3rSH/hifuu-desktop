@@ -7,6 +7,7 @@ import { renderDesktop, openFile } from '../ui/desktop.js';
 import { fogController } from '../dramaturgy/fogController.js';
 import { VM_STATE } from './storyRunner.js';
 import { revealFlipButton } from './choiceFlip.js';
+import { EndingCreditsPlayer } from './endingCreditsPlayer.js';
 
 function escapeHtml(s) {
   return String(s || '')
@@ -32,6 +33,7 @@ export class SceneManager {
     this.activeScene = null; // 'title' | 'stage' | 'desktop' | 'ending'
     this.linkedDesktop = false;
     this.pendingDesktopReturn = false;
+    this.creditsPlayer = new EndingCreditsPlayer({ host: document.body });
 
     this._syncBarListener = null;
   }
@@ -49,6 +51,7 @@ export class SceneManager {
   async switchToTitle() {
     this.activeScene = 'title';
     this.linkedDesktop = false;
+    this.creditsPlayer?.stop();
     this.renderer.stop();
     this.renderer.hideCg?.('none');
     fogController.setPaused(true);
@@ -161,6 +164,30 @@ export class SceneManager {
           this.enterDesktopFromStory(this.runner.desktopTask);
         }
       }, 240);
+    } else if (st === VM_STATE.WAIT_CREDITS && this.runner.pendingCredits) {
+      const pc = this.runner.pendingCredits;
+      const manifestRef = pc.src || `stories/${pc.id}.credits.json`;
+      this.activeScene = 'ending';
+      this.renderer.stop();
+      this.creditsPlayer.play(manifestRef, {
+        audio,
+        bgm: pc.bgm,
+        vol: pc.vol,
+        stats: {
+          bond: this.runner.getProp('bond'),
+          resolve: this.runner.getProp('resolve'),
+          bTrust: this.runner.getProp('b_trust'),
+          clues: this.runner.getProp('desktop_clues')
+        },
+        onReturnMainPage: () => {
+          this.runner.finishCredits();
+          if (this.runner.state === VM_STATE.END) this.switchToTitle();
+          else {
+            this._enterStage();
+            this.syncStageFromRunner();
+          }
+        }
+      });
     } else if (st === VM_STATE.ENDING && this.runner.endingInfo) {
       this.autoSave();
       this._showEnding(this.runner.endingInfo);
@@ -277,7 +304,7 @@ export class SceneManager {
       this.desktopBarEl.classList.remove('hidden');
       this.desktopBarEl.innerHTML = `
         <div class="vn-db-goal">经典桌面模式 · ${escapeHtml((store.world && store.world.date) || '')}</div>
-        <button type="button" class="vn-db-return" data-act="back-title">返回标题画面</button>`;
+        <button type="button" class="vn-db-return" data-act="back-title">返回主菜单</button>`;
       const btn = this.desktopBarEl.querySelector('[data-act="back-title"]');
       if (btn) {
         revealFlipButton(btn, 180);
@@ -332,11 +359,11 @@ export class SceneManager {
       this.desktopBarEl.classList.toggle('is-collapsed', collapsed);
       this.desktopBarEl.innerHTML = `
         <div class="vn-db-top">
-          <div class="vn-db-badge">DAY ${String(day).padStart(2, '0')}</div>
+          <div class="vn-db-badge">第 ${day} 天</div>
           <div class="vn-db-goal">${escapeHtml(task.goal || '检查电脑中的线索')}</div>
           <div class="vn-db-ev">证据 <b>${evCount}/5</b></div>
-          <button type="button" class="vn-db-toggle" data-act="toggle-tray">${collapsed ? '展开任务' : '收起'}</button>
-          <button type="button" class="vn-db-return" data-act="return-story">离开电脑 回到剧情</button>
+          <button type="button" class="vn-db-toggle" data-act="toggle-tray">${collapsed ? '展开清单' : '收起清单'}</button>
+          <button type="button" class="vn-db-return" data-act="return-story">离开电脑，继续剧情</button>
         </div>
         ${collapsed ? '' : `<div class="vn-db-pills">${pillsHtml}</div>`}`;
       this.desktopBarEl.querySelectorAll('[data-obj-idx]').forEach(btn => {
@@ -420,6 +447,19 @@ export class SceneManager {
     const bond = this.runner.getProp('bond');
     const resolve = this.runner.getProp('resolve');
     const bTrust = this.runner.getProp('b_trust');
+
+    if (info.creditsSrc || info.creditsId) {
+      const manifestRef = info.creditsSrc || `stories/${info.creditsId}.credits.json`;
+      this.endingEl.classList.add('hidden');
+      this.creditsPlayer.play(manifestRef, {
+        audio,
+        bgm: info.creditsBgm || null,
+        vol: info.creditsVol != null ? info.creditsVol : null,
+        stats: { bond, resolve, bTrust, clues },
+        onReturnMainPage: () => this.switchToTitle()
+      });
+      return;
+    }
 
     this.endingEl.innerHTML = `
       <div class="vn-end-card">

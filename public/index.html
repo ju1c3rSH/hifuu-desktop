@@ -3,18 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>USAMI-PC</title>
+<title>秘封俱乐部：〇</title>
 <link rel="stylesheet" href="fonts/lxgw/lxgwwenkaiscreen.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+SC:wght@700;900&family=Rubik:wght@700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+SC:wght@700;900&family=Rubik:wght@700;800&family=Zen+Maru+Gothic:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="vendor/frutiger/frutiger-core.css">
+<link rel="stylesheet" href="vendor/xp-css/XP.css">
 <link rel="stylesheet" href="css/xp.css">
 <link rel="stylesheet" href="css/touhou-theme.css">
 <link rel="stylesheet" href="css/shell.css">
 <link rel="stylesheet" href="css/vn.css">
+<link rel="stylesheet" href="css/credits.css">
 </head>
 <body>
 
 <!-- 独立 Shell 层（东方虹龙洞风格 Intro 序幕 / 少女祈祷中预缓存 / 主菜单） -->
-<div id="th-shell" class="hidden" aria-label="序幕与主菜单"></div>
+<div id="th-shell" class="hidden" data-fj-theme="aero" aria-label="序幕与主菜单"></div>
 
 <!-- 多场景视觉小说舞台层（默认入口） -->
 <div id="vn-root" class="hidden">
@@ -54,15 +57,15 @@
         <div class="vn-next-mark"></div>
       </div>
       <nav class="vn-hud-bar" aria-label="舞台控制">
-        <button type="button" class="vn-hud-btn" data-hud="log">记录</button>
-        <button type="button" class="vn-hud-btn" data-hud="chapters">章节</button>
-        <button type="button" class="vn-hud-btn" data-hud="auto">自动</button>
-        <button type="button" class="vn-hud-btn" data-hud="skip">快进</button>
-        <button type="button" class="vn-hud-btn" data-hud="save">存档</button>
-        <button type="button" class="vn-hud-btn" data-hud="load">读档</button>
-        <button type="button" class="vn-hud-btn" data-hud="hide">隐藏</button>
-        <button type="button" class="vn-hud-btn" data-hud="settings">设置</button>
-        <button type="button" class="vn-hud-btn" data-hud="title">标题</button>
+        <button type="button" class="vn-hud-btn" data-hud="log">对话记录</button>
+        <button type="button" class="vn-hud-btn" data-hud="chapters">选择章节</button>
+        <button type="button" class="vn-hud-btn" data-hud="auto">自动播放</button>
+        <button type="button" class="vn-hud-btn" data-hud="skip">快进剧情</button>
+        <button type="button" class="vn-hud-btn" data-hud="save">保存进度</button>
+        <button type="button" class="vn-hud-btn" data-hud="load">读取进度</button>
+        <button type="button" class="vn-hud-btn" data-hud="hide">隐藏界面</button>
+        <button type="button" class="vn-hud-btn" data-hud="settings">游戏设置</button>
+        <button type="button" class="vn-hud-btn" data-hud="title">返回主菜单</button>
       </nav>
 
       <div class="vn-letterbox vn-letterbox-top" aria-hidden="true"></div>
@@ -149,7 +152,7 @@ Press DEL to enter SETUP, F12 for Boot Menu
     <div id="start-btn"><span class="flag4"><i></i><i></i><i></i><i></i></span><span>开始</span></div>
     <div id="quicklaunch"></div>
     <div id="tasks"></div>
-    <button id="day-btn" title="结束这一天">结束这一天</button>
+    <button id="day-btn" title="结束今天，进入明天">结束今天，进入明天</button>
     <div id="tray">
       <div class="tray-ico" title="音量">🔊</div>
       <div class="led" id="led" title="磁盘活动"></div>
@@ -201,7 +204,7 @@ Press DEL to enter SETUP, F12 for Boot Menu
   <div id="clock-pop" class="hidden">
     <div class="cp-date"></div>
     <div class="cp-time"></div>
-    <button class="xpbtn cp-btn" data-a="advance">结束这一天</button>
+    <button class="xpbtn cp-btn" data-a="advance">结束今天，进入明天</button>
   </div>
 
   <div id="fog"></div>

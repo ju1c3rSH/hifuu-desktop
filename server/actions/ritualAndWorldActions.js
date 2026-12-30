@@ -77,7 +77,7 @@ module.exports = {
 
   'day.advance'(ctx) {
     if (ctx.state.day >= 13) return { ok: false, msg: '没有下一天了。' };
-    const next = loadDay(ctx.state.day + 1);
+    const next = loadDay(ctx.state.day + 1, ctx.state.owner);
     ctx.state.day += 1;
     ctx.state.clock = (next ? next.date : '2026/12/14') + ' 08:10';
     return { result: { day: ctx.state.day } };

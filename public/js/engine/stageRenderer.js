@@ -792,7 +792,8 @@ export class StageRenderer {
       this.propStage.innerHTML = `
         <div class="vn-prop-card">
           <div class="vn-prop-visual">
-            <img class="vn-prop-img" src="${found}" alt="${escapeHtml(prop.title)}">
+            <div class="vn-prop-skel app-skeleton app-skeleton--dark" aria-hidden="true"></div>
+            <img class="vn-prop-img" width="156" height="156" src="${found}" alt="${escapeHtml(prop.title)}">
           </div>
           <div class="vn-prop-info">
             <div class="vn-prop-eyebrow">现场物证</div>
@@ -801,6 +802,16 @@ export class StageRenderer {
             ${prop.caption ? `<div class="vn-prop-caption">${escapeHtml(prop.caption)}</div>` : ''}
           </div>
         </div>`;
+      const img = this.propStage.querySelector('.vn-prop-img');
+      const skel = this.propStage.querySelector('.vn-prop-skel');
+      if (img) {
+        const ready = () => {
+          img.classList.add('is-ready');
+          skel?.classList.add('is-hidden');
+        };
+        if (img.complete && img.naturalWidth > 0) ready();
+        else img.addEventListener('load', ready, { once: true });
+      }
     } else {
       const rows = [
         ['TYPE', 'PROP_CUTOUT · WHITEBOX', 'is-tag'],
@@ -960,7 +971,7 @@ export class StageRenderer {
         </span>
         <span class="vn-hs-tag">
           <span class="vn-hs-name">${escapeHtml(hs.label)}</span>
-          <span class="vn-hs-state">${hs.visited ? '已查' : '检视'}</span>
+          ${hs.visited ? '<span class="vn-hs-state">✓</span>' : ''}
         </span>`;
       btn.addEventListener('pointerenter', () => {
         audio.play('select');
@@ -985,14 +996,14 @@ export class StageRenderer {
         <button type="button" class="vn-explore-item${hs.visited ? ' is-visited' : ''}" data-tray-hs="${escapeHtml(hs.id)}">
           <span class="vn-ei-num">${String(idx + 1).padStart(2, '0')}</span>
           <span class="vn-ei-name">${escapeHtml(hs.label)}</span>
-          <span class="vn-ei-badge">${hs.visited ? '已查' : '检视'}</span>
+          ${hs.visited ? '<span class="vn-ei-badge">✓</span>' : ''}
         </button>`).join('');
       this.exploreBar.innerHTML = `
         <div class="vn-explore-head">
           <div class="vn-explore-title-wrap">
             <span class="vn-explore-title">现场检视</span>
             <span class="vn-explore-prog">已查 ${visitedHere} / ${hotspots.length}</span>
-            <span class="vn-explore-hint">${escapeHtml(cfg.hint || '点击画面标记或下方卡片进行检视')}</span>
+            ${cfg.hint ? `<span class="vn-explore-hint">${escapeHtml(cfg.hint)}</span>` : ''}
           </div>
           ${cfg.exitLabel ? `<button type="button" class="vn-explore-exit" ${canExit ? '' : 'disabled'}>${escapeHtml(cleanExit)}</button>` : ''}
         </div>
@@ -1132,8 +1143,16 @@ export class StageRenderer {
       } else if (ev.type === 'fx_once') {
         this.triggerOnceFx(ev.mode, Object.assign({ level: ev.level }, ev.params || {}));
       } else if (ev.type === 'bgm') {
-        if (!ev.track) audio.music(null, { fade: 900 });
-        else audio.music(ev.track, { volume: ev.vol, fade: 1200, loop: true });
+        if (!ev.track) {
+          audio.music(null, { fade: ev.fade != null ? ev.fade : 900 });
+        } else {
+          audio.music(ev.track, {
+            volume: ev.vol,
+            fade: ev.fade != null ? ev.fade : 1200,
+            loop: ev.loop !== false,
+            offset: ev.offset || 0
+          });
+        }
         this._renderSceneWhitebox();
       } else if (ev.type === 'amb') {
         audio.ambience(ev.track || null, { volume: ev.vol, fade: ev.fade != null ? ev.fade : 1000 });

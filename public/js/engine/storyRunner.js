@@ -7,6 +7,7 @@ export const VM_STATE = {
   WAIT_CHOICE: 'WAIT_CHOICE',
   WAIT_EXPLORE: 'WAIT_EXPLORE',
   WAIT_DESKTOP: 'WAIT_DESKTOP',
+  WAIT_CREDITS: 'WAIT_CREDITS',
   ENDING: 'ENDING',
   END: 'END',
   ERROR: 'ERROR'
@@ -48,6 +49,7 @@ export class StoryRunner {
     this.activePreset = null;
     this.currentBgm = null;
     this.currentBgmVol = 0.45;
+    this.currentBgmLoop = true;
     this.currentAmb = null;
     this.currentAmbVol = 0.35;
 
@@ -59,7 +61,8 @@ export class StoryRunner {
     this.currentText = null; // { spk, spkName, text, charId, accent }
     this.pendingChoice = null; // { prompt, options: [{ text, target, tag, origIdx }] }
     this.desktopTask = null; // { day, goal, open, returnLabel }
-    this.endingInfo = null; // { id, title, subtitle }
+    this.pendingCredits = null; // { id, src, bgm, vol, fade, keepBgm }
+    this.endingInfo = null; // { id, title, subtitle, creditsId, creditsSrc, creditsBgm, creditsVol }
     this.backlog = [];
     this.events = []; // 单次 proceed() 产出的瞬时视觉/音效事件队列
   }
@@ -350,12 +353,20 @@ export class StoryRunner {
         case 'BGM': {
           if (ins.id === 'stop') {
             this.currentBgm = null;
-            this.events.push({ type: 'bgm', track: null, vol: 0 });
+            this.events.push({ type: 'bgm', track: null, vol: 0, fade: ins.fade });
           } else {
             const track = this.compiled.bgms[ins.id] || ins.id;
             this.currentBgm = track;
             this.currentBgmVol = ins.vol;
-            this.events.push({ type: 'bgm', track, vol: ins.vol });
+            this.currentBgmLoop = ins.loop !== false;
+            this.events.push({
+              type: 'bgm',
+              track,
+              vol: ins.vol,
+              fade: ins.fade,
+              loop: ins.loop !== false,
+              offset: ins.offset || 0
+            });
           }
           break;
         }
@@ -481,11 +492,31 @@ export class StoryRunner {
           this.state = VM_STATE.WAIT_DESKTOP;
           return this.state;
         }
+        case 'CREDITS': {
+          const cDef = this.compiled.credits && this.compiled.credits[ins.id];
+          const bgmTrack = ins.bgm ? (this.compiled.bgms[ins.bgm] || ins.bgm) : (cDef && cDef.bgm ? (this.compiled.bgms[cDef.bgm] || cDef.bgm) : null);
+          this.pendingCredits = {
+            id: ins.id,
+            src: ins.src || (cDef && cDef.src) || '',
+            bgm: bgmTrack,
+            vol: ins.vol != null ? ins.vol : (cDef && cDef.vol != null ? cDef.vol : null),
+            fade: ins.fade != null ? ins.fade : 1800,
+            keepBgm: ins.keepBgm !== false
+          };
+          this.state = VM_STATE.WAIT_CREDITS;
+          this.events.push({ type: 'credits', credits: this.pendingCredits });
+          return this.state;
+        }
         case 'ENDING': {
+          const cDef = ins.credits ? (this.compiled.credits && this.compiled.credits[ins.credits]) : null;
           this.endingInfo = {
             id: ins.id,
             title: ins.title,
-            subtitle: ins.subtitle
+            subtitle: ins.subtitle,
+            creditsId: ins.credits || null,
+            creditsSrc: ins.creditsSrc || (cDef && cDef.src) || null,
+            creditsBgm: cDef && cDef.bgm ? (this.compiled.bgms[cDef.bgm] || cDef.bgm) : null,
+            creditsVol: cDef && cDef.vol != null ? cDef.vol : null
           };
           this.flags[`ending_${ins.id}`] = true;
           this.state = VM_STATE.ENDING;
@@ -573,6 +604,13 @@ export class StoryRunner {
     return this.proceed();
   }
 
+  finishCredits() {
+    if (this.state !== VM_STATE.WAIT_CREDITS) return this.state;
+    this.pendingCredits = null;
+    this.state = VM_STATE.IDLE;
+    return this.proceed();
+  }
+
   jumpToLabel(label, { flags = {}, props = {} } = {}) {
     if (this.compiled.labels[label] == null) return false;
     this.reset();
@@ -614,6 +652,7 @@ export class StoryRunner {
       activePreset: this.activePreset || null,
       currentBgm: this.currentBgm,
       currentBgmVol: this.currentBgmVol,
+      currentBgmLoop: this.currentBgmLoop,
       currentAmb: this.currentAmb,
       currentAmbVol: this.currentAmbVol,
       hotspots: this.hotspots.map(h => Object.assign({}, h)),
@@ -625,6 +664,7 @@ export class StoryRunner {
         options: this.pendingChoice.options.map(o => Object.assign({}, o))
       } : null,
       desktopTask: this.desktopTask ? Object.assign({}, this.desktopTask) : null,
+      pendingCredits: this.pendingCredits ? Object.assign({}, this.pendingCredits) : null,
       endingInfo: this.endingInfo ? Object.assign({}, this.endingInfo) : null,
       backlog: this.backlog.slice(-160)
     };
@@ -659,6 +699,7 @@ export class StoryRunner {
     this.activePreset = snap.activePreset || null;
     this.currentBgm = snap.currentBgm || null;
     this.currentBgmVol = snap.currentBgmVol != null ? snap.currentBgmVol : 0.45;
+    this.currentBgmLoop = snap.currentBgmLoop !== false;
     if (snap.currentAmb !== undefined) {
       this.currentAmb = snap.currentAmb || null;
       this.currentAmbVol = snap.currentAmbVol != null ? snap.currentAmbVol : 0.35;
@@ -679,6 +720,7 @@ export class StoryRunner {
       options: (snap.pendingChoice.options || []).map(o => Object.assign({}, o))
     } : null;
     this.desktopTask = snap.desktopTask ? Object.assign({}, snap.desktopTask) : null;
+    this.pendingCredits = snap.pendingCredits ? Object.assign({}, snap.pendingCredits) : null;
     this.endingInfo = snap.endingInfo ? Object.assign({}, snap.endingInfo) : null;
     this.backlog = Array.isArray(snap.backlog) ? snap.backlog.slice() : [];
     this.events = [];

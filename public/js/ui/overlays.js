@@ -63,6 +63,11 @@ export const overlays = {
   },
 
   dialog({ title, text, buttons, width, icon: dlgIcon }) {
+    // 禁止弹窗内再叠弹窗：若已有确认框，先关闭旧的再呈现新的
+    document.querySelectorAll('.dlg-wrap').forEach(old => {
+      if (typeof old._cancel === 'function') old._cancel();
+      else old.remove();
+    });
     return new Promise(resolve => {
       const wrap = document.createElement('div');
       wrap.className = 'dlg-wrap';
@@ -70,10 +75,17 @@ export const overlays = {
       const iconMap = { info: 'i', warn: '!', question: '?' };
       const glyph = dlgIcon && iconMap[dlgIcon] ? iconMap[dlgIcon] : '';
       const iconHtml = glyph ? `<div class="dlg-ico dlg-ico-${dlgIcon}">${glyph}</div>` : '';
-      wrap.innerHTML = `<div class="dlg" style="width:${width || 376}px">
-        <div class="dlg-title">${escapeHtml(title || '系统')}</div>
-        <div class="dlg-body${glyph ? ' with-ico' : ''}">${iconHtml}<div class="dlg-txt">${escapeHtml(text).replace(/\n/g, '<br>')}</div></div>
-        <div class="dlg-btns">${btns.map((b, i) => `<button class="xpbtn${i === 0 ? ' dlg-primary' : ''}" data-i="${i}">${escapeHtml(b.label)}</button>`).join('')}</div>
+      wrap.innerHTML = `<div class="dlg window" style="width:${width || 376}px">
+        <div class="title-bar">
+          <div class="title-bar-text">${escapeHtml(title || '系统')}</div>
+          <div class="title-bar-controls">
+            <button type="button" class="dlg-x" aria-label="Close" title="关闭"></button>
+          </div>
+        </div>
+        <div class="window-body">
+          <div class="dlg-body${glyph ? ' with-ico' : ''}">${iconHtml}<div class="dlg-txt">${escapeHtml(text).replace(/\n/g, '<br>')}</div></div>
+          <div class="dlg-btns">${btns.map((b, i) => `<button type="button" class="${i === 0 ? 'default dlg-primary' : ''}" data-i="${i}">${escapeHtml(b.label)}</button>`).join('')}</div>
+        </div>
       </div>`;
 
       let closed = false;
@@ -103,7 +115,8 @@ export const overlays = {
       const primaryBtn = wrap.querySelector('.dlg-primary');
       if (primaryBtn) setTimeout(() => primaryBtn.focus(), 10);
 
-      wrap.querySelectorAll('button').forEach(btn => {
+      wrap.querySelector('.dlg-x')?.addEventListener('click', () => done(false));
+      wrap.querySelectorAll('.dlg-btns button').forEach(btn => {
         btn.addEventListener('click', () => {
           const v = btns[+btn.dataset.i].value;
           done(v);
@@ -240,15 +253,16 @@ export const overlays = {
         `<div class="cr-item">
           <div class="cr-cat">${escapeHtml(c.category)}</div>
           <div class="cr-title">${escapeHtml(c.title)}</div>
-          <div class="cr-auth">${escapeHtml(c.author)} · ${escapeHtml(c.license)}</div>
+          ${c.author ? `<div class="cr-auth">${escapeHtml(c.author)}</div>` : ''}
         </div>`
       ).join('');
       inner.innerHTML = `
         <div class="cr-stage">
           <div class="cr-roll">
-            <div class="cr-head">${escapeHtml(e.tier || 'ENDING')}</div>
-            <div class="cr-main-title">《秘封·平行世界：残留》</div>
+            <div class="cr-head">Touhou Project Fan Work</div>
+            <div class="cr-main-title">秘封俱乐部：〇</div>
             ${rows}
+            <div class="cr-notice" style="margin:48px 0 0;font-size:12px;color:rgba(207,198,178,0.56)">本作品使用生成式人工智能辅助创作</div>
             <div class="cr-end">Fin.</div>
           </div>
         </div>

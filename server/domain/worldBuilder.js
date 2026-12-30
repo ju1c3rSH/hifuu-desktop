@@ -14,6 +14,26 @@ for (let d = 0; d <= 13; d++) {
 
 const { sites: SITES } = require('../content/sites.js');
 const IM_DATA = require('../content/im.js');
+const USAMI_PACK = require('../content/owners/usami.js');
+const { normalizeOwner, getOwnerProfile } = require('./owners');
+
+function getContentPack(ownerId) {
+  const owner = normalizeOwner(ownerId);
+  if (owner === 'usami') {
+    return {
+      owner,
+      days: USAMI_PACK.days || [],
+      sites: USAMI_PACK.sites || [],
+      im: USAMI_PACK.im || { contacts: {}, segments: [] }
+    };
+  }
+  return {
+    owner: 'renko',
+    days: DAYS,
+    sites: SITES,
+    im: IM_DATA
+  };
+}
 
 function cloneFile(f) {
   const out = Object.assign({}, f);
@@ -58,13 +78,14 @@ function decorFile(f, state) {
   return out;
 }
 
-function buildIm(state) {
+function buildIm(state, pack) {
+  const imData = (pack && pack.im) || IM_DATA;
   const sentRaw = Array.isArray(state.imSent) ? state.imSent : [];
   const ep = !!state.epilogueActive;
 
   if (ep && state.ending === 'E-BAD') {
     return {
-      contacts: IM_DATA.contacts,
+      contacts: imData.contacts,
       segments: [],
       sent: [],
       drift: { avatarGrey: true, listed: false, faded: true, nameBlank: true },
@@ -73,7 +94,7 @@ function buildIm(state) {
     };
   }
 
-  const segments = IM_DATA.segments
+  const segments = (imData.segments || [])
     .filter(s => s.day <= state.day)
     .sort((a, b) => a.date.localeCompare(b.date))
     .map(s => ({
@@ -132,7 +153,7 @@ function buildIm(state) {
   const sent = sentRaw.map(m => Object.assign({}, m, { status: sentStatus }));
 
   return {
-    contacts: IM_DATA.contacts,
+    contacts: imData.contacts,
     segments,
     sent,
     drift,
@@ -142,7 +163,9 @@ function buildIm(state) {
 }
 
 function buildWorld(state) {
-  const mods = DAYS.filter(m => m.day <= state.day);
+  const pack = getContentPack(state.owner);
+  const ownerProfile = getOwnerProfile(pack.owner);
+  const mods = pack.days.filter(m => m.day <= state.day);
   const files = [];
   const staticTrash = [];
   const mails = [];
@@ -190,17 +213,17 @@ function buildWorld(state) {
   mails.sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
   // localhost:3170 需要玩家在 day >= 7 后通过 CMD 或地址栏主动发现；访问过才会进入收藏夹
-  const sites = SITES.filter(s => {
+  const sites = pack.sites.filter(s => {
     if (s.day > state.day) return false;
     if (s.discoverOnly && !state.seen[s.url]) return false;
     return true;
   }).map(s => ({ url: s.url, title: s.title, day: s.day }));
 
-  const cur = mods[mods.length - 1] || DAYS[0];
+  const cur = mods[mods.length - 1] || pack.days[0];
   const today = mods.find(m => m.day === state.day);
-  const im = buildIm(state);
+  const im = buildIm(state, pack);
   const notices = today && today.onEnter ? [Object.assign({}, today.onEnter)] : [];
-  if (!state.epilogueActive && state.day >= 1) {
+  if (!state.epilogueActive && pack.owner === 'renko' && state.day >= 1) {
     const newSeg = im.segments.find(s => s.isNew && !s.epilogue);
     if (newSeg) {
       notices.push({
@@ -213,6 +236,7 @@ function buildWorld(state) {
   }
 
   return {
+    owner: ownerProfile,
     day: state.day,
     date: cur.date,
     weekday: cur.weekday,
@@ -247,12 +271,14 @@ function recomputeFlags(state, world) {
   return state;
 }
 
-function findSite(url) {
-  return SITES.find(s => s.url === url) || null;
+function findSite(url, ownerId) {
+  const pack = getContentPack(ownerId);
+  return pack.sites.find(s => s.url === url) || null;
 }
 
-function loadDay(n) {
-  return DAYS.find(m => m.day === n) || null;
+function loadDay(n, ownerId) {
+  const pack = getContentPack(ownerId);
+  return pack.days.find(m => m.day === n) || null;
 }
 
 function orderedMeasurements(state) {

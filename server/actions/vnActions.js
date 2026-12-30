@@ -1,6 +1,7 @@
 'use strict';
 const { loadDay } = require('../domain/worldBuilder');
-const { createState } = require('../infra/saveStore');
+const { createState, switchOwnerState } = require('../infra/saveStore');
+const { getOwnerProfile } = require('../domain/owners');
 
 const VALID_SLOTS = new Set(['1', '2', '3', '4', '5', '6']);
 
@@ -42,14 +43,22 @@ module.exports = {
     return { ok: false, msg: '无效的存档槽位。' };
   },
 
+  'desktop.setOwner'(ctx) {
+    const nextOwner = switchOwnerState(ctx.state, ctx.payload.owner);
+    return { result: { owner: getOwnerProfile(nextOwner) } };
+  },
+
   'vn.syncDesktop'(ctx) {
+    if (ctx.payload.owner) {
+      switchOwnerState(ctx.state, ctx.payload.owner);
+    }
     const reqDay = Math.max(0, Math.min(13, Number(ctx.payload.day) || 0));
     if (reqDay > ctx.state.day) {
       ctx.state.day = reqDay;
-      const mod = loadDay(ctx.state.day);
+      const mod = loadDay(ctx.state.day, ctx.state.owner);
       ctx.state.clock = (mod ? mod.date : '2026/12/13') + (ctx.state.day === 0 ? ' 23:47' : ' 08:10');
     }
-    return { result: { day: ctx.state.day, clock: ctx.state.clock } };
+    return { result: { owner: ctx.state.owner, day: ctx.state.day, clock: ctx.state.clock } };
   },
 
   'vn.reset'(ctx) {
