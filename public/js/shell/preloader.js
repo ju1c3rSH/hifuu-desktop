@@ -19,7 +19,8 @@ export class Preloader {
 
   async _fetchManifest() {
     try {
-      const res = await fetch('/api/preload-manifest', { cache: 'no-store' });
+      const manifestUrl = (typeof window !== 'undefined' && window.__HIFUU_STATIC_BACKEND__) ? 'preload-manifest.json' : '/api/preload-manifest';
+      const res = await fetch(manifestUrl, { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json && json.ok && Array.isArray(json.tier0)) {

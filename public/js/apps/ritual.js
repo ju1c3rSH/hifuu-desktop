@@ -204,7 +204,11 @@ export const ritualApp = {
         if (!holding) return;
         audio.play('pulse');
         scene.classList.add('shake');
-        setTimeout(() => scene.classList.remove('shake'), 220);
+        desk.classList.add('rt-flash');
+        setTimeout(() => {
+          scene.classList.remove('shake');
+          desk.classList.remove('rt-flash');
+        }, 220);
       }, 3170);
     }
 
@@ -251,8 +255,10 @@ export const ritualApp = {
       clock.setOverride(new Date(startMs + elapsedMin * 60000));
       const frac = elapsedMin / 180;
       dawnEl.style.opacity = String(Math.min(0.45, frac * 0.45));
+      if (elapsedMin >= 90) desk.classList.add('rt-dusk');
       if (elapsedMin >= 150) {
         seamEl.classList.add('urgent');
+        desk.classList.add('rt-urgent');
       }
       if (elapsedMin >= 180) {
         finish();
@@ -281,10 +287,13 @@ export const ritualApp = {
       }
       enteredEnding = true;
       clock.setOverride(null);
-      desk.classList.remove('night');
+      desk.classList.remove('night', 'rt-dusk', 'rt-urgent', 'rt-flash');
       if (isVnLinked && window.__HIFUU_VN__?.sceneManager) {
-        overlays.toast('03:17', '仪式状态已同步，正在返回剧情舞台…');
-        setTimeout(() => window.__HIFUU_VN__.sceneManager.returnToStoryFromDesktop(), 420);
+        desk.classList.add('rt-flash');
+        setTimeout(() => {
+          desk.classList.remove('rt-flash');
+          window.__HIFUU_VN__.sceneManager.returnToStoryFromDesktop();
+        }, 480);
         return;
       }
       const e = j.result.ending;

@@ -6,9 +6,9 @@ import { CREDITS } from '../data/credits.js';
 
 const ENDING_META = [
   { id: 'E-BAD', tier: 'BAD ENDING', title: '未登记的空白', vague: '如果那天夜里没有伸出手。' },
-  { id: 'E-NORMAL', tier: 'NORMAL ENDING', title: '完整地少一块', vague: '也许还有别的天亮方式。' },
-  { id: 'E-GOOD', tier: 'GOOD ENDING', title: '没有做出选择的我', vague: '本机深处或许还存着另一页草稿。' },
-  { id: 'E-TRUTH', tier: 'TRUTH ENDING', title: '在册：枕石之梦', vague: '把能留下的都留下，再用全名去叫她。' }
+  { id: 'E-NORMAL', tier: 'NORMAL ENDING', title: '慢了三秒的冬晨', vague: '也许还有别的天亮方式。' },
+  { id: 'E-GOOD', tier: 'GOOD ENDING', title: '看着我的眼睛报时', vague: '本机深处或许还存着另一页草稿。' },
+  { id: 'E-TRUTH', tier: 'TRUTH ENDING', title: '在册', vague: '把能留下的都留下，再用全名去叫她。' }
 ];
 
 export const systemApp = {

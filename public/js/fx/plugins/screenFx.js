@@ -415,4 +415,44 @@ export function registerScreenFxPlugins(registry) {
       };
     }
   });
+
+  // 8. 变形宽银幕横向光晕（Anamorphic Halation — SEAM 高潮电影胶片感）
+  registry.register({
+    id: 'halation',
+    label: '宽银幕光晕',
+    kind: 'screen',
+    defaultLayer: 'screen',
+    defaults: { level: 0.8, color: '#cfe6ff' },
+    schema: [
+      { key: 'level', label: '强度', type: 'range', min: 0, max: 1.5, step: 0.05 }
+    ],
+    create(initialParams = {}) {
+      let params = Object.assign({ level: 0.8, color: '#cfe6ff' }, initialParams);
+      let t = 0;
+      return {
+        setParams(patch = {}, merged = null) {
+          params = merged ? Object.assign({}, params, merged) : Object.assign({}, params, patch);
+        },
+        update(dt) { t += dt; },
+        render(ctx2d, w, h, envAlpha = 1) {
+          const level = Math.max(0, Number(params.level) || 0) * envAlpha;
+          if (level <= 0.005) return;
+          const pulse = 0.84 + 0.16 * Math.sin(t * 1.98);
+          const a = Math.min(0.32, 0.16 * level * pulse);
+          const cy = h * 0.48;
+          ctx2d.save();
+          ctx2d.globalCompositeOperation = 'screen';
+          const grad = ctx2d.createLinearGradient(0, cy - h * 0.12, 0, cy + h * 0.12);
+          grad.addColorStop(0, 'rgba(180, 214, 255, 0)');
+          grad.addColorStop(0.45, `rgba(180, 214, 255, ${(a * 0.7).toFixed(3)})`);
+          grad.addColorStop(0.5, `rgba(255, 246, 224, ${a.toFixed(3)})`);
+          grad.addColorStop(0.55, `rgba(180, 214, 255, ${(a * 0.7).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(180, 214, 255, 0)');
+          ctx2d.fillStyle = grad;
+          ctx2d.fillRect(0, cy - h * 0.12, w, h * 0.24);
+          ctx2d.restore();
+        }
+      };
+    }
+  });
 }

@@ -520,6 +520,46 @@ export function parseScript(sourceText) {
         instructions.push({ op: 'SFX', name, line: lineNo });
         break;
       }
+      case 'CAM': {
+        const mode = tokens[1] && tokens[1].value;
+        if (!['wide', 'close', 'drift-l', 'drift-r', 'reset'].includes(mode)) {
+          pushError(lineNo, `CAM 镜头模式非法: ${mode || '(空)'}（仅允许 wide|close|drift-l|drift-r|reset）`);
+          break;
+        }
+        const kv = collectKv(tokens, 2);
+        instructions.push({
+          op: 'CAM',
+          mode,
+          zoom: kv.zoom != null ? toNum(kv.zoom, 1) : null,
+          dur: kv.dur != null ? toNum(kv.dur, 4800) : 4800,
+          line: lineNo
+        });
+        break;
+      }
+      case 'BARS': {
+        const mode = tokens[1] && tokens[1].value;
+        if (!['none', 'subtle', 'scope'].includes(mode)) {
+          pushError(lineNo, `BARS 遮幅模式非法: ${mode || '(空)'}（仅允许 none|subtle|scope）`);
+          break;
+        }
+        instructions.push({ op: 'BARS', mode, line: lineNo });
+        break;
+      }
+      case 'WAIT': {
+        const ms = toNum(tokens[1] && tokens[1].value, NaN);
+        if (!Number.isFinite(ms) || ms < 50 || ms > 15000) {
+          pushError(lineNo, `WAIT 时长非法: ${tokens[1] && tokens[1].value}（需 50–15000 ms）`);
+          break;
+        }
+        const kv = collectKv(tokens, 2);
+        instructions.push({
+          op: 'WAIT',
+          ms,
+          skippable: kv.skippable !== '0' && kv.skippable !== 'false',
+          line: lineNo
+        });
+        break;
+      }
       case 'SET': {
         const key = tokens[1] && tokens[1].value;
         const val = toNum(tokens[2] && tokens[2].value, 0);

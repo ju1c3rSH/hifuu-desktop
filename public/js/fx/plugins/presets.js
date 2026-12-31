@@ -25,7 +25,8 @@ export function registerBuiltinPresets(registry) {
     description: '细碎冬雪 + 钢蓝冷调暗角',
     effects: [
       { id: 'snow', layer: 'front', params: { level: 0.65, count: 44, speed: 0.85 } },
-      { id: 'vignette', layer: 'screen', params: { level: 0.5, color: '#0a121e' } }
+      { id: 'vignette', layer: 'screen', params: { level: 0.5, color: '#0a121e' } },
+      { id: 'film-grain', layer: 'screen', params: { level: 0.22 } }
     ]
   });
 
@@ -34,7 +35,8 @@ export function registerBuiltinPresets(registry) {
     description: '暖金浮尘 + 柔和暖暗角',
     effects: [
       { id: 'dust', layer: 'front', params: { level: 0.85, count: 36, color: '#ffe6b8' } },
-      { id: 'vignette', layer: 'screen', params: { level: 0.34, color: '#1b140e' } }
+      { id: 'vignette', layer: 'screen', params: { level: 0.34, color: '#1b140e' } },
+      { id: 'film-grain', layer: 'screen', params: { level: 0.22 } }
     ]
   });
 
@@ -62,7 +64,9 @@ export function registerBuiltinPresets(registry) {
     effects: [
       { id: 'stars', layer: 'back', params: { level: 0.6, count: 52, meteorRate: 0.6 } },
       { id: 'embers', layer: 'front', params: { level: 0.85, count: 30 } },
-      { id: 'seam', layer: 'screen', params: { level: 1.0, period: 3.17 } }
+      { id: 'seam', layer: 'screen', params: { level: 1.0, period: 3.17 } },
+      { id: 'halation', layer: 'screen', params: { level: 0.85 } },
+      { id: 'film-grain', layer: 'screen', params: { level: 0.24 } }
     ]
   });
 

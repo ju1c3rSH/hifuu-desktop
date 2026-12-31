@@ -106,7 +106,6 @@ export const fogController = {
       clock.setDrift(13);
     } else {
       audio.ding(0.45);
-      overlays.toast('系统', '显示设置已短暂重置。');
     }
 
     store.emit('fog', true);

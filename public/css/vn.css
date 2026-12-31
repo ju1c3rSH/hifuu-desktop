@@ -218,14 +218,38 @@
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity 0.65s ease, filter 0.6s ease;
+  transform: translate3d(var(--cam-x, 0%), var(--cam-y, 0%), 0) scale(var(--cam-scale, 1));
+  transform-origin: center center;
+  transition:
+    opacity 0.65s ease,
+    filter 0.75s ease,
+    transform var(--cam-dur, 4800ms) cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
 }
 .vn-bg-img.is-shown { opacity: 1; }
 #vn-stage-frame[data-world="B"] .vn-bg-img.is-shown {
-  filter: saturate(0.76) contrast(1.04) hue-rotate(-5deg) brightness(0.86);
+  filter: saturate(0.68) contrast(1.08) hue-rotate(-8deg) brightness(0.86);
 }
 #vn-stage-frame[data-world="A"] .vn-bg-img.is-shown {
-  filter: saturate(0.92) contrast(1.02) brightness(0.92);
+  filter: saturate(0.95) contrast(1.04) sepia(0.08) brightness(0.93);
+}
+#vn-stage-frame[data-world="SEAM"] .vn-bg-img.is-shown {
+  filter: contrast(1.12) saturate(0.88) brightness(0.95);
+}
+#vn-stage-frame[data-cam="close"] .vn-bg-img.is-shown {
+  filter: brightness(0.88) contrast(1.06);
+}
+@keyframes vnKenBurnsCg {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.055) translate3d(0, -0.8%, 0); }
+}
+.vn-cg-img {
+  animation: vnKenBurnsCg 15s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vn-bg-img { transition: opacity 0.4s ease, filter 0.4s ease !important; transform: none !important; }
+  .vn-cg-img { animation: none !important; }
 }
 
 /* ── 三层可插拔叠加画布层（back / front / screen） ── */
@@ -291,7 +315,7 @@
   z-index: 5;
 }
 .vn-char-slot.is-dimmed {
-  filter: brightness(0.68) saturate(0.8) contrast(0.96);
+  filter: brightness(0.62) saturate(0.74) contrast(0.96) blur(0.7px);
   transform: translateX(-50%) translateY(2px) scale(0.99);
   z-index: 3;
 }
@@ -1414,16 +1438,20 @@
   position: absolute;
   left: 0;
   right: 0;
-  height: 26px;
+  height: var(--letterbox-h, 0px);
   z-index: 24;
-  background: #07080b;
+  background: #050608;
   pointer-events: none;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: height 0.58s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
 }
-.vn-letterbox-top { top: 0; transform: translateY(-100%); border-bottom: 1px solid rgba(255, 240, 210, 0.10); }
-.vn-letterbox-bottom { bottom: 0; transform: translateY(100%); border-top: 1px solid rgba(255, 240, 210, 0.10); }
-#vn-stage-frame.has-cg .vn-letterbox-top,
-#vn-stage-frame.has-cg .vn-letterbox-bottom { transform: translateY(0); }
+.vn-letterbox-top { top: 0; border-bottom: 1px solid rgba(255, 240, 210, 0.08); }
+.vn-letterbox-bottom { bottom: 0; border-top: 1px solid rgba(255, 240, 210, 0.08); }
+#vn-stage-frame[data-bars="subtle"] { --letterbox-h: 4.5%; }
+#vn-stage-frame[data-bars="scope"],
+#vn-stage-frame.has-cg { --letterbox-h: 11.8%; }
+#vn-stage-frame[data-bars="none"] { --letterbox-h: 0px; }
+#vn-stage-frame.is-exploring,
+#vn-stage-frame.is-choosing { --letterbox-h: 0px; }
 
 /* ── 顶部东方漆面告示牌 HUD（青海波水印 + 世界色条 + 衬线地名） ── */
 .vn-hud-top {
@@ -1445,7 +1473,11 @@
   backdrop-filter: blur(8px);
   transition: opacity 0.28s ease, top 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
-#vn-stage-frame.has-cg .vn-hud-top { top: 34px; }
+#vn-stage-frame[data-bars="subtle"] .vn-hud-top { top: calc(4.5% + 10px); }
+#vn-stage-frame.has-cg .vn-hud-top,
+#vn-stage-frame[data-bars="scope"] .vn-hud-top { top: calc(11.8% + 10px); opacity: 0.78; }
+#vn-stage-frame[data-bars="scope"] .vn-kizuna-toast,
+#vn-stage-frame.has-cg .vn-kizuna-toast { top: calc(11.8% + 10px); }
 .vn-plaque-body {
   display: flex;
   flex-direction: column;
@@ -1583,7 +1615,7 @@
   left: 5%;
   right: 5%;
   bottom: 3.4%;
-  min-height: 21.5%;
+  min-height: 16.5%;
   z-index: 26;
   background-image:
     radial-gradient(circle at 10px 10px, rgba(255, 246, 224, 0.28) 0 1.4px, transparent 1.8px),
@@ -1603,8 +1635,42 @@
     0 18px 46px rgba(0, 0, 0, 0.58);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
-.vn-textbox.is-narration {
-  border-top-color: rgba(232, 224, 208, 0.42);
+.vn-textbox.is-narration,
+#vn-stage-frame.has-cg .vn-textbox {
+  background-image: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  min-height: 0;
+  left: 9%;
+  right: 9%;
+  bottom: 5.2%;
+  padding: 10px 24px 24px;
+  text-align: center;
+}
+#vn-stage-frame.has-cg .vn-textbox,
+#vn-stage-frame[data-bars="scope"] .vn-textbox.is-narration {
+  bottom: 1.8%;
+  z-index: 27;
+}
+#vn-stage-frame.has-cg .vn-textbox .vn-speaker {
+  position: static;
+  display: inline-flex;
+  margin: 0 auto 6px;
+  background-image: none;
+  background: rgba(8, 10, 14, 0.56);
+  border: 1px solid rgba(255, 240, 210, 0.18);
+  clip-path: none;
+  box-shadow: none;
+  padding: 2px 14px;
+  font-size: 13px;
+}
+.vn-textbox.is-narration .vn-next-mark,
+#vn-stage-frame.has-cg .vn-textbox .vn-next-mark {
+  right: 50%;
+  transform: translateX(50%);
+  bottom: 4px;
 }
 .vn-speaker {
   position: absolute;
@@ -1655,8 +1721,17 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(216, 162, 88, 0.35) transparent;
 }
-.vn-textbox.is-narration .vn-text {
-  color: rgba(238, 232, 220, 0.88);
+.vn-textbox.is-narration .vn-text,
+#vn-stage-frame.has-cg .vn-textbox .vn-text {
+  color: #f6f1e7;
+  font-size: clamp(16.5px, 1.56vw, 22px);
+  line-height: 1.78;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 2px 14px rgba(0, 0, 0, 0.96),
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 28px rgba(0, 0, 0, 0.72);
+  min-height: 1.8em;
 }
 
 .vn-next-mark {
@@ -1685,7 +1760,8 @@
   position: absolute;
   left: 8%;
   right: 8.6%;
-  bottom: 4.5%;
+  bottom: 2.2%;
+  opacity: 0.72;
   z-index: 28;
   display: flex;
   flex-wrap: wrap;

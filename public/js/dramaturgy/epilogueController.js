@@ -57,7 +57,7 @@ export const epilogueController = {
       clock.sync();
       wm.closeAll();
       renderDesktop();
-      overlays.toast('磁盘清理', '已释放空间 3.17 GB。');
+      overlays.toast('磁盘清理', '磁盘清理已完成。');
       return;
     }
 
@@ -72,9 +72,7 @@ export const epilogueController = {
     wm.closeAll();
     renderDesktop();
 
-    if (endingResult && endingResult.epilogue) {
-      overlays.toast(endingResult.tier || '06:40', endingResult.epilogue);
-    }
+    // 晨光桌面留白：把第一拍还给安静桌面与 6 秒后的 IM 提醒
 
     // 进入晨光尾声 6 秒后弹 IM 新消息提醒（每会话/结局只提醒一次）
     const dedupKey = `hifuu_ep_im_${st.sid}_${st.ending}`;

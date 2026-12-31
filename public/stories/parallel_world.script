@@ -75,6 +75,8 @@ JUMP ch01
 BGM calm vol=0.34
 STAGE ch01 "第一章 · 广重号"
 SCENE train_night trans=fade time="2026/11/29 22:08" place="广重号 · 夜行列车"
+BARS subtle
+CAM drift-r
 FX_PRESET train_night level=1
 CHAR maribel_a slot=right pose=turn expr=neutral motion=enter mood=calm flip=0
 CHAR renko_a slot=left pose=notebook expr=neutral motion=enter mood=focused flip=0
@@ -250,6 +252,8 @@ CG_HIDE trans=fade
 BGM cold vol=0.3
 STAGE ch02 "第二章 · 高雄的脉动"
 SCENE takao_forest_fog trans=iris time="2026/11/30 07:02" place="高雄参道 · 晨雾石阶"
+BARS subtle
+CAM wide
 FX_PRESET takao_cave level=1
 CHAR renko_a slot=left pose=notebook expr=worry motion=enter mood=uneasy flip=0
 CHAR maribel_a slot=right pose=idle expr=neutral motion=enter mood=calm flip=0
@@ -684,24 +688,11 @@ CHOICE_START prompt="要打开旧电脑核查退信与录音吗？"
   OPT "先合上记录本，切回另一侧京都" -> ch06_skip_desktop tag="直接继续"
 CHOICE_END
 @ch06_desktop:
-DESKTOP day=5 goal="在电脑中查看退信、秘封通信与刻痕照（完成后点右下角回到场景）。" open="mail" returnLabel="ch06_after_desktop"
+DESKTOP day=3 goal="在电脑中核查退信、原始录音与便签记录（完成后点击右下角合上电脑）。" open="mail" returnLabel="ch06_after_desktop"
 @ch06_after_desktop:
-SCENE renko_room_a trans=crt-out time="2026/12/02 02:55" place="莲子公寓 · 深夜书桌"
+SCENE renko_room_a trans=crt-out time="2026/12/03 02:55" place="莲子公寓 · 深夜书桌"
 FX_PRESET clubroom_sunset level=0.72
 CHAR renko_a slot=left pose=pc expr=focus motion=enter mood=focused flip=0
-IF_FLAG ev_bounce ch06_ev_bounce
-JUMP ch06_ev_check2
-@ch06_ev_bounce:
-ADD resolve 6
-TEXT 1 "前两封还能收到退信回执，最后那封连对方服务器域都不认了。"
-JUMP ch06_ev_check2
-@ch06_ev_check2:
-IF_FLAG ev_curve ch06_ev_curve
-JUMP ch06_ev_check3
-@ch06_ev_curve:
-ADD resolve 8
-TEXT 1 "刻痕间距收紧的规律量出来了，和卷三里那句十三日刚好对得上。"
-@ch06_ev_check3:
 IF_FLAG ev_rec ch06_ev_rec
 JUMP ch06_ev_check4
 @ch06_ev_rec:
@@ -709,10 +700,12 @@ ADD resolve 5
 TEXT 1 "录音里那几下低沉的余震还在，证明不是我自己幻听。"
 @ch06_ev_check4:
 IF_FLAG note_kept ch06_note_kept
-JUMP ch06_skip_desktop
+JUMP ch06_after_note
 @ch06_note_kept:
 ADD bond 5
 TEXT 1 "桌上的便签还在。写了总比什么也不留强。"
+@ch06_after_note:
+TEXT 0 "CRT 屏幕暗下去时，主机风扇仍低低转着，像在替她守住最后一份没被同步抹平的原件。"
 @ch06_skip_desktop:
 
 ; ── 第七章 · 异常常数（来源：第07章-异常常数.md） ──
@@ -933,8 +926,8 @@ TEXT 0 "同一个清晨，相距两条街的大学北门外旧楼五楼。"
 TEXT 0 "距梅莉夜访汤川纪念馆玻璃门外已经过去了两夜。自打前晚她再次敲开宇佐见公寓门扉、自报「恐怕不该出现在这里」之后，这间冷整的单人屋便多出了一条严格执行的研究规程。"
 TEXT 3 "进来可以，"
 TEXT 0 "开门当日宇佐见穿着皱巴巴的实验服，语气冷静得毫无转圜。"
-TEXT 4 "三条规矩：绝不触碰书桌上的灰色手稿；外出须留便条；每天早晚立在白墙前配合拍摄一组对比照，我需要记录你在取景框中处于空白状态的稳定性。"
-SCENE usami_market_b trans=fade time="2026/12/03 14:20" place="北门超市 · 冷白货架通道"
+TEXT 3 "三条规矩：绝不触碰书桌上的灰色手稿；外出须留便条；每天早晚立在白墙前配合拍摄一组对比照，我需要记录你在取景框中处于空白状态的稳定性。"
+SCENE usami_market_b trans=fade time="2026/12/05 14:20" place="北门超市 · 冷白货架通道"
 TEXT 0 "话虽冰冷如实验守则，清早餐桌上却莫名多出了一只盛满白粥的瓷碗与一双木筷，旁边还压着一小碟切得均匀的萝卜干。梅莉端着温热瓷碗轻声道谢，宇佐见只垂眼翻阅文献，硬邦邦甩出一句「米倒多了，放凉浪费」。"
 TEXT 0 "次日午后一同前往超市采买生活用品时，梅莉跟在后头静静打量那辆购物车：每一道转弯都规矩得近乎直角，直行路线笔直如同尺子裁过，选完两袋牛奶又在货架前毫无波动地顿了足足两秒，分毫不差，正是莲子拿捏预算时惯有的两秒停顿。"
 TEXT 0 "越是相似，胸口某个隐秘角落越是泛起一阵尖锐的排异刺痛。结账时宇佐见极其自然地伸手挡开斜刺里滑出的另一辆推车，动作利落熟稔，顺手将购物袋拎在自己右手。梅莉下意识退开半步，指尖攥紧外套衣角。"
@@ -1187,6 +1180,18 @@ JUMP ch12_skip_desktop
 @ch12_got_roster:
 ADD bond 4
 TEXT 1 "名录页上那个「留」字，我也顺手记下了。"
+@ch12_check_bounce:
+IF_FLAG ev_bounce ch12_ev_bounce
+JUMP ch12_check_curve
+@ch12_ev_bounce:
+ADD resolve 6
+TEXT 1 "前两封还能收到退信回执，最后那封连对方服务器域都不认了。"
+@ch12_check_curve:
+IF_FLAG ev_curve ch12_ev_curve
+JUMP ch12_skip_desktop
+@ch12_ev_curve:
+ADD resolve 8
+TEXT 1 "刻痕间距收紧的规律量出来了，和卷三里那句十三日刚好对得上。"
 @ch12_skip_desktop:
 
 ; ── 第十三章 · 十三天（来源：第13章-十三天.md） ──
@@ -1295,7 +1300,12 @@ TEXT 0 "两点三十五分，莲子按亮电筒打算最后核对一次东壁位
 TEXT 0 "唯一仍在黑暗里忠实跳动的，只剩贴身戴在左腕上的老式防磁机械表。"
 TEXT 0 "抬腕将表盘紧贴耳廓，细微的滴答声在死寂岩洞里被无限放大。十三个昼夜熬下来，心跳早就稳稳快过了平日频率。手掌抱紧怀中尚余古井微寒的白色荷叶帽，手指反复绕着棉质灰粉丝带，凭记忆在心里一秒一秒往下倒数：十，九，八……三，二，一。"
 HIDE_PROP
+BARS scope
+BGM stop fade=500
+AMB stop fade=350
+WAIT 1100
 SCENE chamber_seam trans=split-world time="2026/12/14 03:17" place="高雄石室 · 03:17 冻裂暗镜"
+CAM wide
 FX_PRESET seam_0317 level=1
 SFX pulse
 FX_TRIGGER pulse-ring x=0.5 y=0.45 color="#fff6e4" duration=1400 level=0.95
@@ -1332,6 +1342,7 @@ TEXT 0 "宇佐见箭步冲上去捞住对方几乎失重的肩膀，脸色骤然
 TEXT 3 "她早已经被孤立耗到了极限，云端档案前天就归零了！这道冰缝一晃起来，连人带影子都会被直接卷走！"
 TEXT 0 "石室骤然沉入冰冷死寂。梅莉僵立在三十厘米宽的冻裂冰缝前，左手捧着失而复得的白帽，回头望见北壁下蜷缩着几乎化进空气里的玛艾露贝莉，心头涌起一股排山倒海的酸楚与恐惧。"
 TEXT 0 "终于彻底明白为什么广重号上的滑脚会像一场注定的意外：分裂开的世界线把她推到这面镜子前，从来不是为了让她独自逃回岸上，而是为了叫这两个本该相遇的人终于抓紧彼此。"
+CAM close
 CHAR renko_a slot=left pose=breakdown expr=cry motion=lean mood=agitated flip=0
 CHAR maribel_a slot=right pose=hold expr=cry motion=enter mood=depressed flip=0
 TEXT 0 "重新转回脸面向暗镜深处的莲子，蓄积了整整十三天的情绪终于在此刻冲破了理性堤坝。梅莉指尖颤抖着抵上覆霜的玻璃边缘，声音压得发哑："
@@ -1346,6 +1357,26 @@ TEXT 3 "去吧，你的搭档还在等。以后要是轮到我这边遇上这种
 TEXT 0 "梅莉隔着冰裂窄缝望向她微微弯起带泪的眸子："
 TEXT 2 "那时候可别管什么逻辑，直接抓住就是了。"
 TEXT 0 "宇佐见郑重地点了下头。"
+CAM reset
+IF_FLAG b_opened_heart ch14_cb_bheart
+JUMP ch14_cb_317_chk
+@ch14_cb_bheart:
+TEXT 3 "况且那天隔着玻璃门，你问我对着空椅子在等谁——我到现在也没算出别的答案。"
+@ch14_cb_317_chk:
+IF_FLAG hinted_b_317 ch14_cb_hint317
+IF_FLAG saw_train_317 ch14_cb_train317
+JUMP ch14_cb_med_chk
+@ch14_cb_hint317:
+TEXT 2 "白板右下角那个被红笔圈住的 3.17，这一次总算对齐了。"
+JUMP ch14_cb_med_chk
+@ch14_cb_train317:
+TEXT 1 "从广重号上划掉三次那个余数算起，这笔账总算对平了。"
+@ch14_cb_med_chk:
+IF_FLAG saw_med_bottle ch14_cb_med
+JUMP ch14_cb_done
+@ch14_cb_med:
+TEXT 2 "床头柜那个朝墙放着的药瓶，今夜之后也不用再吞了。"
+@ch14_cb_done:
 CHAR renko_a slot=left pose=reach expr=resolve mood=focused flip=0
 CHAR maribel_a slot=right pose=hold expr=sad mood=depressed flip=0
 TEXT 0 "裂口对面，莲子缓缓伸出左手，掌心朝上，指尖微颤着穿过冰凉刺目的霜缝。梅莉也将空着的左手探向对面。然而距离尚余最后十五厘米时，两只手却生生僵停在了半空。"
@@ -1356,6 +1387,7 @@ TEXT 0 "梅莉余光瞥见北壁暗影里几乎虚成雾气的玛艾露贝莉，
 BGM ache vol=0.36
 STAGE ch15 "第十五章 · 此前的消失者"
 SCENE chamber_seam trans=fade time="2026/12/14 04:20" place="高雄石室 · 僵局与立据"
+BARS scope
 FX_PRESET seam_0317 level=1
 CHAR maribel_b slot=left pose=kneel expr=fading alpha=0.40 motion=enter mood=hollow flip=0
 CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0
@@ -1407,6 +1439,29 @@ TEXT 1 "梅莉，抓紧我的手，别管那道线了！"
 TEXT 0 "莲子双手奋力探进窄缝，嗓音急得破音。"
 TEXT 1 "大不了我们重新等下一次！"
 TEXT 2 "不能再等啦。"
+@climax_choice:
+CHOICE_START prompt="冰缝正在急剧收拢，窗口只剩最后几分钟。"
+  OPT "伸手握紧梅莉，带着两边的记录一起跨过白光" -> ch15_proceed_return tag="归返"
+  OPT "先在石室桌面亲手完成 03:17 归返仪式" -> climax_ritual_desktop tag="进入仪式桌面"
+  OPT "「既然两边都得有人守着——由我过去。」" -> ending_stay_eval tag="镜面交换"
+CHOICE_END
+@climax_ritual_desktop:
+DESKTOP day=13 goal="在高雄石室仪式窗口亲手放回帽子、写下全名并长按石碑 3.17 秒，完成后自动返回现场。" open="ritual" returnLabel="climax_ritual_return"
+@climax_ritual_return:
+SCENE chamber_seam trans=crt-out time="2026/12/14 06:05" place="高雄石室 · 03:17 裂缝"
+BARS scope
+FX_PRESET seam_0317 level=1
+CHAR renko_a slot=left pose=reach expr=resolve motion=enter mood=focused flip=0
+CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0
+IF_FLAG ritual_choice_stay ending_stay_eval
+IF_FLAG ritual_choice_leave ending_fade
+IF_FLAG ritual_done climax_ritual_bonus
+JUMP ch15_proceed_return
+@climax_ritual_bonus:
+ADD bond 6
+ADD resolve 6
+TEXT 0 "帽檐与指温都留在了石头上。她听见石壁深处传来极轻的一声落锁。"
+@ch15_proceed_return:
 TEXT 0 "梅莉紧握犹带井潮的白帽，反手迎上那只沾满干泥与铅笔灰的滚烫手掌，十根手指猛地死死扣合在一处。就在两只手穿过冰缝扣紧的瞬间，两张错位了许久的世界底片发出最后一声清越轻响，骤然闪开一片持续仅三点一七秒的纯白叠影。"
 HIDE_PROP
 SCENE world_fold_seam trans=split-world time="2026/12/14 06:06" place="双重曝光归位 · 3.17 秒纯白叠影"
@@ -1440,29 +1495,7 @@ TEXT 0 "宇佐见抬起手腕扫过表盘，沉稳的声音穿透最后一线微
 TEXT 3 "六点零九分。"
 TEXT 0 "随即面向这边郑重颔首告别。"
 TEXT 0 "乱石细碎摩擦咬合，东壁最后一丝缝隙在沉闷声响中彻底闭合归寂，整间幽暗石室重新落回令人安心的宁静里。"
-CHAR renko_a slot=left pose=reach expr=cry motion=enter mood=depressed flip=0
-CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0
-@climax_choice:
-CHOICE_START prompt="东方天际已经泛白，窗口只剩最后几分钟。"
-  OPT "伸手握紧梅莉，带着两边的记录一起跨过晨光" -> ending_eval tag="归返"
-  OPT "先在石室桌面亲手完成 03:17 归返仪式" -> climax_ritual_desktop tag="进入仪式桌面"
-  OPT "「既然两边都得有人守着——由我过去。」" -> ending_stay_eval tag="镜面交换"
-CHOICE_END
-@climax_ritual_desktop:
-DESKTOP day=13 goal="在高雄石室仪式窗口亲手放回帽子、写下全名并长按石碑 3.17 秒，完成后自动返回结算。" open="ritual" returnLabel="climax_ritual_return"
-@climax_ritual_return:
-SCENE chamber_seam trans=crt-out time="2026/12/14 06:09" place="高雄石室 · 03:17 裂缝"
-FX_PRESET seam_0317 level=1
-CHAR renko_a slot=left pose=reach expr=resolve motion=enter mood=focused flip=0
-CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0
-IF_FLAG ritual_choice_stay ending_stay_eval
-IF_FLAG ritual_choice_leave ending_fade
-IF_FLAG ritual_done climax_ritual_bonus
-JUMP ending_eval
-@climax_ritual_bonus:
-ADD bond 6
-ADD resolve 6
-TEXT 0 "帽檐与指温都留在了石头上。她听见石壁深处传来极轻的一声落锁。"
+WAIT 700
 @ending_eval:
 IF_FLAG rendaino_registered eval_truth_check_2
 IF_FLAG cert_roster eval_truth_check_2
@@ -1495,6 +1528,8 @@ JUMP ch16
 BGM tender vol=0.38
 STAGE ch16 "第十六章 · 归途"
 SCENE takao_shrine trans=iris time="2026/12/14 06:40" place="高雄石室 · 幽暗苏醒"
+BARS subtle
+CAM reset
 FX_PRESET takao_cave level=0.75
 CHAR renko_a slot=left pose=takao expr=mud motion=enter mood=gentle flip=0
 CHAR maribel_a slot=right pose=idle expr=soft motion=enter mood=gentle flip=0
@@ -1534,20 +1569,49 @@ TEXT 0 "断网 `USAMI-PC` 主机嗡嗡转动散热风扇，莲子立在白墙前
 TEXT 0 "当晚她重新跑完广重号上卡死三天的那套宇宙学观测参数推导，屏幕上原本固执停在三点一七的边界闭合余量，此刻干干净净归为了 `0.000000`。"
 TEXT 0 "于是那份草稿顺利成了一篇再标准不过的闭合边界报告，唯有揉皱的旧纸角与断网硬盘里还默默留着那道曾划开两个世界的笔误。"
 HIDE_PROP
-SCENE sanjo_bridge_a trans=fade time="2026/12/14 14:20" place="三条大桥 · 冬日鸭川"
+SCENE sanjo_bridge_a trans=fade time="2026/12/16 14:20" place="三条大桥 · 冬日鸭川"
+CAM drift-l
 IF_FLAG held_hand_train ch16_cb_hand
-IF_FLAG grabbed_wrist ch16_cb_wrist
-JUMP ch16_cb_done
+JUMP ch16_cb_wrist_chk
 @ch16_cb_hand:
 TEXT 2 "夜车上你握着我手的时候，可比现在凉多了。"
 TEXT 1 "那是空调冷。……以后出门记得戴手套。"
-JUMP ch16_cb_done
+@ch16_cb_wrist_chk:
+IF_FLAG grabbed_wrist ch16_cb_wrist
+IF_FLAG grabbed_hat_first ch16_cb_hat
+IF_FLAG called_fullname ch16_cb_name
+JUMP ch16_cb_promise_chk
 @ch16_cb_wrist:
 TEXT 2 "石室里你抓得我手腕都青了一圈。"
 TEXT 1 "……总比没抓到强。"
+JUMP ch16_cb_promise_chk
+@ch16_cb_hat:
+TEXT 2 "那天你一把拽住白帽的时候，我还以为连帽带都要扯断了。"
+TEXT 1 "……总算没白拽，它真把你带回来了。"
+JUMP ch16_cb_promise_chk
+@ch16_cb_name:
+TEXT 2 "我在缝隙里坠下去的时候，最后听见的就是你喊我的全名。"
+TEXT 1 "……喊得嗓子哑了两天，下次不许跑那么远了。"
+@ch16_cb_promise_chk:
+IF_FLAG tied_ribbon_promise ch16_cb_ribbon
+IF_FLAG promised_return ch16_cb_promised
+IF_FLAG scolded_softly ch16_cb_scold
+JUMP ch16_cb_done
+@ch16_cb_ribbon:
+TEXT 2 "丝带上的结松了的话，莲子还帮我重系吗？"
+TEXT 1 "手伸过来。……这次系死结。"
+JUMP ch16_cb_done
+@ch16_cb_promised:
+TEXT 2 "你在广重号上说过，只要是我看见的东西，你都信。"
+TEXT 1 "算数。以后也是。"
+JUMP ch16_cb_done
+@ch16_cb_scold:
+TEXT 2 "明明在车上还嘴硬叫我合上书睡觉，结果找起人来比谁都较真。"
+TEXT 1 "……两码事。下次不准熬夜。"
 @ch16_cb_done:
 TEXT 0 "午后并肩走过三条大桥，桥下鸭川清浅见底，冬阳碎成千万片金鳞在水面跳跃。梅莉把手指自冰冷石栏轻轻撤回，自然地贴近莲子微凉的手背，两根手指无声碰在一处，谁也没有缩开。"
-SCENE clubroom_a trans=fade time="2026/12/14 19:20" place="秘封俱乐部 · 部室"
+SCENE clubroom_a trans=fade time="2026/12/16 19:20" place="秘封俱乐部 · 部室"
+CAM reset
 FX_PRESET clubroom_sunset level=0.8
 CHAR maribel_a slot=right pose=nohat expr=smile mood=gentle flip=0
 CHAR renko_a slot=left pose=idle expr=smile mood=gentle flip=0
@@ -1578,6 +1642,8 @@ TEXT 0 "披上黑色大衣携带那本厚实素描本推门步入冬夜。校园
 TEXT 3 "——然后？"
 TEXT 0 "空气静默了两秒。这一回她没有强行给自己画下句号，因为后半句从来不该孤零零烂在这间空教室里。微微呼出一口白气，宇佐见干脆转身掩门下楼，径直迈出京都大学北门走向清冷长街。"
 SCENE konbini_street_night_b trans=fade time="2026/12/14 22:28" place="京大北门街角 · 冬夜便利店外"
+BARS scope
+CAM drift-l
 FX_PRESET rooftop_geminids level=0.7
 CHAR renko_b slot=right pose=sketchbook expr=offer motion=enter mood=gentle flip=0
 CHAR maribel_b slot=left pose=street expr=smile alpha=1 motion=enter mood=gentle flip=0
@@ -1622,6 +1688,8 @@ JUMP ch16_b_normal_end
 SET_FLAG b_epilogue_bright
 @ch16_b_normal_end:
 SCENE clubroom_a trans=fade time="2026/12/21 23:52" place="秘封俱乐部 · 一静一动"
+BARS scope
+CAM wide
 AMB stop fade=1200
 FX_PRESET clubroom_sunset level=0.8
 CHAR renko_a slot=left pose=idle expr=smile motion=enter mood=gentle flip=0

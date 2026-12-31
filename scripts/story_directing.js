@@ -39,6 +39,8 @@ const CHAPTERS = [
       'BGM calm vol=0.34',
       'STAGE ch01 "第一章 · 广重号"',
       'SCENE train_night trans=fade time="2026/11/29 22:08" place="广重号 · 夜行列车"',
+      'BARS subtle',
+      'CAM drift-r',
       'FX_PRESET train_night level=1',
       'CHAR maribel_a slot=right pose=turn expr=neutral motion=enter mood=calm flip=0',
       'CHAR renko_a slot=left pose=notebook expr=neutral motion=enter mood=focused flip=0'
@@ -218,6 +220,8 @@ const CHAPTERS = [
       'BGM cold vol=0.3',
       'STAGE ch02 "第二章 · 高雄的脉动"',
       'SCENE takao_forest_fog trans=iris time="2026/11/30 07:02" place="高雄参道 · 晨雾石阶"',
+      'BARS subtle',
+      'CAM wide',
       'FX_PRESET takao_cave level=1',
       'CHAR renko_a slot=left pose=notebook expr=worry motion=enter mood=uneasy flip=0',
       'CHAR maribel_a slot=right pose=idle expr=neutral motion=enter mood=calm flip=0'
@@ -645,24 +649,11 @@ const CHAPTERS = [
           '  OPT "先合上记录本，切回另一侧京都" -> ch06_skip_desktop tag="直接继续"',
           'CHOICE_END',
           '@ch06_desktop:',
-          'DESKTOP day=5 goal="在电脑中查看退信、秘封通信与刻痕照（完成后点右下角回到场景）。" open="mail" returnLabel="ch06_after_desktop"',
+          'DESKTOP day=3 goal="在电脑中核查退信、原始录音与便签记录（完成后点击右下角合上电脑）。" open="mail" returnLabel="ch06_after_desktop"',
           '@ch06_after_desktop:',
-          'SCENE renko_room_a trans=crt-out time="2026/12/02 02:55" place="莲子公寓 · 深夜书桌"',
+          'SCENE renko_room_a trans=crt-out time="2026/12/03 02:55" place="莲子公寓 · 深夜书桌"',
           'FX_PRESET clubroom_sunset level=0.72',
           'CHAR renko_a slot=left pose=pc expr=focus motion=enter mood=focused flip=0',
-          'IF_FLAG ev_bounce ch06_ev_bounce',
-          'JUMP ch06_ev_check2',
-          '@ch06_ev_bounce:',
-          'ADD resolve 6',
-          'TEXT 1 "前两封还能收到退信回执，最后那封连对方服务器域都不认了。"',
-          'JUMP ch06_ev_check2',
-          '@ch06_ev_check2:',
-          'IF_FLAG ev_curve ch06_ev_curve',
-          'JUMP ch06_ev_check3',
-          '@ch06_ev_curve:',
-          'ADD resolve 8',
-          'TEXT 1 "刻痕间距收紧的规律量出来了，和卷三里那句十三日刚好对得上。"',
-          '@ch06_ev_check3:',
           'IF_FLAG ev_rec ch06_ev_rec',
           'JUMP ch06_ev_check4',
           '@ch06_ev_rec:',
@@ -670,10 +661,12 @@ const CHAPTERS = [
           'TEXT 1 "录音里那几下低沉的余震还在，证明不是我自己幻听。"',
           '@ch06_ev_check4:',
           'IF_FLAG note_kept ch06_note_kept',
-          'JUMP ch06_skip_desktop',
+          'JUMP ch06_after_note',
           '@ch06_note_kept:',
           'ADD bond 5',
           'TEXT 1 "桌上的便签还在。写了总比什么也不留强。"',
+          '@ch06_after_note:',
+          'TEXT 0 "CRT 屏幕暗下去时，主机风扇仍低低转着，像在替她守住最后一份没被同步抹平的原件。"',
           '@ch06_skip_desktop:'
         ]
       }
@@ -902,7 +895,7 @@ const CHAPTERS = [
       },
       {
         before: '次日午后一同前往超市采买',
-        lines: ['SCENE usami_market_b trans=fade time="2026/12/03 14:20" place="北门超市 · 冷白货架通道"']
+        lines: ['SCENE usami_market_b trans=fade time="2026/12/05 14:20" place="北门超市 · 冷白货架通道"']
       },
       {
         before: '直到十二月四日入夜',
@@ -1147,6 +1140,18 @@ const CHAPTERS = [
           '@ch12_got_roster:',
           'ADD bond 4',
           'TEXT 1 "名录页上那个「留」字，我也顺手记下了。"',
+          '@ch12_check_bounce:',
+          'IF_FLAG ev_bounce ch12_ev_bounce',
+          'JUMP ch12_check_curve',
+          '@ch12_ev_bounce:',
+          'ADD resolve 6',
+          'TEXT 1 "前两封还能收到退信回执，最后那封连对方服务器域都不认了。"',
+          '@ch12_check_curve:',
+          'IF_FLAG ev_curve ch12_ev_curve',
+          'JUMP ch12_skip_desktop',
+          '@ch12_ev_curve:',
+          'ADD resolve 8',
+          'TEXT 1 "刻痕间距收紧的规律量出来了，和卷三里那句十三日刚好对得上。"',
           '@ch12_skip_desktop:'
         ]
       }
@@ -1306,7 +1311,12 @@ const CHAPTERS = [
         before: '三点十七分整。',
         lines: [
           'HIDE_PROP',
+          'BARS scope',
+          'BGM stop fade=500',
+          'AMB stop fade=350',
+          'WAIT 1100',
           'SCENE chamber_seam trans=split-world time="2026/12/14 03:17" place="高雄石室 · 03:17 冻裂暗镜"',
+          'CAM wide',
           'FX_PRESET seam_0317 level=1',
           'SFX pulse',
           'FX_TRIGGER pulse-ring x=0.5 y=0.45 color="#fff6e4" duration=1400 level=0.95',
@@ -1337,6 +1347,7 @@ const CHAPTERS = [
       {
         before: '重新转回脸面向暗镜深处的莲子',
         lines: [
+          'CAM close',
           'CHAR renko_a slot=left pose=breakdown expr=cry motion=lean mood=agitated flip=0',
           'CHAR maribel_a slot=right pose=hold expr=cry motion=enter mood=depressed flip=0'
         ]
@@ -1361,6 +1372,7 @@ const CHAPTERS = [
       'BGM ache vol=0.36',
       'STAGE ch15 "第十五章 · 此前的消失者"',
       'SCENE chamber_seam trans=fade time="2026/12/14 04:20" place="高雄石室 · 僵局与立据"',
+      'BARS scope',
       'FX_PRESET seam_0317 level=1',
       'CHAR maribel_b slot=left pose=kneel expr=fading alpha=0.40 motion=enter mood=hollow flip=0',
       'CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0'
@@ -1450,31 +1462,37 @@ const CHAPTERS = [
         ]
       },
       {
-        after: '东壁最后一丝缝隙在沉闷声响中彻底闭合归寂',
+        after: '不能再等啦。',
         lines: [
-          'CHAR renko_a slot=left pose=reach expr=cry motion=enter mood=depressed flip=0',
-          'CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0',
           '@climax_choice:',
-          'CHOICE_START prompt="东方天际已经泛白，窗口只剩最后几分钟。"',
-          '  OPT "伸手握紧梅莉，带着两边的记录一起跨过晨光" -> ending_eval tag="归返"',
+          'CHOICE_START prompt="冰缝正在急剧收拢，窗口只剩最后几分钟。"',
+          '  OPT "伸手握紧梅莉，带着两边的记录一起跨过白光" -> ch15_proceed_return tag="归返"',
           '  OPT "先在石室桌面亲手完成 03:17 归返仪式" -> climax_ritual_desktop tag="进入仪式桌面"',
           '  OPT "「既然两边都得有人守着——由我过去。」" -> ending_stay_eval tag="镜面交换"',
           'CHOICE_END',
           '@climax_ritual_desktop:',
-          'DESKTOP day=13 goal="在高雄石室仪式窗口亲手放回帽子、写下全名并长按石碑 3.17 秒，完成后自动返回结算。" open="ritual" returnLabel="climax_ritual_return"',
+          'DESKTOP day=13 goal="在高雄石室仪式窗口亲手放回帽子、写下全名并长按石碑 3.17 秒，完成后自动返回现场。" open="ritual" returnLabel="climax_ritual_return"',
           '@climax_ritual_return:',
-          'SCENE chamber_seam trans=crt-out time="2026/12/14 06:09" place="高雄石室 · 03:17 裂缝"',
+          'SCENE chamber_seam trans=crt-out time="2026/12/14 06:05" place="高雄石室 · 03:17 裂缝"',
+          'BARS scope',
           'FX_PRESET seam_0317 level=1',
           'CHAR renko_a slot=left pose=reach expr=resolve motion=enter mood=focused flip=0',
           'CHAR maribel_a slot=right pose=hold expr=sad motion=enter mood=depressed flip=0',
           'IF_FLAG ritual_choice_stay ending_stay_eval',
           'IF_FLAG ritual_choice_leave ending_fade',
           'IF_FLAG ritual_done climax_ritual_bonus',
-          'JUMP ending_eval',
+          'JUMP ch15_proceed_return',
           '@climax_ritual_bonus:',
           'ADD bond 6',
           'ADD resolve 6',
           'TEXT 0 "帽檐与指温都留在了石头上。她听见石壁深处传来极轻的一声落锁。"',
+          '@ch15_proceed_return:'
+        ]
+      },
+      {
+        after: '东壁最后一丝缝隙在沉闷声响中彻底闭合归寂',
+        lines: [
+          'WAIT 700',
           '@ending_eval:',
           'IF_FLAG rendaino_registered eval_truth_check_2',
           'IF_FLAG cert_roster eval_truth_check_2',
@@ -1574,7 +1592,7 @@ const CHAPTERS = [
         before: '午后并肩走过三条大桥',
         lines: [
           'HIDE_PROP',
-          'SCENE sanjo_bridge_a trans=fade time="2026/12/14 14:20" place="三条大桥 · 冬日鸭川"',
+          'SCENE sanjo_bridge_a trans=fade time="2026/12/16 14:20" place="三条大桥 · 冬日鸭川"',
           'IF_FLAG held_hand_train ch16_cb_hand',
           'IF_FLAG grabbed_wrist ch16_cb_wrist',
           'JUMP ch16_cb_done',
@@ -1591,7 +1609,7 @@ const CHAPTERS = [
       {
         before: '入夜部室里电暖炉低声嗡鸣',
         lines: [
-          'SCENE clubroom_a trans=fade time="2026/12/14 19:20" place="秘封俱乐部 · 部室"',
+          'SCENE clubroom_a trans=fade time="2026/12/16 19:20" place="秘封俱乐部 · 部室"',
           'FX_PRESET clubroom_sunset level=0.8',
           'CHAR maribel_a slot=right pose=nohat expr=smile mood=gentle flip=0',
           'CHAR renko_a slot=left pose=idle expr=smile mood=gentle flip=0'

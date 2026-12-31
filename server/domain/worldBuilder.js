@@ -1,16 +1,23 @@
 'use strict';
-const fs = require('fs');
-const path = require('path');
-
-const DAY_DIR = path.join(__dirname, '..', 'content', 'days');
-const DAYS = [];
-for (let d = 0; d <= 13; d++) {
-  const p = path.join(DAY_DIR, `day${String(d).padStart(2, '0')}.js`);
-  if (!fs.existsSync(p)) continue;
-  const mod = require(p);
+const DAYS = [
+  require('../content/days/day00.js'),
+  require('../content/days/day01.js'),
+  require('../content/days/day02.js'),
+  require('../content/days/day03.js'),
+  require('../content/days/day04.js'),
+  require('../content/days/day05.js'),
+  require('../content/days/day06.js'),
+  require('../content/days/day07.js'),
+  require('../content/days/day08.js'),
+  require('../content/days/day09.js'),
+  require('../content/days/day10.js'),
+  require('../content/days/day11.js'),
+  require('../content/days/day12.js'),
+  require('../content/days/day13.js')
+];
+DAYS.forEach((mod, d) => {
   if (mod.day !== d) throw new Error(`day${d} 的 day 字段写成 ${mod.day}`);
-  DAYS.push(mod);
-}
+});
 
 const { sites: SITES } = require('../content/sites.js');
 const IM_DATA = require('../content/im.js');

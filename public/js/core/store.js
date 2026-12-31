@@ -67,8 +67,8 @@ export const store = {
   },
 
   async init() {
-    const r = await fetch('/api/state');
-    const j = await r.json();
+    const sb = typeof window !== 'undefined' && window.__HIFUU_STATIC_BACKEND__;
+    const j = sb ? sb.getState() : await (await fetch('/api/state')).json();
     this.state = j.state;
     this.world = j.world;
     this.loadedAt = Date.now();
@@ -85,12 +85,14 @@ export const store = {
     }
     beginBusy();
     try {
-      const r = await fetch('/api/act', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, payload: payload || {} })
-      });
-      const j = await r.json();
+      const sb = typeof window !== 'undefined' && window.__HIFUU_STATIC_BACKEND__;
+      const j = sb
+        ? sb.act(type, payload || {})
+        : await (await fetch('/api/act', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type, payload: payload || {} })
+          })).json();
       if (j.state) {
         this.state = j.state;
         this.world = j.world;
@@ -106,8 +108,10 @@ export const store = {
   },
 
   async page(url) {
-    const r = await fetch('/api/page?url=' + encodeURIComponent(url));
-    const j = await r.json();
+    const sb = typeof window !== 'undefined' && window.__HIFUU_STATIC_BACKEND__;
+    const j = sb
+      ? sb.page(url)
+      : await (await fetch('/api/page?url=' + encodeURIComponent(url))).json();
     if (j.state) {
       this.state = j.state;
       this.world = j.world;

@@ -25,7 +25,7 @@ module.exports = {
           size: 412,
           mtime: '2026/11/30 09:12',
           content: {
-            text: 'KYODAI-PHYS-04 · 宇佐见 个人工作台\n\n1. 11/30 教务处登记表已提交，成员数：1。\n2. 储物间钥匙归还记录待核。\n3. 此桌面为 usami 第一人称视角的数据结构预留模板，后续可按 days/day00..13 相同结构继续扩充内容。\n'
+            text: 'KYODAI-PHYS-04 · 宇佐见 个人工作台\n\n1. 11/30 教务处登记表已提交，成员数：1。\n2. 储物间钥匙归还记录待核。\n3. 11/30 之前的临时观测缓存已移至离线盘，本机仅留当前校验副本。\n'
           }
         }
       ],
@@ -55,7 +55,7 @@ module.exports = {
         p{margin:10px 0}
       </style></head><body><div class="wrap">
         <h1>理学部馆 · KYODAI-PHYS-04</h1>
-        <p>本地归档目录：待接入。</p>
+        <p>本地归档目录：仅限本机离线访问。</p>
       </div></body></html>`
     }
   ],

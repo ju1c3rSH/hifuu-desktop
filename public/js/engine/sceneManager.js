@@ -145,9 +145,22 @@ export class SceneManager {
     const events = this.runner.drainEvents();
     this.renderer.applyEvents(events);
 
+    clearTimeout(this._waitBeatTimer);
+    this._waitBeatTimer = null;
     const st = this.runner.state;
     if (st === VM_STATE.WAIT_TEXT) {
       this.renderer.renderText(this.runner.currentText);
+    } else if (st === VM_STATE.WAIT_BEAT && this.runner.waitBeat) {
+      const wb = this.runner.waitBeat;
+      this.renderer.textboxEl?.classList.add('hidden');
+      const delay = this.renderer.skipMode ? 30 : wb.ms;
+      this._waitBeatTimer = setTimeout(() => {
+        this._waitBeatTimer = null;
+        if (this.activeScene === 'stage' && this.runner.state === VM_STATE.WAIT_BEAT) {
+          this.runner.finishWaitBeat();
+          this.syncStageFromRunner();
+        }
+      }, delay);
     } else if (st === VM_STATE.WAIT_CHOICE) {
       this.renderer.renderChoices(this.runner.pendingChoice, idx => this.handleChoose(idx));
     } else if (st === VM_STATE.WAIT_EXPLORE) {
@@ -201,6 +214,15 @@ export class SceneManager {
 
   handleStageClick() {
     if (this.activeScene !== 'stage' || this.isModalOpen()) return;
+    if (this.runner.state === VM_STATE.WAIT_BEAT) {
+      if (this.runner.waitBeat && this.runner.waitBeat.skippable) {
+        clearTimeout(this._waitBeatTimer);
+        this._waitBeatTimer = null;
+        this.runner.finishWaitBeat();
+        this.syncStageFromRunner();
+      }
+      return;
+    }
     if (this.runner.state !== VM_STATE.WAIT_TEXT) return;
     if (this.renderer.isTyping) {
       this.renderer.finishTyping();
@@ -239,12 +261,18 @@ export class SceneManager {
    */
   async enterDesktopFromStory(task) {
     this.renderer.playTransition('crt-in');
-    this.renderer.stop();
-    this.shellDirector?.hide();
+    audio.voice.ensureStopped();
+    audio.crtPower('in');
+    audio.ambience(null, { fade: 450 });
     this.activeScene = 'desktop';
     this.linkedDesktop = true;
 
-    await store.act('vn.syncDesktop', { day: task.day });
+    await Promise.all([
+      store.act('vn.syncDesktop', { day: task.day }),
+      new Promise(r => setTimeout(r, 380))
+    ]);
+    this.renderer.stop();
+    this.shellDirector?.hide();
     clock.sync();
 
     this.vnRoot?.classList.add('hidden');
@@ -363,7 +391,7 @@ export class SceneManager {
           <div class="vn-db-goal">${escapeHtml(task.goal || '检查电脑中的线索')}</div>
           <div class="vn-db-ev">证据 <b>${evCount}/5</b></div>
           <button type="button" class="vn-db-toggle" data-act="toggle-tray">${collapsed ? '展开清单' : '收起清单'}</button>
-          <button type="button" class="vn-db-return" data-act="return-story">离开电脑，继续剧情</button>
+          <button type="button" class="vn-db-return" data-act="return-story">合上电脑，回到现场</button>
         </div>
         ${collapsed ? '' : `<div class="vn-db-pills">${pillsHtml}</div>`}`;
       this.desktopBarEl.querySelectorAll('[data-obj-idx]').forEach(btn => {
@@ -426,6 +454,7 @@ export class SceneManager {
     }
 
     const { extFlags, extProps } = this._collectDesktopSyncData();
+    audio.crtPower('out');
     this._enterStage();
     this.renderer.playTransition('crt-out');
     this.runner.returnFromDesktop(extFlags, extProps);

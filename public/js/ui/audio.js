@@ -794,6 +794,31 @@ export const audio = {
     }
   },
 
+  crtPower(dir = 'in') {
+    if (cfg.muted) return;
+    const c = ensureCtx();
+    if (!c) return;
+    if (c.state === 'suspended') c.resume().catch(() => {});
+    const t0 = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'sawtooth';
+    const startF = dir === 'in' ? 1480 : 120;
+    const endF = dir === 'in' ? 92 : 1120;
+    osc.frequency.setValueAtTime(startF, t0);
+    osc.frequency.exponentialRampToValueAtTime(endF, t0 + 0.32);
+    const vol = Math.max(0.0002, 0.045 * cfg.master * cfg.sfx);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.36);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1800;
+    osc.connect(lp).connect(g).connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.38);
+  },
+
   glitch() {
     if (!playBuffer('glitch', 0.5, true)) playGlitchSynth();
   }

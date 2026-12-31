@@ -375,10 +375,10 @@ export class StageRenderer {
   _tickSkip() {
     clearTimeout(this.skipTimer);
     if (!this.skipMode || !this.activeStage) return;
-    if (this.runner.state === 'WAIT_TEXT') {
+    if (this.runner.state === 'WAIT_TEXT' || this.runner.state === 'WAIT_BEAT') {
       if (this.isTyping) this.finishTyping();
       this.skipTimer = setTimeout(() => {
-        if (this.skipMode && this.activeStage && this.runner.state === 'WAIT_TEXT') {
+        if (this.skipMode && this.activeStage && (this.runner.state === 'WAIT_TEXT' || this.runner.state === 'WAIT_BEAT')) {
           if (this.cb.onStageClick) this.cb.onStageClick();
           this._tickSkip();
         }
@@ -851,6 +851,7 @@ export class StageRenderer {
   }
 
   renderText(textData, { instant = false } = {}) {
+    this.frame?.classList.remove('is-choosing');
     clearFlipChoices(this.choicesEl);
     this.clearHotspots();
     audio.voice.ensureStopped();
@@ -933,6 +934,7 @@ export class StageRenderer {
     this.stopSkip();
     audio.voice.ensureStopped();
     this.clearHotspots();
+    this.frame.classList.add('is-choosing');
     renderFlipChoices(this.choicesEl, choiceData, {
       world: this.runner.worldMode,
       onSelect
@@ -944,6 +946,8 @@ export class StageRenderer {
     this.stopSkip();
     audio.voice.ensureStopped();
     clearFlipChoices(this.choicesEl);
+    this.frame.classList.remove('is-choosing');
+    this.frame.classList.add('is-exploring');
     this.textboxEl.classList.add('hidden');
     this.hotspotsLayer.innerHTML = '';
     this.hotspotsLayer.classList.remove('hidden');
@@ -1038,6 +1042,7 @@ export class StageRenderer {
   }
 
   clearHotspots() {
+    this.frame?.classList.remove('is-exploring');
     if (this.hotspotsLayer) {
       this.hotspotsLayer.innerHTML = '';
       this.hotspotsLayer.classList.add('hidden');
@@ -1067,6 +1072,8 @@ export class StageRenderer {
     else this.hideProp();
     if (r.activeCg) await this.showCg(r.activeCg);
     else this.hideCg('none');
+    this.applyBars(r.bars || 'none');
+    this.applyCamera(r.camera || { mode: 'wide', zoom: 1, dur: 0 });
 
     if (r.state === 'WAIT_TEXT' && r.currentText) {
       this.renderText(r.currentText, { instant: true });
@@ -1159,7 +1166,34 @@ export class StageRenderer {
         this._renderSceneWhitebox();
       } else if (ev.type === 'sfx') {
         audio.play(ev.name);
+      } else if (ev.type === 'cam') {
+        this.applyCamera(ev.camera);
+      } else if (ev.type === 'bars') {
+        this.applyBars(ev.mode);
       }
     }
+  }
+
+  applyBars(mode = 'none') {
+    if (!this.frame) return;
+    if (mode && mode !== 'none') this.frame.dataset.bars = mode;
+    else delete this.frame.dataset.bars;
+  }
+
+  applyCamera(cam = { mode: 'wide', zoom: 1, dur: 4800 }) {
+    if (!this.frame) return;
+    const mode = cam.mode || 'wide';
+    const zoom = Number(cam.zoom) || 1;
+    const dur = this.skipMode ? 0 : (Number(cam.dur) || 4800);
+    let tx = '0%';
+    let ty = '0%';
+    if (mode === 'close') { ty = '-1.2%'; }
+    else if (mode === 'drift-l') { tx = '-1.8%'; }
+    else if (mode === 'drift-r') { tx = '1.8%'; }
+    this.frame.dataset.cam = mode;
+    this.frame.style.setProperty('--cam-scale', String(zoom));
+    this.frame.style.setProperty('--cam-x', tx);
+    this.frame.style.setProperty('--cam-y', ty);
+    this.frame.style.setProperty('--cam-dur', `${dur}ms`);
   }
 }

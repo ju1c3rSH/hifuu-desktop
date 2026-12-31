@@ -1087,3 +1087,26 @@ input, textarea { user-select: text; }
 .vw-est { color: #1f7a1f; font-weight: bold; }
 .vw-mini-wrap { margin: 4px 0 6px; }
 .vw-mini-svg { width: 100%; height: 54px; display: block; }
+
+/* 03:17 仪式期间的外围桌面电影光影呼应 */
+#desktop.rt-dusk::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(18, 24, 38, 0.36) 100%);
+  transition: opacity 1.6s ease;
+}
+#desktop.rt-urgent::after {
+  background: radial-gradient(ellipse at 50% 45%, rgba(210, 224, 242, 0.08) 0%, rgba(14, 18, 28, 0.46) 100%);
+}
+#desktop.rt-flash::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: rgba(255, 250, 238, 0.42);
+  transition: opacity 0.22s ease;
+}

@@ -4,6 +4,7 @@ import { DEFAULT_EMOTION } from './emotion.js';
 export const VM_STATE = {
   IDLE: 'IDLE',
   WAIT_TEXT: 'WAIT_TEXT',
+  WAIT_BEAT: 'WAIT_BEAT',
   WAIT_CHOICE: 'WAIT_CHOICE',
   WAIT_EXPLORE: 'WAIT_EXPLORE',
   WAIT_DESKTOP: 'WAIT_DESKTOP',
@@ -52,6 +53,9 @@ export class StoryRunner {
     this.currentBgmLoop = true;
     this.currentAmb = null;
     this.currentAmbVol = 0.35;
+    this.camera = { mode: 'wide', zoom: 1, dur: 4800 };
+    this.bars = 'none';
+    this.waitBeat = null;
 
     this.hotspots = [];
     this.visitedHotspots = {};
@@ -385,6 +389,27 @@ export class StoryRunner {
           this.events.push({ type: 'sfx', name: ins.name });
           break;
         }
+        case 'CAM': {
+          const defaultZoom = ins.mode === 'close' ? 1.075 : (ins.mode === 'drift-l' || ins.mode === 'drift-r' ? 1.055 : 1);
+          this.camera = {
+            mode: ins.mode === 'reset' ? 'wide' : ins.mode,
+            zoom: ins.zoom != null ? ins.zoom : defaultZoom,
+            dur: ins.dur != null ? ins.dur : 4800
+          };
+          this.events.push({ type: 'cam', camera: Object.assign({}, this.camera) });
+          break;
+        }
+        case 'BARS': {
+          this.bars = ins.mode;
+          this.events.push({ type: 'bars', mode: ins.mode });
+          break;
+        }
+        case 'WAIT': {
+          this.waitBeat = { ms: ins.ms, skippable: ins.skippable !== false };
+          this.state = VM_STATE.WAIT_BEAT;
+          this.events.push({ type: 'wait', wait: Object.assign({}, this.waitBeat) });
+          return this.state;
+        }
         case 'SET': {
           this.setProp(ins.prop, ins.val);
           break;
@@ -546,6 +571,13 @@ export class StoryRunner {
     return this.proceed();
   }
 
+  finishWaitBeat() {
+    if (this.state !== VM_STATE.WAIT_BEAT) return this.state;
+    this.waitBeat = null;
+    this.state = VM_STATE.IDLE;
+    return this.proceed();
+  }
+
   choose(visibleIndex) {
     if (this.state !== VM_STATE.WAIT_CHOICE || !this.pendingChoice) return this.state;
     const opt = this.pendingChoice.options[visibleIndex];
@@ -655,6 +687,8 @@ export class StoryRunner {
       currentBgmLoop: this.currentBgmLoop,
       currentAmb: this.currentAmb,
       currentAmbVol: this.currentAmbVol,
+      camera: Object.assign({}, this.camera),
+      bars: this.bars,
       hotspots: this.hotspots.map(h => Object.assign({}, h)),
       visitedHotspots: Object.assign({}, this.visitedHotspots),
       exploreConfig: this.exploreConfig ? Object.assign({}, this.exploreConfig) : null,
@@ -676,7 +710,10 @@ export class StoryRunner {
     if (snap.hash !== this.compiled.hash) return false;
 
     this.pc = Number(snap.pc) || 0;
-    this.state = snap.state || VM_STATE.IDLE;
+    this.state = snap.state === VM_STATE.WAIT_BEAT ? VM_STATE.IDLE : (snap.state || VM_STATE.IDLE);
+    this.waitBeat = null;
+    this.camera = snap.camera ? Object.assign({}, snap.camera) : { mode: 'wide', zoom: 1, dur: 4800 };
+    this.bars = snap.bars || 'none';
     this.error = null;
     this.props = Object.assign({}, this.props, snap.props || {});
     this.flags = Object.assign({}, snap.flags || {});
