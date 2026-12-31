@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>秘封俱乐部：〇</title>
+<link rel="stylesheet" href="fonts/lxgw/lxgwwenkaiscreen.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+SC:wght@700;900&family=Rubik:wght@700;800&family=Zen+Maru+Gothic:wght@500;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Nunito:wght@600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="vendor/frutiger/frutiger-core.css">
+<link rel="stylesheet" href="vendor/xp-css/XP.css">
+<link rel="stylesheet" href="css/xp.css">
+<link rel="stylesheet" href="css/touhou-theme.css">
+<link rel="stylesheet" href="css/shell.css">
+<link rel="stylesheet" href="css/vn.css">
+<link rel="stylesheet" href="css/credits.css">
+</head>
+<body>
+
+<!-- 独立 Shell 层（东方虹龙洞风格 Intro 序幕 / 少女祈祷中预缓存 / 主菜单） -->
+<div id="th-shell" class="hidden" data-fj-theme="aero" aria-label="序幕与主菜单"></div>
+
+<!-- 多场景视觉小说舞台层（默认入口） -->
+<div id="vn-root" class="hidden">
+  <section id="vn-stage-wrap" class="hidden" aria-label="剧情舞台">
+    <div id="vn-stage-frame" data-world="A" data-palette="night">
+      <div class="vn-bg-layer">
+        <div class="vn-bg-backdrop pal-night"></div>
+        <img class="vn-bg-img vn-bg-img-a" alt="">
+        <img class="vn-bg-img vn-bg-img-b" alt="">
+        <div class="vn-scene-whitebox hidden" aria-hidden="true"></div>
+      </div>
+      <canvas class="vn-fx-canvas vn-fx-back" data-fx-layer="back" aria-hidden="true"></canvas>
+      <div class="vn-chars-layer">
+        <div class="vn-char-slot vn-slot-left" data-slot="left"></div>
+        <div class="vn-char-slot vn-slot-right" data-slot="right"></div>
+      </div>
+      <div class="vn-fg-layer hidden">
+        <img class="vn-fg-img hidden" alt="">
+        <div class="vn-fg-whitebox hidden" aria-hidden="true"></div>
+      </div>
+      <div class="vn-cg-layer hidden" aria-hidden="true">
+        <img class="vn-cg-img hidden" alt="">
+        <div class="vn-cg-whitebox hidden"></div>
+      </div>
+      <canvas class="vn-fx-canvas vn-fx-front" data-fx-layer="front" aria-hidden="true"></canvas>
+      <div class="vn-stage-scrim" aria-hidden="true"></div>
+      <div class="vn-prop-stage hidden"></div>
+      <div class="vn-hotspots-layer hidden"></div>
+      <div class="vn-explore-bar hidden"></div>
+      <div class="vn-choices hidden"></div>
+
+      <header class="vn-hud-top"></header>
+      <div class="vn-kizuna-toast hidden" aria-live="polite"></div>
+      <div class="vn-textbox">
+        <div class="vn-speaker hidden"></div>
+        <div class="vn-text"></div>
+        <div class="vn-next-mark"></div>
+      </div>
+      <nav class="vn-hud-bar" aria-label="舞台控制">
+        <button type="button" class="vn-hud-btn" data-hud="log">对话记录</button>
+        <button type="button" class="vn-hud-btn" data-hud="chapters">选择章节</button>
+        <button type="button" class="vn-hud-btn" data-hud="auto">自动播放</button>
+        <button type="button" class="vn-hud-btn" data-hud="skip">快进剧情</button>
+        <button type="button" class="vn-hud-btn" data-hud="save">保存进度</button>
+        <button type="button" class="vn-hud-btn" data-hud="load">读取进度</button>
+        <button type="button" class="vn-hud-btn" data-hud="hide">隐藏界面</button>
+        <button type="button" class="vn-hud-btn" data-hud="settings">游戏设置</button>
+        <button type="button" class="vn-hud-btn" data-hud="title">返回主菜单</button>
+      </nav>
+
+      <div class="vn-letterbox vn-letterbox-top" aria-hidden="true"></div>
+      <div class="vn-letterbox vn-letterbox-bottom" aria-hidden="true"></div>
+      <canvas class="vn-fx-canvas vn-fx-screen" data-fx-layer="screen" aria-hidden="true"></canvas>
+      <div class="vn-perspective-guide hidden" aria-hidden="true"></div>
+      <div class="vn-flash"></div>
+      <div class="vn-transition"></div>
+    </div>
+  </section>
+
+  <section id="vn-ending" class="hidden" aria-label="结局"></section>
+</div>
+
+<!-- 全局统一模态层（可覆盖 Shell 主菜单与 VN 舞台） -->
+<div id="vn-modals" class="vn-modal-backdrop hidden">
+  <div class="vn-modal-card th-lacquer-panel" role="dialog" aria-modal="true">
+    <div class="vn-modal-head">
+      <h3>记录</h3>
+      <button type="button" class="vn-modal-close th-btn">关闭</button>
+    </div>
+    <div class="vn-modal-body"></div>
+  </div>
+</div>
+
+<!-- 切入 XP 桌面时的顶部返回条 -->
+<div id="vn-desktop-bar" class="hidden"></div>
+
+<!-- 开机 -->
+<div id="boot">
+  <div id="bios">
+    <pre>
+PhoenixBIOS 4.0 Release 6.0
+Copyright 1985-2002 Phoenix Technologies Ltd.
+All Rights Reserved
+
+CPU Type : Intel(R) Pentium(R) 4 2.40GHz
+Memory Test : 524288K OK
+
+Detecting IDE Primary Master ... WDC WD400BB-00DEA0
+Detecting IDE Secondary Master ... CD-2521B
+
+Press DEL to enter SETUP, F12 for Boot Menu
+02/17/2003-i845-W83627-6A69WM0CC-00
+    </pre>
+    <div class="cursor">_</div>
+  </div>
+  <div id="winlogo">
+    <div class="logo">
+      <div class="flag"><i></i><i></i><i></i><i></i></div>
+      <div class="txt">Microsoft<span>Windows</span><em>XP</em></div>
+    </div>
+    <div class="loadbar"><div class="blk"></div><div class="blk"></div><div class="blk"></div></div>
+    <div class="copy">Copyright © 1985-2001 Microsoft Corporation</div>
+  </div>
+  <div id="login">
+    <div class="login-inner">
+      <div class="login-left">
+        <div class="brand">Windows<em>XP</em></div>
+        <div class="hint">若要开始，请单击您的用户名</div>
+      </div>
+      <div class="login-right">
+        <div class="user" id="login-user">
+          <div class="avatar"><span>宇</span></div>
+          <div class="uname">宇佐见</div>
+          <div class="ustat">1 封未读邮件</div>
+        </div>
+      </div>
+    </div>
+    <div class="login-bar">
+      <div class="left">关闭计算机</div>
+      <div class="right">登录到 &nbsp;USAMI-PC</div>
+    </div>
+  </div>
+</div>
+
+<!-- 桌面 -->
+<div id="desktop" class="hidden">
+  <div id="wallpaper"></div>
+  <div id="icons"></div>
+  <div id="windows"></div>
+
+  <div id="taskbar">
+    <div id="start-btn"><span class="flag4"><i></i><i></i><i></i><i></i></span><span>开始</span></div>
+    <div id="quicklaunch"></div>
+    <div id="tasks"></div>
+    <button id="day-btn" title="结束今天，进入明天">结束今天，进入明天</button>
+    <div id="tray">
+      <div class="tray-ico" title="音量">🔊</div>
+      <div class="led" id="led" title="磁盘活动"></div>
+      <div id="clock">23:47</div>
+    </div>
+  </div>
+
+  <div id="startmenu" class="hidden">
+    <div class="sm-head">
+      <div class="sm-avatar">宇</div>
+      <div class="sm-name">宇佐见</div>
+    </div>
+    <div class="sm-body">
+      <div class="sm-left">
+        <div class="sm-item" data-act="explorer"><b>我的文档</b><i></i></div>
+        <div class="sm-item" data-act="explorer-pics"><b>我的图片</b><i></i></div>
+        <div class="sm-item" data-act="explorer-club"><b>秘封俱乐部</b><i></i></div>
+        <div class="sm-sep"></div>
+        <div class="sm-item" data-act="mail"><b>电子邮件</b><i></i></div>
+        <div class="sm-item" data-act="im"><b>秘封通信</b><i></i></div>
+        <div class="sm-item" data-act="browser"><b>Internet Explorer</b><i></i></div>
+        <div class="sm-item" data-act="notepad"><b>记事本</b><i></i></div>
+        <div class="sm-item" data-act="cmd"><b>命令提示符</b><i></i></div>
+        <div class="sm-item" data-act="log"><b>观测日志</b><i></i></div>
+        <div class="sm-sep"></div>
+        <div class="sm-item" data-act="system"><b>控制面板</b><i></i></div>
+      </div>
+      <div class="sm-right">
+        <div class="sm-item r" data-act="explorer">我的电脑</div>
+        <div class="sm-item r" data-act="explorer-trash">回收站</div>
+        <div class="sm-sep"></div>
+        <div class="sm-item r" data-act="system">系统信息</div>
+      </div>
+    </div>
+    <div class="sm-foot" style="gap:6px">
+      <div class="sm-item" data-act="nextday" style="color:#fff;font-weight:bold">结束这一天</div>
+      <div class="sm-item" data-act="shutdown" style="color:#fff">关闭计算机</div>
+    </div>
+  </div>
+
+  <div id="vol-panel" class="hidden">
+    <div class="vp-head">音量</div>
+    <label class="vp-row"><span class="vp-lb">主音量</span><input type="range" min="0" max="1" step="0.02" data-ch="master"></label>
+    <label class="vp-row"><span class="vp-lb">音乐</span><input type="range" min="0" max="1" step="0.02" data-ch="music"></label>
+    <label class="vp-row"><span class="vp-lb">环境</span><input type="range" min="0" max="1" step="0.02" data-ch="amb"></label>
+    <label class="vp-mute"><input type="checkbox" id="vp-muted"> 静音</label>
+  </div>
+
+  <div id="clock-pop" class="hidden">
+    <div class="cp-date"></div>
+    <div class="cp-time"></div>
+    <button class="xpbtn cp-btn" data-a="advance">结束今天，进入明天</button>
+  </div>
+
+  <div id="fog"></div>
+</div>
+
+<!-- 全屏遮罩：过场与结局 -->
+<div id="overlay" class="hidden">
+  <div id="overlay-inner"></div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="js/staticBackend.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

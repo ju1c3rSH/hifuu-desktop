@@ -1,0 +1,177 @@
+{
+  "ok": true,
+  "version": "1.20a",
+  "slots": {
+    "introBg": null,
+    "titleBg": null,
+    "titleChar": null,
+    "titleLogo": null
+  },
+  "tier0": [
+    {
+      "url": "stories/parallel_world.script",
+      "kind": "script",
+      "bytes": 196048,
+      "label": "剧情脚本"
+    },
+    {
+      "url": "audio/ui/click.wav",
+      "kind": "audio",
+      "bytes": 1742,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/close.wav",
+      "kind": "audio",
+      "bytes": 13134,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/drop.wav",
+      "kind": "audio",
+      "bytes": 23374,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/error.wav",
+      "kind": "audio",
+      "bytes": 12366,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/glitch.wav",
+      "kind": "audio",
+      "bytes": 4430,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/maximize.wav",
+      "kind": "audio",
+      "bytes": 23118,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/minimize.wav",
+      "kind": "audio",
+      "bytes": 24014,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/notify.wav",
+      "kind": "audio",
+      "bytes": 11726,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/open.wav",
+      "kind": "audio",
+      "bytes": 13134,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/select.wav",
+      "kind": "audio",
+      "bytes": 5326,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/tick.wav",
+      "kind": "audio",
+      "bytes": 4046,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/ui/toggle.wav",
+      "kind": "audio",
+      "bytes": 6606,
+      "label": "界面音效"
+    },
+    {
+      "url": "audio/sfx/camera_shutter.mp3",
+      "kind": "audio",
+      "bytes": 10492,
+      "label": "情境音效"
+    },
+    {
+      "url": "audio/sfx/footsteps.mp3",
+      "kind": "audio",
+      "bytes": 36405,
+      "label": "情境音效"
+    },
+    {
+      "url": "audio/sfx/train_tunnel.mp3",
+      "kind": "audio",
+      "bytes": 42674,
+      "label": "情境音效"
+    },
+    {
+      "url": "audio/sfx/wind_chime.mp3",
+      "kind": "audio",
+      "bytes": 46018,
+      "label": "情境音效"
+    },
+    {
+      "url": "img/vn/scenes/train_night.png",
+      "kind": "image",
+      "bytes": 3878240,
+      "label": "序章场景与立绘"
+    },
+    {
+      "url": "img/vn/scenes/clubroom_a.png",
+      "kind": "image",
+      "bytes": 3676750,
+      "label": "序章场景与立绘"
+    },
+    {
+      "url": "img/vn/chars/renko_a/idle_neutral.png",
+      "kind": "image",
+      "bytes": 2747314,
+      "label": "序章场景与立绘"
+    },
+    {
+      "url": "img/vn/chars/maribel_a/idle_neutral.png",
+      "kind": "image",
+      "bytes": 2817836,
+      "label": "序章场景与立绘"
+    },
+    {
+      "url": "img/vn/fg/fg_train_window.png",
+      "kind": "image",
+      "bytes": 2233781,
+      "label": "序章场景与立绘"
+    }
+  ],
+  "tier1": [
+    {
+      "url": "img/vn/scenes/takao_shrine.png",
+      "kind": "image",
+      "bytes": 2839093,
+      "label": "场景预热"
+    },
+    {
+      "url": "img/vn/scenes/clubroom_b.png",
+      "kind": "image",
+      "bytes": 3852274,
+      "label": "场景预热"
+    },
+    {
+      "url": "img/vn/chars/renko_b/idle_cold.png",
+      "kind": "image",
+      "bytes": 2690056,
+      "label": "立绘预热"
+    },
+    {
+      "url": "img/vn/chars/maribel_b/sketch_hollow.png",
+      "kind": "image",
+      "bytes": 2875567,
+      "label": "立绘预热"
+    },
+    {
+      "url": "audio/amb/train_rail.mp3",
+      "kind": "audio",
+      "bytes": 448931,
+      "label": "环境音预热"
+    }
+  ],
+  "totalBytes": 15828574
+}

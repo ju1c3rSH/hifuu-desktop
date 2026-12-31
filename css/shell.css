@@ -1,0 +1,748 @@
+/* ==========================================================================
+   shell.css — 克制去 AI 味 · Frutiger Aero 梦核序幕与主页面
+   设计原则：无居中 SaaS 大圆角卡、无胶囊 kicker、无浮球装饰、无盒中套盒
+   ========================================================================== */
+
+#th-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 8100;
+  overflow: hidden;
+  user-select: none;
+  font-family: "Microsoft YaHei", "PingFang SC", var(--th-font-ui), sans-serif;
+  color: #0e3554;
+  background: linear-gradient(180deg, #62b6e5 0%, #c8edf7 68%, #8abec4 100%);
+}
+#th-shell.hidden { display: none !important; }
+
+.th-shell-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background: #d8f1f8;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+}
+.th-shell-curtain.is-black {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Intro 无框梦核加载序幕 ── */
+#th-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+}
+#th-intro.hidden { display: none !important; }
+
+.th-intro-canvas,
+.th-title-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.th-intro-ripple-host,
+.th-title-ripple-host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.th-intro-stage {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(56px, 12vh, 110px) 24px clamp(42px, 8vh, 68px);
+}
+
+.th-intro-hero {
+  margin-top: auto;
+  margin-bottom: auto;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.th-intro-hero.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.th-intro-title {
+  margin: 0;
+  font-family: var(--th-font-display);
+  font-size: clamp(32px, 4.6vw, 52px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #0b3c60;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 6px 26px rgba(255, 255, 255, 0.65);
+}
+
+.th-intro-sub {
+  margin-top: 14px;
+  font-family: var(--th-font-latin-sc);
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  color: #1c587c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.th-intro-original {
+  margin-top: 6px;
+  font-family: var(--th-font-body);
+  font-size: 13.5px;
+  letter-spacing: 0.12em;
+  color: #215978;
+}
+
+.th-intro-footer {
+  width: min(440px, 86vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.th-intro-loader {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.th-intro-loader-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.th-intro-prayer {
+  font-family: var(--th-font-body);
+  font-size: 14px;
+  color: #104568;
+}
+.th-intro-meta {
+  font-family: var(--th-font-mono);
+  font-size: 11px;
+  color: #1f5c80;
+}
+.th-intro-progress-bar {
+  height: 10px;
+  border-radius: 4px;
+}
+.th-intro-progress-fill {
+  border-radius: 3px;
+  transition: width 180ms ease-out;
+}
+
+.th-intro-skip-hint {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #164f72;
+  pointer-events: none;
+  animation: thHintBreath 2.4s ease-in-out infinite;
+}
+.th-intro-skip-hint.hidden { display: none !important; }
+@keyframes thHintBreath {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* ── Title 主页面（无框梦核排印 + 通高轻磨砂 Aero 玻璃侧栏） ── */
+#th-title {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+}
+#th-title.hidden { display: none !important; }
+
+.th-title-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+#th-title .vn-title-fx-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.th-init-layout {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(188px, 27vw, 292px);
+}
+
+/* 左侧开放梦核画布：标题无框浮于天色，立绘固定槽位防跳动 */
+.th-init-visual {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  padding: clamp(32px, 6vh, 58px) clamp(28px, 4.5vw, 68px) 0;
+  overflow: hidden;
+}
+
+.th-title-brand {
+  position: relative;
+  z-index: 6;
+  max-width: 560px;
+}
+
+.th-brand-open {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.th-brand-title {
+  margin: 0;
+  font-family: var(--th-font-display);
+  font-size: clamp(32px, 4.1vw, 52px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.15;
+  color: #0b3a5c;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.92),
+    0 4px 20px rgba(255, 255, 255, 0.55);
+}
+
+.th-brand-zero {
+  display: inline-block;
+  font-weight: 700;
+  color: #0f5f8c;
+  text-shadow:
+    0 0 18px rgba(255, 255, 255, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.th-brand-fan {
+  font-family: var(--th-font-latin-sc);
+  font-size: 12.5px;
+  letter-spacing: 0.22em;
+  color: #175375;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+
+.th-brand-logo-wrap {
+  position: relative;
+  width: min(440px, 100%);
+  aspect-ratio: 840 / 320;
+}
+.th-logo-skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+.th-title-logo-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.th-title-logo-img.is-ready { opacity: 1; }
+
+/* 立绘预留固定槽位（底部对齐、统一骨架屏、解码后淡入） */
+.th-title-chars {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(80vh, 690px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.th-char-frame {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  max-width: 56%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.th-char-frame.is-renko {
+  left: clamp(2%, 8vw, 14%);
+  height: 92%;
+  z-index: 2;
+}
+.th-char-frame.is-maribel {
+  left: clamp(24%, 32vw, 40%);
+  height: 90%;
+  z-index: 1;
+}
+.th-char-frame.is-single {
+  left: 50%;
+  transform: translateX(-50%);
+  height: 96%;
+  max-width: 78%;
+}
+
+.th-char-skeleton {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 6%;
+  top: 14%;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 18px;
+  padding: 24px 18px;
+  opacity: 0.6;
+  transition: opacity 0.3s ease;
+}
+.th-char-skeleton.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.th-char-skeleton .app-skel-circle {
+  width: 34%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.52);
+}
+.th-char-skeleton .app-skel-block {
+  width: 72%;
+  flex: 1;
+  border-radius: 36% 36% 6px 6px;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.th-title-char-img {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  filter: drop-shadow(0 10px 24px rgba(14, 56, 84, 0.20));
+}
+.th-title-char-img.is-ready { opacity: 1; }
+
+/* 右侧通高经典 Aero 轻磨砂玻璃边栏（非悬浮 SaaS 圆角卡片） */
+.th-init-sidebar {
+  position: relative;
+  z-index: 8;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.72);
+  background: linear-gradient(180deg, rgba(242, 250, 255, 0.58) 0%, rgba(220, 242, 248, 0.48) 65%, rgba(196, 230, 232, 0.46) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.55), -10px 0 28px rgba(16, 62, 92, 0.10);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(20px, 6vh, 72px) clamp(14px, 2vw, 26px) clamp(14px, 3vh, 26px);
+}
+
+.th-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 1vh, 8px);
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: auto;
+  margin-bottom: auto;
+  padding-right: 2px;
+}
+
+.th-menu-primary {
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 主操作按钮：克制 6px Vista/Aero 玻璃光泽矩形 */
+.th-primary-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+.th-primary-btn.is-active,
+.th-primary-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.78), 0 6px 16px rgba(2, 132, 199, 0.28);
+}
+
+.th-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.th-menu-divider {
+  height: 1px;
+  margin: 10px 4px;
+  background: rgba(18, 68, 98, 0.16);
+}
+
+/* 无常驻边框、整行可点、无左侧彩边、无冗余元数据 */
+.th-nav-row {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #0e3d5f;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.th-nav-row--sub {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1c5072;
+}
+.th-nav-row:hover,
+.th-nav-row.is-active {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(255, 255, 255, 0.88);
+  color: #082d4a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.th-primary-btn.is-confirming,
+.th-nav-row.is-confirming {
+  filter: brightness(1.12);
+}
+
+.th-sidebar-foot {
+  padding-top: 14px;
+  border-top: 1px solid rgba(18, 68, 98, 0.14);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: rgba(16, 62, 92, 0.78);
+  letter-spacing: 0.04em;
+}
+.th-sidebar-ver {
+  font-family: var(--th-font-mono);
+  font-size: 10.5px;
+  color: rgba(16, 62, 92, 0.58);
+}
+
+/* ── 子菜单弹窗内容样式（音乐鉴赏 & 操作说明，无左侧装饰色条） ── */
+.th-music-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 250, 238, 0.14);
+}
+.th-music-note {
+  font-family: var(--th-font-ui);
+  font-size: 12px;
+  color: var(--th-ink-dim);
+}
+.th-music-actions {
+  display: flex;
+  gap: 8px;
+}
+.th-music-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.th-music-row {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(228, 218, 192, 0.16);
+  color: var(--th-ink);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.th-music-row:hover {
+  background: rgba(94, 194, 255, 0.10);
+  border-color: rgba(98, 198, 255, 0.56);
+}
+.th-music-row.is-playing {
+  background: rgba(46, 118, 192, 0.28);
+  border-color: rgba(98, 198, 255, 0.78);
+}
+.th-music-num {
+  font-family: var(--th-font-mono);
+  font-size: 12px;
+  color: var(--th-gold);
+  flex-shrink: 0;
+  width: 24px;
+}
+.th-music-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.th-music-title {
+  font-family: var(--th-font-display);
+  font-size: 15px;
+  color: #fffaf0;
+}
+.th-music-sub {
+  font-family: var(--th-font-ui);
+  font-size: 11.5px;
+  color: var(--th-ink-dim);
+}
+.th-music-state {
+  font-family: var(--th-font-ui);
+  font-size: 11px;
+  color: var(--th-cyan-hi);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  min-width: 58px;
+  justify-content: flex-end;
+}
+.th-music-state i {
+  display: inline-block;
+  width: 2.5px;
+  height: 10px;
+  background: var(--th-cyan-hi);
+  animation: thEqBar 0.75s ease-in-out infinite;
+}
+.th-music-state i:nth-child(2) { animation-delay: 0.2s; }
+.th-music-state i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes thEqBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.th-manual-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.th-manual-sec-title {
+  font-family: var(--th-font-display);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--th-gold);
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(228, 218, 192, 0.20);
+  margin-bottom: 8px;
+}
+.th-manual-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.th-manual-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--th-font-ui);
+  font-size: 12.5px;
+  color: var(--th-ink);
+}
+.th-manual-keys {
+  flex: 0 0 116px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.th-credits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.th-credit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: baseline;
+  font-family: var(--th-font-ui);
+  font-size: 12.5px;
+  padding: 5px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+.th-credit-cat { color: var(--th-gold); flex: 0 0 64px; }
+.th-credit-main { flex: 1; color: var(--th-ink); min-width: 180px; }
+.th-ai-note {
+  margin-top: 10px;
+  font-family: var(--th-font-ui);
+  font-size: 11.5px;
+  color: rgba(224, 218, 206, 0.6);
+}
+
+/* 矮窗口紧凑布局：避免侧栏菜单溢出或遮挡标题 */
+@media (max-height: 620px) {
+  .th-intro-stage {
+    padding: 28px 20px 24px;
+  }
+  .th-intro-title {
+    font-size: clamp(26px, 4vw, 38px);
+  }
+  .th-init-visual {
+    padding: 20px clamp(16px, 3vw, 40px) 0;
+  }
+  .th-brand-title {
+    font-size: clamp(24px, 3.6vw, 38px);
+  }
+  .th-title-chars {
+    height: min(76vh, 520px);
+  }
+  .th-init-sidebar {
+    padding: 16px 16px 14px;
+  }
+  .th-menu-primary {
+    margin-bottom: 4px;
+  }
+  .th-primary-btn {
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 14px;
+  }
+  .th-nav-row {
+    padding: 7px 10px;
+    font-size: 13.5px;
+  }
+  .th-nav-row--sub {
+    font-size: 12.5px;
+  }
+  .th-menu-divider {
+    margin: 6px 4px;
+  }
+  .th-sidebar-foot {
+    padding-top: 8px;
+    font-size: 10.5px;
+    line-height: 1.5;
+  }
+}
+
+@media (max-height: 480px) {
+  .th-init-sidebar {
+    padding: 10px 12px;
+  }
+  .th-primary-btn {
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 13px;
+  }
+  .th-nav-row {
+    padding: 5px 8px;
+    font-size: 12.5px;
+  }
+  .th-sidebar-foot {
+    display: none;
+  }
+}
+
+/* 仅在极窄竖屏 (<520px) 切换为上下分流，底部紧凑双列网格限高防糊满全屏 */
+@media (max-width: 519px) {
+  .th-init-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .th-init-visual {
+    padding: 20px 18px 0;
+  }
+  .th-brand-title {
+    font-size: 26px;
+  }
+  .th-title-chars {
+    height: 100%;
+    opacity: 0.92;
+  }
+  .th-char-frame.is-renko { left: -4%; height: 80%; }
+  .th-char-frame.is-maribel { left: 32%; height: 78%; }
+  .th-init-sidebar {
+    height: auto;
+    max-height: 46vh;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.72);
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  .th-sidebar-nav {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .th-menu-primary {
+    margin: 0;
+  }
+  .th-menu-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .th-nav-row {
+    padding: 7px 8px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+  .th-menu-divider {
+    margin: 2px 0;
+  }
+  .th-sidebar-foot {
+    padding-top: 6px;
+    font-size: 10px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-intro-skip-hint,
+  .th-music-state i {
+    animation: none !important;
+  }
+  .th-intro-hero,
+  .th-title-char-img,
+  .th-title-logo-img {
+    transition-duration: 0.01ms !important;
+  }
+}

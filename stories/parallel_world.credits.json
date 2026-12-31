@@ -1,0 +1,80 @@
+{
+  "id": "truth_finale",
+  "audio": {
+    "track": "hifuu_finale",
+    "volume": 0.56,
+    "fadeMs": 2200,
+    "loop": true
+  },
+  "theme": {
+    "accent": "#e6dcc2",
+    "subAccent": "#b8b09c"
+  },
+  "blackLeadInMs": 1000,
+  "sublimation": {
+    "slides": [
+      {
+        "lineDelayMs": 900,
+        "holdMs": 3600,
+        "lines": [
+          "世界以记录记账，人以记得记账。",
+          "当宇宙的闭合余量归于 0.000000，",
+          { "text": "十二张红笔便签与四百页铅笔背影，仍替时间守住了余温。", "accent": true }
+        ]
+      },
+      {
+        "lineDelayMs": 900,
+        "holdMs": 3600,
+        "lines": [
+          "曾经以为要借着万千奇幻的缝隙，",
+          "才不至于在庞大的世界里走丢。",
+          { "text": "后来握紧手腕才明白——只要身旁有人应声，严丝合缝的人间也足够好住。", "accent": true }
+        ]
+      },
+      {
+        "lineDelayMs": 860,
+        "holdMs": 4200,
+        "lines": [
+          "一顶白色荷叶帽，在暖灯下的部室里安稳入梦；",
+          "另一顶白色荷叶帽，正推门步入细雪与漫天星光。",
+          "那声迟到了两年的「梅莉」轻轻落地——",
+          { "text": "属于她们的秘封俱乐部，冒险才刚刚开始。", "accent": true }
+        ]
+      }
+    ]
+  },
+  "rolling": {
+    "speedPxPerSec": 44,
+    "fastMultiplier": 3.6,
+    "hero": {
+      "title": "秘封俱乐部：〇",
+      "sub": "Touhou Project Fan Work"
+    },
+    "sections": [
+      {
+        "title": "STAFF",
+        "items": [
+          { "role": "文案", "name": "太玄" },
+          { "role": "程序", "name": "芙芷汀兰" }
+        ]
+      },
+      {
+        "title": "原作",
+        "items": [
+          { "role": "原作", "name": "上海爱丽丝幻乐团" }
+        ]
+      }
+    ],
+    "notice": {
+      "text": "本作品使用生成式人工智能辅助创作"
+    },
+    "fin": {
+      "quote": "Fin."
+    }
+  },
+  "returnPrompt": {
+    "text": "Press any button to return main page",
+    "delayMs": 650,
+    "armDelayMs": 500
+  }
+}
